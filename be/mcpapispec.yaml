@@ -55,7 +55,9 @@ paths:
         - `search_posts` (`SearchPostsArguments`): the posts whose title or content contains the query, case-insensitive, newest
         first, as `GET /public/api/v1/posts` with queryType keyword.
 
-        - `read_post` (`ReadPostArguments`): one post or page by its slug with its content, as `GET /public/api/v1/post/{slug}`.
+        - `read_post` (`ReadPostArguments`): one post or page by its slug with its content, as `GET /public/api/v1/post/{slug}`,
+        and `diagrams`: the simplified XML of each draw.io diagram the content shows (see `PostDiagram`), so the client
+        understands a diagram without the image.
 
         - `read_media_source` (`ReadMediaSourceArguments`): the editable source of an image, such as the draw.io diagram XML
         of a diagram in a post, as `GET /public/api/v1/media/{slug}/source` of apispec.yaml. The slug is the last part of
@@ -549,6 +551,7 @@ components:
         - date
         - modified
         - hashTags
+        - diagrams
       properties:
         slug:
           type: string
@@ -577,6 +580,47 @@ components:
         hashTags:
           type: string
           description: The hash tags separated by commas, without `#`; empty when there are none.
+        diagrams:
+          type: array
+          description: >
+            The images with a source that the content shows by their file URL (`/public/api/v1/media/{slug}`), each once,
+            in the order they first appear; empty when there are none. Images without a source, such as photos, are not
+            listed.
+          items:
+            $ref: '#/components/schemas/PostDiagram'
+    PostDiagram:
+      type: object
+      required:
+        - slug
+        - sourceType
+        - simplified
+      properties:
+        slug:
+          type: string
+          description: The slug of the image, as in its URL in the content.
+        sourceType:
+          type: string
+          enum:
+            - drawio
+          description: tb_media.source_type, as `Media.sourceType` of apispec.yaml.
+        simplified:
+          type: string
+          description: >
+            The source made simple for an AI reader, kept beside it as a `.drawio.ai` file. For drawio a `drawio-ai`
+            element with a `page` (attribute `name`) per page of the diagram, which holds first its nodes and then its
+            edges. A `node` has `id`, `shape` (the style's shape= value or first plain word, such as ellipse or swimlane,
+            else rectangle) and, inside a container or group, `in` with the container's id. An `edge` has `id` and, when
+            it is joined, `from` and `to` with node ids. The text of either is its label as plain text: HTML tags are
+            removed and a line break is a new line; the labels of an edge kept as cells of their own are joined with
+            " / ". Positions, sizes and styles are left out.
+          example: |
+            <drawio-ai>
+              <page name="Page-1">
+                <node id="2" shape="ellipse">Client</node>
+                <node id="3" in="7" shape="rectangle">API</node>
+                <edge from="2" id="5" to="3">HTTPS</edge>
+              </page>
+            </drawio-ai>
     MediaSource:
       type: object
       required:

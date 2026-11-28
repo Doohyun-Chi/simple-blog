@@ -65,10 +65,10 @@ public class McpPostTools {
 		return switch (name) {
 			case "list_posts" -> summaries(null, args);
 			case "search_posts" -> summaries(args.requiredText("query"), args);
-			case "read_post" -> McpPostContent.from(visible(args.requiredText("slug")));
+			case "read_post" -> contentOf(visible(args.requiredText("slug")));
 			case "read_media_source" -> this.mediaService.sourceText(args.requiredText("slug"));
-			case "create_post" -> McpPostContent.from(create(args));
-			case "update_post" -> McpPostContent.from(update(args));
+			case "create_post" -> contentOf(create(args));
+			case "update_post" -> contentOf(update(args));
 			default -> throw McpException.invalidParams("Unknown tool: " + name);
 		};
 	}
@@ -76,6 +76,11 @@ public class McpPostTools {
 	private McpPostSummaries summaries(String query, McpArguments args) {
 		long viewerId = this.userService.currentViewerId();
 		return McpPostSummaries.from(this.postListService.listOfPosts(viewerId, PostListRequest.keyword(query, args.limit())));
+	}
+
+	/** The post with the simplified sources of the diagrams it shows, so a reader understands them without the images. */
+	private McpPostContent contentOf(PostBody body) {
+		return McpPostContent.from(body, this.mediaService.listOfDiagrams(body.content()));
 	}
 
 	/** The post when the user may see it: it is published, or the user wrote it. Otherwise it is as if it did not exist. */

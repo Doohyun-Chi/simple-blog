@@ -1,5 +1,6 @@
 package com.simpleblog.component;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 import com.simpleblog.repository.PostRepository;
@@ -15,6 +16,9 @@ public class MediaUsage {
 	/** The path of an internal image's file in be/apispec.yaml, before its slug. */
 	private static final String FILE_PATH = "/public/api/v1/media/";
 
+	/** An image's file URL in content, with its slug as the group. */
+	private static final Pattern FILE_URL = Pattern.compile(Pattern.quote(FILE_PATH) + "([A-Za-z0-9_-]+)");
+
 	private final PostRepository postRepository;
 
 	private final LikePattern likePattern;
@@ -22,6 +26,11 @@ public class MediaUsage {
 	public MediaUsage(PostRepository postRepository, LikePattern likePattern) {
 		this.postRepository = postRepository;
 		this.likePattern = likePattern;
+	}
+
+	/** The slugs of the images a content shows by their file URL, each once, in the order they first appear. */
+	public List<String> listOfSlugs(String content) {
+		return FILE_URL.matcher(content).results().map((match) -> match.group(1)).distinct().toList();
 	}
 
 	public boolean inUse(String slug) {

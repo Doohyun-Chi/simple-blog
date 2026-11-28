@@ -90,7 +90,7 @@ class MediaDeleteFileTests {
 	@Test
 	void removesTheSourceBesideTheFile() throws Exception {
 		uploadDiagram("flow", "<mxfile/>", false);
-		assertThat(files()).hasSize(2).anyMatch((name) -> name.endsWith(".drawio"));
+		assertThat(files()).hasSize(3).anyMatch((name) -> name.endsWith(".drawio")).anyMatch((name) -> name.endsWith(".drawio.ai"));
 		this.mockMvc.perform(delete("/public/api/v1/media/flow").with(TestUsers.signedInWithId("a@example.com", 101)).with(csrf()))
 			.andExpect(status().isNoContent());
 		assertThat(files()).isEmpty();
@@ -100,12 +100,12 @@ class MediaDeleteFileTests {
 	void removesTheOldFileAndSourceOnceReplaced() throws Exception {
 		uploadDiagram("flow", "<mxfile/>", false);
 		List<String> before = files();
-		uploadDiagram("flow", "<mxfile><diagram/></mxfile>", true);
-		assertThat(files()).hasSize(2).doesNotContainAnyElementsOf(before);
+		uploadDiagram("flow", "<mxfile host=\"embed.diagrams.net\"/>", true);
+		assertThat(files()).hasSize(3).doesNotContainAnyElementsOf(before);
 		this.mockMvc.perform(multipart("/public/api/v1/media").file(new MockMultipartFile("file", "a.png", "image/png", PNG))
 			.param("slug", "flow").param("replace", "true")
 			.with(TestUsers.signedInWithId("a@example.com", 101)).with(csrf())).andExpect(status().isOk());
-		assertThat(files()).hasSize(1).noneMatch((name) -> name.endsWith(".drawio"));
+		assertThat(files()).hasSize(1).noneMatch((name) -> name.contains(".drawio"));
 	}
 
 	@Test

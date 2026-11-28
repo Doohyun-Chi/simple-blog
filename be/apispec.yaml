@@ -735,8 +735,10 @@ paths:
 
         A content image may come with its editable source, such as the draw.io diagram it was exported from: the parts
         `source` and `sourceType` together. The source is kept as a file beside the image (not in tb_media; only
-        tb_media.source_type records that there is one) and served by `GET /public/api/v1/media/{slug}/source`. A
-        replacement replaces the source too, so a replacement without one leaves the item with none.
+        tb_media.source_type records that there is one) and served by `GET /public/api/v1/media/{slug}/source`. Beside
+        it the server also keeps the source made simple for an AI reader (for drawio a `.drawio.ai` file), which the MCP
+        tool `read_post` hands out (see be/mcpapispec.yaml). A replacement replaces both, so a replacement without a
+        source leaves the item with none.
       operationId: createMedia
       tags:
         - Media
@@ -788,7 +790,9 @@ paths:
             The file is missing or empty, `provider` is neither internal nor content, `slug` is empty, longer than 100
             characters or has a character other than lower case English letters, digits and '-' (or starts or ends with
             '-'), the url is not a YouTube video link, or the source is wrong: only one of `source` and `sourceType` is
-            given, `source` is empty or over 1 MB in UTF-8, `sourceType` is not a known type, or the image is not content
+            given, `source` is empty or over 1 MB in UTF-8, `sourceType` is not a known type, `source` is not of that
+            type (for drawio, not an uncompressed draw.io file: an `mxfile` element whose pages hold their
+            `mxGraphModel`), or the image is not content
             (the new image's `provider`, or the provider of the image being replaced). The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
@@ -892,7 +896,8 @@ paths:
       summary: Delete a media item
       description: >
         Deletes the media item identified by the path slug: its tb_media row is removed for good and, for an image, its
-        file on the server too, with its source if it has one, whatever the provider. Only the user who registered the item (tb_media.owner_id) can
+        file on the server too, with its source and the simplified source if it has one, whatever the provider. Only
+        the user who registered the item (tb_media.owner_id) can
         delete it. A post or page whose content refers to the item is not changed and then shows a broken image or link,
         so the caller is expected to warn the writer first. A YouTube video has no file; only its row is removed.
       operationId: deleteMedia
@@ -1301,7 +1306,8 @@ components:
           description: >
             Optional, given with `sourceType` and only for a content image. The editable source of the image as text, up
             to 1 MB in UTF-8, such as the uncompressed draw.io diagram XML (an `mxfile` element) of a diagram drawn in
-            the editor. Kept as a file beside the image, not in tb_media, and served by `getMediaSource`.
+            the editor; a compressed draw.io file is refused. Kept as a file beside the image, not in tb_media, and
+            served by `getMediaSource`.
         sourceType:
           type: string
           enum: [drawio]

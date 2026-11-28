@@ -1,5 +1,6 @@
 -- Media handling table, see DBSCHEMA.md. The schema is not managed by Hibernate (ddl-auto=none): run this once.
--- SOURCE_TYPE is drawio or null (SourceType); the source itself is a file beside LOCATION, not a column.
+-- SOURCE_TYPE is drawio or null (SourceType); the source itself, and its simplified form for AI (.drawio.ai), are files
+-- beside LOCATION, not columns.
 CREATE TABLE IF NOT EXISTS TB_MEDIA (
   ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   SLUG VARCHAR(200) NOT NULL,

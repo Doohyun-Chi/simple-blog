@@ -20,7 +20,8 @@ columns
 - thumbnail: thumbnail image url especially for YouTube URL
 - source_type: kind of the editable source kept beside the file, such as drawio; null when there is none. The source
   itself is not in the table: it is a file in the media directory named like location with the type's extension
-  (`{uuid}.png` → `{uuid}.drawio`)
+  (`{uuid}.png` → `{uuid}.drawio`). Beside it is the source made simple for an AI reader, with the type's simplified
+  extension (`{uuid}.drawio.ai`)
 - date: registered zoned datetime
 - owner_id: registered User ID
 

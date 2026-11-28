@@ -52,6 +52,13 @@ class McpControllerTests {
 	@Autowired
 	private MediaService mediaService;
 
+	private static final String DIAGRAM = """
+			<mxfile><diagram name="흐름"><mxGraphModel><root>
+			<mxCell id="0"/><mxCell id="1" parent="0"/>
+			<mxCell id="2" value="Client" vertex="1" parent="1"/><mxCell id="3" value="API" vertex="1" parent="1"/>
+			<mxCell id="4" value="HTTPS" edge="1" parent="1" source="2" target="3"/>
+			</root></mxGraphModel></diagram></mxfile>""";
+
 	@Autowired
 	private MockMvc mockMvc;
 
@@ -231,7 +238,7 @@ class McpControllerTests {
 
 	@Test
 	void readsTheSourceOfAnImageAndSaysWhenItHasNone() throws Exception {
-		String diagram = "<mxfile><diagram name=\"흐름\"/></mxfile>";
+		String diagram = DIAGRAM;
 		this.mediaService.uploadImage(this.owner.id(), new ImageUpload("a.png", PNG, "content", "flow", false, diagram, "drawio"));
 		this.mediaService.uploadImage(this.owner.id(), new ImageUpload("b.png", PNG, "internal", "photo", false, null, null));
 		call("read_media_source", "{\"slug\": \"flow\"}")
@@ -243,6 +250,25 @@ class McpControllerTests {
 			.andExpect(jsonPath("$.result.content[0].text").value("No image source has the slug: photo"));
 		call("read_media_source", "{\"slug\": \"nothing\"}").andExpect(jsonPath("$.result.isError").value(true));
 		call("read_media_source", "{}").andExpect(jsonPath("$.error.code").value(-32602));
+	}
+
+	@Test
+	void readsAPostWithTheSimplifiedDiagramsItShows() throws Exception {
+		this.mediaService.uploadImage(this.owner.id(), new ImageUpload("a.png", PNG, "content", "flow", false, DIAGRAM, "drawio"));
+		this.mediaService.uploadImage(this.owner.id(), new ImageUpload("b.png", PNG, "internal", "photo", false, null, null));
+		Post post = Post.draftOf(this.owner.id(), "With a diagram", "with-diagram",
+				"![photo](https://api.example.com/public/api/v1/media/photo)\n![d](/public/api/v1/media/flow)\n![again](/public/api/v1/media/flow)",
+				"", LocalDateTime.of(2026, 11, 1, 0, 0));
+		this.postRepository.save(post);
+		call("read_post", "{\"slug\": \"with-diagram\"}")
+			.andExpect(jsonPath("$.result.isError").value(false))
+			.andExpect(jsonPath("$.result.structuredContent.diagrams.length()").value(1))
+			.andExpect(jsonPath("$.result.structuredContent.diagrams[0].slug").value("flow"))
+			.andExpect(jsonPath("$.result.structuredContent.diagrams[0].sourceType").value("drawio"))
+			.andExpect(jsonPath("$.result.structuredContent.diagrams[0].simplified")
+				.value(org.hamcrest.Matchers.containsString("<edge from=\"2\" id=\"4\" to=\"3\">HTTPS</edge>")));
+		savePost(this.owner.id(), "plain", PostStatus.DRAFT);
+		call("read_post", "{\"slug\": \"plain\"}").andExpect(jsonPath("$.result.structuredContent.diagrams.length()").value(0));
 	}
 
 }

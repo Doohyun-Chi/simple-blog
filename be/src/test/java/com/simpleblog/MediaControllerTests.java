@@ -13,10 +13,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.zip.CRC32;
 
 import com.jayway.jsonpath.JsonPath;
@@ -364,7 +366,11 @@ class MediaControllerTests {
 			.andExpect(content().bytes(WEBP));
 	}
 
-	private static final String DIAGRAM = "<mxfile><diagram name=\"페이지-1\"><mxGraphModel/></diagram></mxfile>";
+	private static final String DIAGRAM = """
+			<mxfile><diagram name="페이지-1"><mxGraphModel><root>
+			<mxCell id="0"/><mxCell id="1" parent="0"/>
+			<mxCell id="2" value="Client" style="ellipse;" vertex="1" parent="1"/>
+			</root></mxGraphModel></diagram></mxfile>""";
 
 	@Test
 	void keepsTheSourceOfAContentImageBesideItsFileAndServesItAsUtf8Xml() throws Exception {
@@ -396,20 +402,28 @@ class MediaControllerTests {
 
 	@Test
 	void refusesASourceThatIsNotWholeOrNotForAContentImage() throws Exception {
+		List<Path> before = filesInDirectory();
 		this.mockMvc.perform(uploadWithSource("content", DIAGRAM, null)).andExpect(status().isBadRequest());
 		this.mockMvc.perform(uploadWithSource("content", null, "drawio")).andExpect(status().isBadRequest());
 		this.mockMvc.perform(uploadWithSource("content", "", "drawio")).andExpect(status().isBadRequest());
 		this.mockMvc.perform(uploadWithSource("content", DIAGRAM, "mermaid")).andExpect(status().isBadRequest());
 		this.mockMvc.perform(uploadWithSource("internal", DIAGRAM, "drawio")).andExpect(status().isBadRequest());
 		this.mockMvc.perform(get("/public/api/v1/medias").with(TestUsers.signedIn())).andExpect(jsonPath("$.medias.length()").value(0));
+		assertThat(filesInDirectory()).isEqualTo(before);
+	}
+
+	/** The files in the media directory, which the tests of this class share, so a test compares before and after. */
+	private static List<Path> filesInDirectory() throws IOException {
 		try (var listing = Files.list(directory)) {
-			assertThat(listing.map(Path::toString).filter((name) -> name.endsWith(".drawio"))).isEmpty();
+			return listing.sorted().toList();
 		}
 	}
 
 	@Test
 	void refusesASourceOver1MbInUtf8() throws Exception {
-		String atLimit = "가".repeat(1024 * 1024 / 3) + "a";
+		int padding = 1024 * 1024 - "<mxfile host=\"\"/>".length();
+		String atLimit = "<mxfile host=\"" + "가".repeat(padding / 3) + "a".repeat(padding % 3) + "\"/>";
+		assertThat(atLimit.getBytes(StandardCharsets.UTF_8)).hasSize(1024 * 1024);
 		this.mockMvc.perform(uploadWithSource("content", atLimit, "drawio")).andExpect(status().isCreated());
 		this.mockMvc.perform(uploadWithSource("content", atLimit + "a", "drawio")).andExpect(status().isBadRequest());
 	}
@@ -432,6 +446,21 @@ class MediaControllerTests {
 		this.mockMvc.perform(uploadWithSource("content", DIAGRAM, "drawio").param("slug", "team-photo").param("replace", "true"))
 			.andExpect(status().isBadRequest());
 		this.mockMvc.perform(get(MEDIA + "/team-photo/source")).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void keepsTheSimplifiedDiagramBesideTheSource() throws Exception {
+		this.mockMvc.perform(uploadWithSource("content", DIAGRAM, "drawio").param("slug", "simple-flow")).andExpect(status().isCreated());
+		String etag = this.mockMvc.perform(get(MEDIA + "/simple-flow/source")).andReturn().getResponse().getHeader("ETag");
+		Path simplified = directory.resolve(etag.replace("\"", "") + ".ai");
+		assertThat(Files.readString(simplified)).contains("<page name=\"페이지-1\">").contains("<node id=\"2\" shape=\"ellipse\">Client</node>");
+	}
+
+	@Test
+	void refusesADrawioSourceThatIsNotADrawioFile() throws Exception {
+		this.mockMvc.perform(uploadWithSource("content", "<svg/>", "drawio")).andExpect(status().isBadRequest());
+		this.mockMvc.perform(uploadWithSource("content", "<mxfile><diagram>7ZZNb9sw</diagram></mxfile>", "drawio"))
+			.andExpect(status().isBadRequest());
 	}
 
 }

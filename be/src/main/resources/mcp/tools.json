@@ -28,7 +28,7 @@
   {
     "name": "read_post",
     "title": "Read a post",
-    "description": "Reads one post or page by its slug, with its Markdown content.",
+    "description": "Reads one post or page by its slug, with its Markdown content and a simplified XML of each draw.io diagram it shows.",
     "inputSchema": {
       "type": "object",
       "required": ["slug"],

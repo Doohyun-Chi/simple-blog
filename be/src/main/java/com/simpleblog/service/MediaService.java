@@ -19,6 +19,7 @@ import com.simpleblog.dto.MediaFile;
 import com.simpleblog.dto.MediaInfo;
 import com.simpleblog.dto.MediaList;
 import com.simpleblog.dto.MediaSource;
+import com.simpleblog.dto.PostDiagram;
 import com.simpleblog.entity.Media;
 import com.simpleblog.entity.MediaProvider;
 import com.simpleblog.entity.SourceType;
@@ -29,6 +30,7 @@ import com.simpleblog.exception.MediaSlugTakenException;
 import com.simpleblog.exception.MediaSlugUnavailableException;
 import com.simpleblog.exception.UnsupportedMediaFileException;
 import com.simpleblog.repository.MediaRepository;
+import org.springframework.core.io.Resource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -118,12 +120,36 @@ public class MediaService {
 	/** The source kept beside an image as text, for a reader that wants it in a message, such as an MCP tool. */
 	public MediaSource sourceText(String slug) {
 		Media media = withSource(slug);
+		return new MediaSource(media.slug(), media.sourceType(), textOf(this.storage.load(sourceNameOf(media.location(), media.sourceType()))));
+	}
+
+	/**
+	 * The images with a source that a post's content shows, in the order they first appear, each with its source made
+	 * simple for an AI reader. An image uploaded before simplified sources were kept has its source simplified now.
+	 */
+	@Transactional(readOnly = true)
+	public List<PostDiagram> listOfDiagrams(String content) {
+		return this.mediaUsage.listOfSlugs(content).stream()
+			.map(this.mediaRepository::findBySlug)
+			.flatMap(Optional::stream)
+			.filter((media) -> media.sourceType() != null)
+			.map(this::diagramOf)
+			.toList();
+	}
+
+	private PostDiagram diagramOf(Media media) {
+		SourceType type = media.sourceType();
+		Resource kept = this.storage.load(simplifiedNameOf(media.location(), type));
+		String simplified = kept.exists() ? textOf(kept) : type.simplified(textOf(this.storage.load(sourceNameOf(media.location(), type))));
+		return new PostDiagram(media.slug(), type, simplified);
+	}
+
+	private static String textOf(Resource file) {
 		try {
-			String text = this.storage.load(sourceNameOf(media.location(), media.sourceType())).getContentAsString(StandardCharsets.UTF_8);
-			return new MediaSource(media.slug(), media.sourceType(), text);
+			return file.getContentAsString(StandardCharsets.UTF_8);
 		}
 		catch (IOException ex) {
-			throw new UncheckedIOException("Failed to read the source of the image " + slug, ex);
+			throw new UncheckedIOException("Failed to read the media file " + file.getFilename(), ex);
 		}
 	}
 
@@ -192,9 +218,12 @@ public class MediaService {
 		}
 		ImageType type = ImageType.of(upload.content()).orElseThrow(() -> new UnsupportedMediaFileException("Not a PNG, JPEG, GIF or WebP image"));
 		if (upload.source() == null && upload.sourceType() == null) {
-			return new ImageFile(type, upload.content(), null, null);
+			return new ImageFile(type, upload.content(), null, null, null);
 		}
-		return new ImageFile(type, upload.content(), sourceTypeOf(upload.sourceType()), sourceBytesOf(upload.source()));
+		SourceType sourceType = sourceTypeOf(upload.sourceType());
+		byte[] source = sourceBytesOf(upload.source());
+		byte[] simplified = sourceType.simplified(upload.source()).getBytes(StandardCharsets.UTF_8);
+		return new ImageFile(type, upload.content(), sourceType, source, simplified);
 	}
 
 	private SourceType sourceTypeOf(String code) {
@@ -254,7 +283,7 @@ public class MediaService {
 		return MediaInfo.from(existing);
 	}
 
-	/** Writes the image file and its source, if any, beside it; returns the stored name of the image. */
+	/** Writes the image file and, if it has a source, the source and its simplified form beside it; returns the stored name of the image. */
 	private String storeFiles(ImageFile image) {
 		String stored = this.storage.save(image.content(), image.type().extension());
 		if (image.sourceType() == null) {
@@ -262,21 +291,29 @@ public class MediaService {
 		}
 		try {
 			this.storage.saveBeside(stored, image.sourceType().extension(), image.source());
+			this.storage.saveBeside(stored, image.sourceType().simplifiedExtension(), image.simplified());
 			return stored;
 		}
 		catch (RuntimeException ex) {
-			this.storage.remove(stored);
+			filesOf(stored, image.sourceType()).forEach(this.storage::remove);
 			throw ex;
 		}
 	}
 
-	/** The files of a stored image: its own, and its source beside it when it has one. */
+	/** The files of a stored image: its own and, when it has a source, the source and its simplified form beside it. */
 	private static List<String> filesOf(String stored, SourceType sourceType) {
-		return sourceType == null ? List.of(stored) : List.of(stored, sourceNameOf(stored, sourceType));
+		if (sourceType == null) {
+			return List.of(stored);
+		}
+		return List.of(stored, sourceNameOf(stored, sourceType), simplifiedNameOf(stored, sourceType));
 	}
 
 	private static String sourceNameOf(String stored, SourceType sourceType) {
 		return MediaStorage.besideName(stored, sourceType.extension());
+	}
+
+	private static String simplifiedNameOf(String stored, SourceType sourceType) {
+		return MediaStorage.besideName(stored, sourceType.simplifiedExtension());
 	}
 
 	/** The provider an upload asks for: internal when it names none, otherwise one that stores a file. */
@@ -314,8 +351,8 @@ public class MediaService {
 	public record Registration(MediaInfo media, boolean created) {
 	}
 
-	/** An uploaded image: its type and bytes, and its source with the kind of it, or two nulls when it has none. */
-	private record ImageFile(ImageType type, byte[] content, SourceType sourceType, byte[] source) {
+	/** An uploaded image: its type and bytes, and its source with the kind of it and its simplified form, or nulls when it has none. */
+	private record ImageFile(ImageType type, byte[] content, SourceType sourceType, byte[] source, byte[] simplified) {
 	}
 
 }
