@@ -17,7 +17,7 @@ export interface BookForm extends BookSubmit {
   /** Registers a new book, or saves the changes of the one being edited. */
   register: () => Promise<void>
   /** 삭제: removes the book being edited from the shelf, once `confirmed` says yes. */
-  remove: (confirmed: () => boolean) => Promise<void>
+  remove: (confirmed: () => Promise<boolean>) => Promise<void>
 }
 
 function fieldsOf(url: string, preview: BookPreview | null): BookInput {
@@ -79,7 +79,7 @@ export function useBookForm(book: Book | null, onDone: () => void): BookForm {
     canRegister: fields !== null && fields.title.trim() !== '' && !submitter.busy,
     register: () => submitter.submit(() => (book === null ? createBook(input()) : updateBook(book.id, input()))),
     remove: async (confirmed) => {
-      if (book !== null && confirmed()) {
+      if (book !== null && await confirmed()) {
         await submitter.submit(() => deleteBook(book.id))
       }
     },

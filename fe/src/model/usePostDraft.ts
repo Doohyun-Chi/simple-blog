@@ -85,8 +85,8 @@ function useRemoval(onRemove: () => Promise<RemoveResult>) {
       window.location.assign(LIST_PATH)
     }
   }, [removed])
-  async function remove(confirmed: () => boolean) {
-    if (!confirmed()) {
+  async function remove(confirmed: () => Promise<boolean>) {
+    if (!(await confirmed())) {
       return
     }
     updateRemoveFailure(null)

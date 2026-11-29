@@ -44,10 +44,10 @@ export function BookCard({ book, canWrite, onEdit, onCheckIn, onWriteReview }: B
     <Card
       as="li"
       media={(
-        <>
+        <div className="book-card-media">
           <BookThumbnail title={book.title} thumbnailUrl={book.thumbnailUrl} storeUrl={book.bookstoreUrl} />
           <ReadingDates book={book} />
-        </>
+        </div>
       )}
       title={book.title}
       href={book.bookstoreUrl}

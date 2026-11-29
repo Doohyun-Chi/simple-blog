@@ -1,6 +1,7 @@
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { $isImageNode } from '@mdxeditor/editor'
 import { IconReplace, IconTag } from '@tabler/icons-react'
+import { alert } from 'design-system'
 import { $getNodeByKey } from 'lexical'
 import { useRef, useState } from 'react'
 import { changeFailureText } from '../model/Media.ts'
@@ -37,7 +38,7 @@ export function ImageFileButtons({ nodeKey, slug, disabled }: ImageFileButtonsPr
       await replaceImage(file, slug)
     } catch (error: unknown) {
       console.error(error)
-      window.alert(changeFailureText(error))
+      void alert(changeFailureText(error))
     }
   }
 

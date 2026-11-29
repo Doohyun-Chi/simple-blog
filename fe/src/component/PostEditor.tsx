@@ -24,6 +24,7 @@ import {
   toolbarPlugin,
 } from '@mdxeditor/editor'
 import '@mdxeditor/editor/style.css'
+import { confirm } from 'design-system'
 import { type FC, useMemo, useState } from 'react'
 import {
   EMPTY_POST,
@@ -173,7 +174,7 @@ export function PostEditor({ saveState, onSave, onRemove, initial, contentType =
             published={draft.published}
             onSave={() => void draft.save()}
             onPublish={() => void draft.publish()}
-            onRemove={() => void draft.remove(() => window.confirm(REMOVE_QUESTION))}
+            onRemove={() => void draft.remove(() => confirm(REMOVE_QUESTION, { danger: true, okLabel: '삭제' }))}
           />
         </div>
         <HintedField

@@ -1,3 +1,10 @@
+/* The card centers its media in a row; the thumbnail keeps the reading dates under it. */
+.book-card-media {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 .book-card-dates {
   margin: 0.4em 0 0;
   font-size: 0.75em;

@@ -14,7 +14,7 @@ export interface UserSettingForm {
   /** 변경: saves the fields, then `onSaved`. */
   save: () => Promise<void>
   /** Revoke: replaces the key once `confirmed` says yes. The server stores the new one. */
-  renewKey: (confirmed: () => boolean) => Promise<void>
+  renewKey: (confirmed: () => Promise<boolean>) => Promise<void>
   /** 로그아웃: ends the session, then `onSignedOut`. */
   signOut: () => Promise<void>
 }
@@ -44,8 +44,8 @@ export function useUserSettingForm(setting: UserSetting, onSaved: () => void, on
     onSaved()
   })
 
-  const renewKey = async (confirmed: () => boolean) => {
-    if (confirmed()) {
+  const renewKey = async (confirmed: () => Promise<boolean>) => {
+    if (await confirmed()) {
       await attempt(async () => updateAccessKey((await renewMcpAccessKey()).mcpAccessKey))
     }
   }

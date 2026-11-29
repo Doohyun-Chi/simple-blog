@@ -1,4 +1,4 @@
-import { Button, buttonClassName, Text, TextInput } from 'design-system'
+import { Button, buttonClassName, confirm, Text, TextInput } from 'design-system'
 import { type ChangeEvent, type DragEvent, useState } from 'react'
 import { deleteFailureText, type Media, uploadFailureText } from '../model/Media.ts'
 import { deleteMedia, listOfMedias, registerVideo, uploadImage } from '../model/mediaApi.ts'
@@ -44,7 +44,7 @@ export function MediaPanelBody({ onInsert }: MediaPanelBodyProps) {
   }
 
   async function remove(media: Media) {
-    if (!window.confirm(removeQuestionOf(media))) {
+    if (!(await confirm(removeQuestionOf(media), { danger: true, okLabel: '삭제' }))) {
       return
     }
     try {

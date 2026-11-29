@@ -1,4 +1,4 @@
-import { Button, Field, Text, TextArea, TextInput } from 'design-system'
+import { Button, confirm, Field, Text, TextArea, TextInput } from 'design-system'
 import {
   BOOK_AUTHOR_MAX_LENGTH,
   BOOK_DESCRIPTION_MAX_LENGTH,
@@ -43,7 +43,7 @@ export function BookFormDialog({ book, onSaved, onClose }: BookFormDialogProps) 
         <div className="modal-dialog-actions">
           {book !== null && (
             <Button variant="danger" className="modal-dialog-remove" disabled={form.busy}
-              onClick={() => void form.remove(() => window.confirm(REMOVE_QUESTION))}>삭제</Button>
+              onClick={() => void form.remove(() => confirm(REMOVE_QUESTION, { danger: true, okLabel: '삭제' }))}>삭제</Button>
           )}
           <Button onClick={onClose}>취소</Button>
           <Button type="submit" disabled={!form.canRegister}>확인</Button>

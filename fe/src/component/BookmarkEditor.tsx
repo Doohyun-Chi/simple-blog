@@ -1,4 +1,4 @@
-import { Button, Text } from 'design-system'
+import { Button, confirm, Text } from 'design-system'
 import type { Bookmark } from '../model/Bookmark.ts'
 import { type ArrangementFailure, useBookmarkArrangement } from '../model/useBookmarkArrangement.ts'
 import { BookmarkGroup } from './BookmarkGroup.tsx'
@@ -26,14 +26,14 @@ function EditorNotes() {
 /** The management page for the loaded bookmarks: the pinned ones above the others, and the button that saves their order. */
 export function BookmarkEditor({ initial }: { initial: Bookmark[] }) {
   const arrangement = useBookmarkArrangement(initial)
-  const remove = (id: number) => {
-    if (window.confirm(REMOVE_QUESTION)) {
+  const remove = async (id: number) => {
+    if (await confirm(REMOVE_QUESTION, { danger: true, okLabel: '삭제' })) {
       void arrangement.remove(id)
     }
   }
   const shared = {
     disabled: arrangement.busy, onRename: arrangement.rename, onCommitName: (id: number) => void arrangement.commitName(id),
-    onPin: arrangement.pin, onUnpin: arrangement.unpin, onRemove: remove, onMove: arrangement.move,
+    onPin: arrangement.pin, onUnpin: arrangement.unpin, onRemove: (id: number) => void remove(id), onMove: arrangement.move,
   }
   return (
     <div className="bookmark-editor">

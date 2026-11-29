@@ -1,5 +1,5 @@
 import { IconCheck, IconCopy, IconLogout } from '@tabler/icons-react'
-import { Button, Field, FieldRow, Text, TextInput } from 'design-system'
+import { Button, confirm, Field, FieldRow, Text, TextInput } from 'design-system'
 import { PostType } from '../model/Post.ts'
 import { contentPath } from '../model/route.ts'
 import {
@@ -90,7 +90,7 @@ export function UserSettingForm({ setting, onSaved, onBack, onSignedOut }: UserS
         onText={(aboutName) => edit({ aboutName })} onSlug={(aboutSlug) => edit({ aboutSlug: cleanSettingSlug(aboutSlug) })} />
       <LinkFields name="working" label="이력 설명 페이지 (working)" text={fields.workingName} slug={fields.workingSlug}
         onText={(workingName) => edit({ workingName })} onSlug={(workingSlug) => edit({ workingSlug: cleanSettingSlug(workingSlug) })} />
-      <AccessKeyField accessKey={form.accessKey} busy={form.busy} onRevoke={() => void form.renewKey(() => window.confirm(REVOKE_QUESTION))} />
+      <AccessKeyField accessKey={form.accessKey} busy={form.busy} onRevoke={() => void form.renewKey(() => confirm(REVOKE_QUESTION, { danger: true }))} />
       {form.failure !== null && <Text variant="small" tone="danger" role="alert">{form.failure}</Text>}
       <div className="user-setting-actions">
         <Button icon={IconLogout} className="user-setting-sign-out" disabled={form.busy} onClick={() => void form.signOut()}>로그아웃</Button>
