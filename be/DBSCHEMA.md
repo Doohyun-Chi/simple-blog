@@ -120,3 +120,34 @@ columns:
 - working_slug: slug for the working place, default is 'my-working-places'
 - mcp_access_key: access key such as jwt token, backend only manipulate it with revoke request.
 - modified_date: datetime for creation and modification.
+
+## Post social (like) scheme
+See the blog post `architecture-for-social-features`. A like is a request put on a queue; one consumer applies the
+requests one at a time to these two tables in one transaction.
+
+table name: tb_post_social
+columns
+- id: unique identifier
+- post_id: liked post ID from tb_post
+- user_id: user ID from tb_user who liked it
+- issued_key: random UUID the backend issued for the request last applied to the row; the frontend polls with it
+- is_valid: whether the like stands, default is true; a cancelled like is false until the hourly cleanup removes it
+- requested_datetime: when the request last applied to the row was made (UTC); an older request that arrives late is ignored
+
+indexes
+- unique index for id
+- unique index for issued_key
+- unique composite index with post_id and user_id: one row per user and post
+- clustered index with post_id and is_valid to count and remove
+
+table name: tb_post_social_stat
+columns
+- id: unique identifier
+- post_id: post ID from tb_post
+- social_count: number of the valid likes of the post, changed only when a row of tb_post_social changes its is_valid
+
+indexes
+- unique index for id
+- unique index for post_id
+
+Deleting a post removes its rows of both tables; no foreign key holds post_id.
