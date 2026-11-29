@@ -82,8 +82,8 @@ public class SqsSocialQueue implements SocialQueue, AutoCloseable {
 			SocialRequest request = this.json.readValue(message.body(), SocialRequest.class);
 			return Optional.of(new QueuedSocialRequest(request, message.receiptHandle(), receiveCountOf(message)));
 		}
-		catch (JacksonException ex) {
-			log.error("Dropped a message that is not a like request: {}", message.body(), ex);
+		catch (JacksonException ignored) {
+			log.warn("Dropped a message that is not a like request: {}", message.body());
 			this.sqs.deleteMessage((delete) -> delete.queueUrl(this.queueUrl).receiptHandle(message.receiptHandle()));
 			return Optional.empty();
 		}
