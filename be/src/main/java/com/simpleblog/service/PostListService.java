@@ -83,7 +83,7 @@ public class PostListService {
 	}
 
 	private PostSummary cardOf(Post post, String origin) {
-		return new PostSummary(post.id(), post.title(), post.slug(), post.status(), post.createdAt(),
+		return new PostSummary(post.id(), post.title(), post.slug(), post.status(), post.createdAt(), post.publishedAt(),
 				this.excerpt.firstImageOf(post.content(), origin).orElse(null), this.excerpt.descriptionOf(post.content()));
 	}
 

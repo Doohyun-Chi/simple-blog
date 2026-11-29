@@ -230,8 +230,8 @@ paths:
       summary: Atom feed of the newest published posts
       description: >
         An Atom 1.0 feed (RFC 4287) for feed readers. It lists the 20 newest published posts (type post, status publish;
-        pages, drafts and private rows are never listed, whoever asks), ordered like `GET /public/api/v1/posts`: creation date newest
-        first, then id descending. The response is `application/atom+xml; charset=utf-8`, and every text value is
+        pages, drafts and private rows are never listed, whoever asks), publish date newest first
+        (tb_post.published_datetime descending), then id descending. The response is `application/atom+xml; charset=utf-8`, and every text value is
         XML-escaped. The server keeps the feed in a local cache that expires 24 hours after it was loaded, and drops it
         as soon as a post is created, updated or deleted, so the next request shows the change.
 
@@ -251,7 +251,7 @@ paths:
 
         - `title` is the title.
 
-        - `published` is the creation date and `updated` the modification date, both as RFC 3339 times with the
+        - `published` is the publish date (tb_post.published_datetime) and `updated` the modification date, both as RFC 3339 times with the
         server's zone offset (for example `2026-11-05T09:45:11+09:00`).
 
         - There is no `summary` or `content`: an entry carries only the title and the link, so a reader follows the link
@@ -441,7 +441,8 @@ paths:
       summary: List published posts matching a search query
       description: >
         Returns published posts (tb_post.type 'post', tb_post.status 'publish') or all pages belongs to sign-in user that match the query,
-        ordered by creation date newest first (tb_post.created_datetime descending, then id descending). Post content
+        ordered by date newest first: the publish date (tb_post.published_datetime), or the creation date
+        (tb_post.created_datetime) for a row never published, descending, then id descending. Post content
         is not included. Without query, every published post matches, so the call also serves as the recent posts
         list (use limit). The client sends a search when the user presses Enter in the search input, and does not
         send it when the input is blank.
@@ -524,6 +525,7 @@ paths:
                     title: 큰기업의 배움 - KPI, 조직을 움직이는 힘
                     slug: '%ed%81%b0%ea%b8%b0%ec%97%85%ec%9d%98-%eb%b0%b0%ec%9b%80-kpi'
                     date: '2026-11-05T09:45:11'
+                    published: '2026-11-05T09:45:11'
         '400':
           description: >
             query is present but empty or whitespace-only, queryType is not one of the allowed values, or limit is
@@ -569,7 +571,9 @@ paths:
       summary: Update a post
       description: >
         Replaces title, slug and content of the post identified by the path slug. The status is changed only when the body
-        has a status ('publish' publishes the post, 'draft' makes it a draft again); otherwise it stays as it is.
+        has a status ('publish' publishes the post, 'draft' makes it a draft again); otherwise it stays as it is. The first
+        publish records the publish date (tb_post.published_datetime); it is kept when the post goes back to draft, so
+        publishing it again does not change it.
         If the body slug differs from the path slug, the post is renamed; the old slug no longer resolves, and the new slug
         must follow the slug rule of PostInput; the post_slug of the bookmarks of the post follows it. A body slug equal to the path slug keeps the slug as it is, whatever
         characters it has, so rows migrated from WordPress can be updated.
@@ -674,6 +678,7 @@ paths:
                 status: publish
                 type: post
                 date: '2026-11-05T09:45:11'
+                published: '2026-11-05T09:45:11'
                 modified: '2026-11-05T09:45:11'
                 hashTags: 경영,KPI,조직
                 canEdit: false
@@ -1414,8 +1419,9 @@ components:
             - draft
             - publish
           description: >
-            Optional. publish makes the post public, draft keeps it to its author. Left out, a created post is a
-            draft and an updated post keeps its status. Any other value is rejected with 400.
+            Optional. publish makes the post public, draft keeps it to its author (and takes a published post back to its
+            author). Left out, a created post is a draft and an updated post keeps its status. Any other value is rejected
+            with 400. The first publish records the publish date; see PostBody.published.
         hashTags:
           type: string
           maxLength: 200
@@ -1461,6 +1467,7 @@ components:
         - slug
         - status
         - date
+        - published
       properties:
         id:
           type: integer
@@ -1487,8 +1494,16 @@ components:
         date:
           type: string
           description: >
-            tb_post.created_datetime in the same local format as PostBody.date. It also serves as the publish date
-            until the table keeps one.
+            tb_post.created_datetime in the same local format as PostBody.date.
+          examples:
+            - '2026-11-05T09:45:11'
+        published:
+          type:
+            - string
+            - 'null'
+          description: >
+            tb_post.published_datetime in the same local format as PostBody.date; null for a row never published. See
+            PostBody.published.
           examples:
             - '2026-11-05T09:45:11'
         thumbnail:
@@ -1510,6 +1525,7 @@ components:
         - status
         - type
         - date
+        - published
         - modified
         - hashTags
         - canEdit
@@ -1549,6 +1565,16 @@ components:
           description: >
             tb_post.created_datetime (UTC), shown in the site's local time zone (Asia/Seoul),
             formatted as yyyy-MM-ddTHH:mm:ss with no offset
+          examples:
+            - '2026-11-05T09:45:11'
+        published:
+          type:
+            - string
+            - 'null'
+          description: >
+            tb_post.published_datetime (UTC), shown in the same local format as date: when the post was first published.
+            It is kept when the post goes back to draft, and null for a row never published. Readers see it as the post's
+            date; a row never published shows its creation date.
           examples:
             - '2026-11-05T09:45:11'
         modified:

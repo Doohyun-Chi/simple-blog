@@ -91,9 +91,10 @@ public class PostService {
 		if (this.postRepository.slugInUse(slug)) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
-		Post post = Post.draftOf(authorId, input.title(), slug, input.content(), input.hashTags(), utcNow());
+		LocalDateTime now = utcNow();
+		Post post = Post.draftOf(authorId, input.title(), slug, input.content(), input.hashTags(), now);
 		post.signedAs(nickOf(authorId));
-		applyStatus(post, input);
+		applyStatus(post, input, now);
 		Post saved = this.postRepository.save(post);
 		this.mediaService.discardUnused(authorId, replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
@@ -119,9 +120,10 @@ public class PostService {
 		if (!newSlug.equals(post.slug())) {
 			this.bookmarkService.follow(post.id(), newSlug);
 		}
-		post.revise(input.title(), newSlug, input.content(), input.hashTags(), utcNow());
+		LocalDateTime now = utcNow();
+		post.revise(input.title(), newSlug, input.content(), input.hashTags(), now);
 		post.signedAs(nickOf(viewerId));
-		applyStatus(post, input);
+		applyStatus(post, input, now);
 		this.mediaService.discardUnused(viewerId, replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		return PostBody.from(post, this.clock.getZone(), viewerId, bookmarkIdOf(viewerId, post));
@@ -157,10 +159,10 @@ public class PostService {
 		return input.replacedMedia() == null ? List.of() : input.replacedMedia();
 	}
 
-	/** Applies the status of the input when it has one. */
-	private void applyStatus(Post post, PostInput input) {
+	/** Applies the status of the input when it has one; a first publish is recorded at {@code utcNow}. */
+	private void applyStatus(Post post, PostInput input, LocalDateTime utcNow) {
 		if (input.status() != null) {
-			post.moveTo(input.status());
+			post.moveTo(input.status(), utcNow);
 		}
 	}
 

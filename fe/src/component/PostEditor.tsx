@@ -128,6 +128,8 @@ function editorPlugins(onImageFailed: (error: unknown) => void) {
 
 const REMOVE_QUESTION = '이 글을 삭제할까요? 삭제한 글은 되돌릴 수 없습니다.'
 
+const UNPUBLISH_QUESTION = '공개를 취소하고 초안으로 되돌릴까요? 공유 링크와 피드에서 더 이상 보이지 않습니다.'
+
 interface PostEditorProps {
   /** Where the last save stands. */
   saveState: SaveState
@@ -147,8 +149,8 @@ interface PostEditorProps {
  * The writing area from fe/DESIGN.md: the title with the save and publish buttons beside it, the slug, the MDX body
  * filling the rest, and the hashtags on the last line. The title and slug limits appear as placeholders only; the
  * backend refuses longer ones. The slug is limited to the characters the spec allows as it is typed. 공개 saves
- * the post as published and 삭제 deletes it, after asking. The hashtags are typed with or without # and sent as the
- * comma separated stored text. What the post holds and what the buttons do lives in usePostDraft.
+ * the post as published, 공개 취소 takes it back to draft and 삭제 deletes it, both after asking. The hashtags are typed
+ * with or without # and sent as the comma separated stored text. What the post holds and what the buttons do lives in usePostDraft.
  */
 export function PostEditor({ saveState, onSave, onRemove, initial, contentType = PostType.POST, starter }: PostEditorProps) {
   const draft = usePostDraft({ initial: initial ?? { ...EMPTY_POST, ...starter }, existing: initial !== undefined, saveState, onSave, onRemove })
@@ -174,6 +176,7 @@ export function PostEditor({ saveState, onSave, onRemove, initial, contentType =
             published={draft.published}
             onSave={() => void draft.save()}
             onPublish={() => void draft.publish()}
+            onUnpublish={() => void draft.unpublish(() => confirm(UNPUBLISH_QUESTION, { danger: true, okLabel: '공개 취소' }))}
             onRemove={() => void draft.remove(() => confirm(REMOVE_QUESTION, { danger: true, okLabel: '삭제' }))}
           />
         </div>

@@ -48,7 +48,7 @@ public class FeedService {
 	}
 
 	private FeedEntry entryOf(FeedRow row) {
-		return new FeedEntry(row.title(), this.viewLinks.pathOf(PostType.POST, row.slug()), localTime(row.createdAt()), localTime(row.modifiedAt()));
+		return new FeedEntry(row.title(), this.viewLinks.pathOf(PostType.POST, row.slug()), localTime(row.publishedAt()), localTime(row.modifiedAt()));
 	}
 
 	/** The table keeps UTC; readers see the site's zone. */

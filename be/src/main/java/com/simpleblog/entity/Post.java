@@ -12,8 +12,8 @@ import jakarta.persistence.UniqueConstraint;
 
 /**
  * The {@code TB_POST} table, see be/DBSCHEMA.md. Pages are rows of {@link PostType#PAGE} and posts are rows of
- * {@link PostType#POST}. Both datetimes are UTC; readers get them converted to the site's local time where the API
- * says so.
+ * {@link PostType#POST}. The datetimes are UTC; readers get them converted to the site's local time where the API
+ * says so. The publish time is when the row was first published, kept when it goes back to draft; null until then.
  * <p>
  * Rows are only ever created as drafts of type post ({@link #draftOf}) and revised in title, slug and content
  * ({@link #revise}).
@@ -54,6 +54,9 @@ public class Post {
 	@Column(name = "CREATED_DATETIME")
 	private LocalDateTime createdAt;
 
+	@Column(name = "PUBLISHED_DATETIME")
+	private LocalDateTime publishedAt;
+
 	@Column(name = "MODIFIED_DATETIME")
 	private LocalDateTime modifiedAt;
 
@@ -77,9 +80,15 @@ public class Post {
 		this.authorNick = nick;
 	}
 
-	/** Sets the status, which the service has checked to be one a client may set (see PostStatus#settable). */
-	public void moveTo(PostStatus status) {
+	/**
+	 * Sets the status, which the service has checked to be one a client may set (see PostStatus#settable). The first move to
+	 * {@link PostStatus#PUBLISH} records {@code utcNow} as the publish time; it stays when the row goes back to draft.
+	 */
+	public void moveTo(PostStatus status, LocalDateTime utcNow) {
 		this.status = status;
+		if (status == PostStatus.PUBLISH && this.publishedAt == null) {
+			this.publishedAt = utcNow;
+		}
 	}
 
 	/**
@@ -142,6 +151,11 @@ public class Post {
 	/** UTC. */
 	public LocalDateTime createdAt() {
 		return this.createdAt;
+	}
+
+	/** UTC; null for a row never published. */
+	public LocalDateTime publishedAt() {
+		return this.publishedAt;
 	}
 
 	/** UTC. */

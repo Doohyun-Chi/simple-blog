@@ -6,7 +6,7 @@ import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { mermaidSourceOf } from '../model/mermaid.ts'
-import { dayOf, isClassicContent, type PostBody } from '../model/Post.ts'
+import { dayOf, isClassicContent, type PostBody, shownDateOf } from '../model/Post.ts'
 import { AdSlot } from './AdSlot.tsx'
 import { HashTagList } from './HashTagList.tsx'
 import { MermaidDiagram } from './MermaidDiagram.tsx'
@@ -56,7 +56,7 @@ export function PostArticle({ post, editHref, shareHref, slug, bookmark }: PostA
       <div className="post-article-meta">
         {bookmark}
         {post.author !== null && <span className="post-article-author">{post.author}</span>}
-        <time className="post-article-date" dateTime={post.date}>{dayOf(post.date)}</time>
+        <time className="post-article-date" dateTime={shownDateOf(post)}>{dayOf(shownDateOf(post))}</time>
         {shareHref !== undefined && <ShareLinks url={shareHref} />}
         {slug !== undefined && <SlugCopyButton slug={slug} />}
         {editHref !== undefined && <a className="post-article-edit" href={editHref}><IconEdit size="1.1em" aria-hidden="true" />편집하기</a>}

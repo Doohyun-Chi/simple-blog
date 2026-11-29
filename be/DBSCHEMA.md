@@ -60,12 +60,14 @@ columns
 - hash_tags: comma separated hash tags in text
 - sns_link: linked LinkedIn link if exists
 - created_datetime: zoned datetime
+- published_datetime: zoned datetime, set when the post is first published and kept when it goes back to draft; null until then
 - modified_datetime: zoned datetime
 
 indexes
 - unique index for id
 - unique index for slug
 - created_datetime for descending query
+- published_datetime for descending query
 - clustered index for type for query
 - clustered index for status for query
 

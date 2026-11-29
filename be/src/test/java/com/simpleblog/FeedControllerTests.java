@@ -90,6 +90,15 @@ class FeedControllerTests {
 	}
 
 	@Test
+	void ordersAndDatesTheEntriesByThePublishDate() throws Exception {
+		this.jdbcTemplate.update("update tb_post set PUBLISHED_DATETIME = '2026-11-10 00:00:00' where ID = 5");
+		String feed = feed();
+		assertThat(feed).contains("<published>2026-11-10T09:00:00+09:00</published>")
+			.contains("<published>2026-11-05T09:45:11+09:00</published>");
+		assertThat(feed.indexOf("%ED%81%B0")).isLessThan(feed.indexOf("/post/kpi"));
+	}
+
+	@Test
 	void takesTheFeedUpdatedFromTheFirstEntry() throws Exception {
 		assertThat(feed()).contains("<link rel=\"self\" href=\"http://localhost/public/feed\" />\n  <updated>2026-11-06T10:00:00+09:00</updated>\n  <entry>");
 	}

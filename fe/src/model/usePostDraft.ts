@@ -40,16 +40,16 @@ function useDraftFields(initial: PostInput, touch: () => void) {
   }
 }
 
-/** What was last saved, whether the post is published, and whether it exists on the backend yet. */
+/** What was last saved, whether the post is published, and whether it exists on the backend yet. A save sent with a status sets it. */
 function useSavedPost(initial: PostInput, existing: boolean) {
   const [saved, updateSaved] = useState<PostInput>(initial)
   const [published, updatePublished] = useState(initial.status === PostStatus.PUBLISH)
   const [exists, updateExists] = useState(existing)
-  function markSaved(input: PostInput, publishedNow: boolean) {
+  function markSaved(input: PostInput, status: SettablePostStatus | undefined) {
     updateSaved(input)
     updateExists(true)
-    if (publishedNow) {
-      updatePublished(true)
+    if (status !== undefined) {
+      updatePublished(status === PostStatus.PUBLISH)
     }
   }
   return { saved, published, exists, markSaved }
@@ -116,9 +116,9 @@ function sessionExpiredOf(keepAliveExpired: boolean, saveState: SaveState): bool
 
 /**
  * The post being written in the editor: its fields, what the buttons may do, and the actions behind them. Leaving the
- * page with unsaved changes asks first, unless the post was deleted. 공개 saves with status publish; a plain save sends
- * no status, so an updated post keeps its own. Images replaced in the editor go with the next save, which has the
- * backend delete those nothing shows any more.
+ * page with unsaved changes asks first, unless the post was deleted. 공개 saves with status publish, and 공개 취소, once
+ * `confirmed` says yes, with status draft; a plain save sends no status, so an updated post keeps its own. Images
+ * replaced in the editor go with the next save, which has the backend delete those nothing shows any more.
  */
 export function usePostDraft({ initial, existing, saveState, onSave, onRemove }: PostDraftOptions) {
   const keepAlive = useSessionKeepAlive()
@@ -133,7 +133,7 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
   async function saveWith(status?: SettablePostStatus) {
     const sent = replacedMedia.toSend
     if (await onSave(inputToSend(input, status, sent))) {
-      record.markSaved(input, status === PostStatus.PUBLISH)
+      record.markSaved(input, status)
       replacedMedia.forget(sent)
     }
   }
@@ -148,6 +148,11 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
     removeFailure: removal.removeFailure,
     save: () => saveWith(),
     publish: () => saveWith(PostStatus.PUBLISH),
+    unpublish: async (confirmed: () => Promise<boolean>) => {
+      if (await confirmed()) {
+        await saveWith(PostStatus.DRAFT)
+      }
+    },
     remove: removal.remove,
     replaceMedia: replacedMedia.replace,
   }

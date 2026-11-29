@@ -93,7 +93,7 @@ class McpControllerTests {
 
 	private void savePost(long authorId, String slug, PostStatus status) {
 		Post post = Post.draftOf(authorId, "T " + slug, slug, "body of " + slug, "a,b", LocalDateTime.of(2026, 11, 1, 0, 0));
-		post.moveTo(status);
+		post.moveTo(status, LocalDateTime.of(2026, 11, 1, 0, 0));
 		this.postRepository.save(post);
 	}
 

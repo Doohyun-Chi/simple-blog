@@ -11,10 +11,10 @@ import com.simpleblog.entity.PostType;
  * content shows.
  */
 public record McpPostContent(String slug, String title, String content, PostStatus status, PostType type, LocalDateTime date,
-		LocalDateTime modified, String hashTags, List<PostDiagram> diagrams) {
+		LocalDateTime published, LocalDateTime modified, String hashTags, List<PostDiagram> diagrams) {
 
 	public static McpPostContent from(PostBody body, List<PostDiagram> diagrams) {
-		return new McpPostContent(body.slug(), body.title(), body.content(), body.status(), body.type(), body.date(), body.modified(),
+		return new McpPostContent(body.slug(), body.title(), body.content(), body.status(), body.type(), body.date(), body.published(), body.modified(),
 				body.hashTags(), diagrams);
 	}
 

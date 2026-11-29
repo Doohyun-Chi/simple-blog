@@ -55,6 +55,18 @@ class PostListControllerTests {
 	}
 
 	@Test
+	void ordersByThePublishDateAndByTheCreationDateOfAPostNeverPublished() throws Exception {
+		this.jdbcTemplate.update("update tb_post set PUBLISHED_DATETIME = '2026-11-20 00:00:00' where ID = 1");
+		this.jdbcTemplate.update("update tb_post set PUBLISHED_DATETIME = CREATED_DATETIME where ID in (2, 3)");
+		insertPostsOfTwoUsers();
+		this.mockMvc.perform(get(POSTS).param("query", "kpi").with(TestUsers.signedIn()))
+			.andExpect(jsonPath("$.posts[*].id", contains(1, 22, 21, 2)))
+			.andExpect(jsonPath("$.posts[0].date").value("2020-01-01T00:00:00"))
+			.andExpect(jsonPath("$.posts[0].published").value("2026-11-20T09:00:00"))
+			.andExpect(jsonPath("$.posts[1].published").value((Object) null));
+	}
+
+	@Test
 	void anAnonymousVisitorDoesNotSeeUnpublishedPosts() throws Exception {
 		insertPostsOfTwoUsers();
 		this.mockMvc.perform(get(POSTS).param("query", "kpi"))

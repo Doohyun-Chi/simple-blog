@@ -22,6 +22,8 @@ export interface PostSummary {
   /** publish, or draft or private for the signed-in user's own posts. */
   status: PostStatus
   date: string
+  /** When the post was first published, in the same form as `date`; null when it never was. See shownDateOf. */
+  published: string | null
   /** Only in the card view, and only when the post has an image: its absolute URL. */
   thumbnail?: string
   /** Only in the card view: the first 200 characters of the content as plain text. */
@@ -46,6 +48,8 @@ export interface PostBody {
   status: PostStatus
   type: PostType
   date: string
+  /** When the post was first published, kept when it went back to draft; null when it never was. See shownDateOf. */
+  published: string | null
   modified: string
   /** Comma separated, without the # prefix; empty when there are none. See hashTagsOf. */
   hashTags: string
@@ -108,6 +112,11 @@ export function statusLabelOf(status: PostStatus): string | null {
 /** The calendar day of a local `yyyy-MM-ddTHH:mm:ss` time from the spec, as `yyyy-MM-dd`. */
 export function dayOf(localDateTime: string): string {
   return localDateTime.slice(0, 'yyyy-MM-dd'.length)
+}
+
+/** The date readers see for a post: when it was first published, or when it was created if it never was. */
+export function shownDateOf(post: { date: string; published: string | null }): string {
+  return post.published ?? post.date
 }
 
 /**

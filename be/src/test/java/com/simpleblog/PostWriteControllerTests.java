@@ -50,6 +50,10 @@ import org.springframework.transaction.annotation.Transactional;
 		(1003, 'About', 'page body', 'about', 'page', 'publish', 1, '2022-01-01 00:00:00', '2022-01-01 00:00:00'),
 		(1005, 'Digits', 'old', 'post_2026', 'post', 'publish', 1, '2024-01-01 00:00:00', '2024-01-01 00:00:00'),
 		(1006, 'Korean', 'old', '%ed%81%b0-kpi', 'post', 'draft', 1, '2024-01-01 00:00:00', '2024-01-01 00:00:00');
+		insert into tb_post (ID, TITLE, CONTENT, SLUG, TYPE, STATUS, AUTHOR_ID, CREATED_DATETIME, PUBLISHED_DATETIME,
+		  MODIFIED_DATETIME) values
+		(1007, 'Released', 'old', 'released', 'post', 'publish', 1, '2023-01-01 00:00:00', '2023-02-01 00:00:00',
+		  '2023-02-01 00:00:00');
 		""")
 class PostWriteControllerTests {
 
@@ -109,14 +113,42 @@ class PostWriteControllerTests {
 	void createsAPublishedPostWhenTheStatusIsPublish() throws Exception {
 		this.mockMvc.perform(created(jsonWithStatus("Out now", "out-now", "body", "publish")))
 			.andExpect(status().isCreated())
-			.andExpect(jsonPath("$.status").value("publish"));
+			.andExpect(jsonPath("$.status").value("publish"))
+			.andExpect(jsonPath("$.published").value("2026-11-17T10:30:00"));
+	}
+
+	@Test
+	void aNewDraftHasNoPublishDate() throws Exception {
+		this.mockMvc.perform(created(json("Not yet", "not-yet", "body")))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.published").value((Object) null));
+		assertThat(row("not-yet").get("PUBLISHED_DATETIME")).isNull();
 	}
 
 	@Test
 	void publishesADraftByUpdatingItWithTheStatusPublish() throws Exception {
 		this.mockMvc.perform(updated("a-draft", jsonWithStatus("A draft", "a-draft", "body", "publish")))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.status").value("publish"));
+			.andExpect(jsonPath("$.status").value("publish"))
+			.andExpect(jsonPath("$.date").value("2021-01-01T09:00:00"))
+			.andExpect(jsonPath("$.published").value("2026-11-17T10:30:00"));
+	}
+
+	@Test
+	void takesAPublishedPostBackToDraftKeepingItsPublishDate() throws Exception {
+		this.mockMvc.perform(updated("released", jsonWithStatus("Released", "released", "body", "draft")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("draft"))
+			.andExpect(jsonPath("$.published").value("2023-02-01T09:00:00"));
+		this.mockMvc.perform(get(POST + "/released")).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void publishingAgainKeepsTheFirstPublishDate() throws Exception {
+		this.mockMvc.perform(updated("released", jsonWithStatus("Released", "released", "body", "draft")));
+		this.mockMvc.perform(updated("released", jsonWithStatus("Released", "released", "body", "publish")))
+			.andExpect(jsonPath("$.status").value("publish"))
+			.andExpect(jsonPath("$.published").value("2023-02-01T09:00:00"));
 	}
 
 	@Test

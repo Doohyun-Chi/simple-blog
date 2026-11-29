@@ -1,6 +1,6 @@
 import { IconArticle } from '@tabler/icons-react'
 import { Card, Icon } from 'design-system'
-import { dayOf, type PostSummary, PostType, readerSlug, statusLabelOf } from '../model/Post.ts'
+import { dayOf, type PostSummary, PostType, readerSlug, shownDateOf, statusLabelOf } from '../model/Post.ts'
 import { contentPath } from '../model/route.ts'
 import './PostSummaryCards.css'
 
@@ -8,7 +8,8 @@ const EXCERPT_LINES = 3
 
 function metaOf(post: PostSummary): string {
   const status = statusLabelOf(post.status)
-  return status === null ? dayOf(post.date) : `${status} · ${dayOf(post.date)}`
+  const day = dayOf(shownDateOf(post))
+  return status === null ? day : `${status} · ${day}`
 }
 
 /** The posts as cards, two to a row: the first image of the post, its title, its date and the start of its text. */

@@ -233,9 +233,11 @@ paths:
                             title: KPI, the force that moves an organization
                             status: publish
                             date: '2026-11-05T09:45:11'
+                            published: '2026-11-05T09:45:11'
                       content:
                         - type: text
-                          text: '{"posts":[{"slug":"kpi-and-organizations","title":"KPI, the force that moves an organization","status":"publish","date":"2026-11-05T09:45:11"}]}'
+                          text: '{"posts":[{"slug":"kpi-and-organizations","title":"KPI, the force that moves an organization",
+                            "status":"publish","date":"2026-11-05T09:45:11","published":"2026-11-05T09:45:11"}]}'
                 slugTaken:
                   value:
                     jsonrpc: '2.0'
@@ -525,6 +527,7 @@ components:
               - title
               - status
               - date
+              - published
             properties:
               slug:
                 type: string
@@ -540,6 +543,13 @@ components:
               date:
                 type: string
                 description: tb_post.created_datetime in the site's local time zone (Asia/Seoul), as yyyy-MM-ddTHH:mm:ss without an offset.
+              published:
+                type:
+                  - string
+                  - 'null'
+                description: >
+                  tb_post.published_datetime, first published, in the same form; kept when the post goes back to draft,
+                  null when it was never published.
     PostContent:
       type: object
       required:
@@ -549,6 +559,7 @@ components:
         - status
         - type
         - date
+        - published
         - modified
         - hashTags
         - diagrams
@@ -574,6 +585,11 @@ components:
         date:
           type: string
           description: Created, in the site's local time zone, like `PostSummaries`.
+        published:
+          type:
+            - string
+            - 'null'
+          description: First published, in the same form; null when it was never published, like `PostSummaries`.
         modified:
           type: string
           description: Last modified, in the same form.

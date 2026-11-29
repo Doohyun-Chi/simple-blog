@@ -1,4 +1,4 @@
-import { dayOf, type PostSummary, PostType, readerSlug, statusLabelOf } from '../model/Post.ts'
+import { dayOf, type PostSummary, PostType, readerSlug, shownDateOf, statusLabelOf } from '../model/Post.ts'
 import { contentPath } from '../model/route.ts'
 import './PostSummaryRows.css'
 
@@ -10,7 +10,7 @@ export function PostSummaryRows({ posts }: { posts: PostSummary[] }) {
         <li key={post.id} className="post-summary-row">
           <a className="post-summary-row-link" href={contentPath(PostType.POST, readerSlug(post.slug))}>{post.title}</a>
           {statusLabelOf(post.status) !== null && <span className="post-summary-row-tag">{statusLabelOf(post.status)}</span>}
-          <time className="post-summary-row-date" dateTime={post.date}>{dayOf(post.date)}</time>
+          <time className="post-summary-row-date" dateTime={shownDateOf(post)}>{dayOf(shownDateOf(post))}</time>
         </li>
       ))}
     </ol>
