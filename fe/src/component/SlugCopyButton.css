@@ -1,0 +1,7 @@
+/* A small pill after the share links, per fe/DESIGN.md. */
+.slug-copy-button {
+  border-radius: var(--ds-radius-full);
+  background: transparent;
+  font-size: 0.75em;
+  letter-spacing: 0.05em;
+}

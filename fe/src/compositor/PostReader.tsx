@@ -17,8 +17,8 @@ interface PostReaderProps {
 
 /**
  * The content area for /post/{slug} and /page/{slug}: loads the body and shows it. The 편집하기 link follows its `canEdit`; the
- * share buttons show for a published post only, as a draft has no share page. The web page title is `{post title} | {site name}`, the
- * site name being the user's main title.
+ * share buttons show for a published post only, as a draft has no share page; the SLUG button shows for every post, drafts
+ * included, as MCP reads them too. The web page title is `{post title} | {site name}`, the site name being the user's main title.
  */
 export function PostReader({ slug, siteName, signedIn }: PostReaderProps) {
   const post = usePostBody(slug)
@@ -34,6 +34,7 @@ export function PostReader({ slug, siteName, signedIn }: PostReaderProps) {
           post={post.value}
           editHref={post.value.canEdit ? editPath(slug) : undefined}
           shareHref={post.value.status === PostStatus.PUBLISH ? shareUrl(slug) : undefined}
+          slug={slug}
           bookmark={<BookmarkStar key={slug} slug={slug} bookmarkId={post.value.bookmarkId} signedIn={signedIn} />}
         />
       )

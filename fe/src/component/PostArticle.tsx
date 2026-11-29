@@ -11,6 +11,7 @@ import { AdSlot } from './AdSlot.tsx'
 import { HashTagList } from './HashTagList.tsx'
 import { MermaidDiagram } from './MermaidDiagram.tsx'
 import { ShareLinks } from './ShareLinks.tsx'
+import { SlugCopyButton } from './SlugCopyButton.tsx'
 import './PostArticle.css'
 
 interface PostArticleProps {
@@ -19,6 +20,8 @@ interface PostArticleProps {
   editHref?: string
   /** The link the share buttons copy and post to LinkedIn; without it they are not shown. */
   shareHref?: string
+  /** The slug the SLUG button copies, after the share buttons; without it the button is not shown. */
+  slug?: string
   /** The star that bookmarks the post, shown first under the title; without it nothing is shown. */
   bookmark?: ReactNode
 }
@@ -46,7 +49,7 @@ const ARTICLE_COMPONENTS = { pre: ArticleCodeBlock }
  * sanitized: scripts, event handlers and the like never reach the page. A ```mermaid block is drawn as a diagram after
  * sanitizing. Classic-editor content keeps its line breaks.
  */
-export function PostArticle({ post, editHref, shareHref, bookmark }: PostArticleProps) {
+export function PostArticle({ post, editHref, shareHref, slug, bookmark }: PostArticleProps) {
   return (
     <article className="post-article">
       <h1 className="post-article-title">{post.title}</h1>
@@ -55,6 +58,7 @@ export function PostArticle({ post, editHref, shareHref, bookmark }: PostArticle
         {post.author !== null && <span className="post-article-author">{post.author}</span>}
         <time className="post-article-date" dateTime={post.date}>{dayOf(post.date)}</time>
         {shareHref !== undefined && <ShareLinks url={shareHref} />}
+        {slug !== undefined && <SlugCopyButton slug={slug} />}
         {editHref !== undefined && <a className="post-article-edit" href={editHref}><IconEdit size="1.1em" aria-hidden="true" />편집하기</a>}
       </div>
       <div
