@@ -23,6 +23,9 @@ public class PostExcerpt {
 	 */
 	private static final Pattern FENCED_CODE = Pattern.compile("(?ms)^ {0,3}(`{3,}|~{3,})[^\\n]*$.*?(?:^ {0,3}\\1[`~]*[ \\t]*$|\\z)");
 
+	/** An inline code span: a run of backticks, then everything up to a run of the same length. Its text is shown, not rendered. */
+	private static final Pattern CODE_SPAN = Pattern.compile("(?s)(`+)(?!`).*?(?<!`)\\1(?!`)");
+
 	private static final Pattern IMAGE = Pattern.compile("!\\[[^\\]]*]\\([^)]*\\)");
 
 	private static final Pattern LINK = Pattern.compile("\\[([^\\]]*)]\\([^)]*\\)");
@@ -53,10 +56,11 @@ public class PostExcerpt {
 
 	/**
 	 * The URL of the first image in the content, absolute: a relative source is resolved against {@code origin}, an
-	 * absolute one is kept. An image that is not a web address, such as an inline data URI, is skipped.
+	 * absolute one is kept. An image that is not a web address, such as an inline data URI, is skipped, and so is one written
+	 * inside a comment or code, which the reader sees as text and not as an image.
 	 */
 	public Optional<String> firstImageOf(String content, String origin) {
-		Matcher image = FIRST_IMAGE.matcher(content == null ? "" : content);
+		Matcher image = FIRST_IMAGE.matcher(renderedOf(content));
 		while (image.find()) {
 			String source = HtmlUtils.htmlUnescape((image.group(1) != null ? image.group(1) : image.group(2)).strip());
 			Optional<String> absolute = absoluteOf(source, origin);
@@ -79,6 +83,13 @@ public class PostExcerpt {
 			return Optional.empty();
 		}
 		return Optional.of(origin + (source.startsWith("/") ? "" : "/") + source);
+	}
+
+	/** The content without what is never rendered as Markdown or HTML: comments, fenced code blocks and inline code spans. */
+	private String renderedOf(String content) {
+		String text = COMMENT.matcher(content == null ? "" : content).replaceAll(" ");
+		text = FENCED_CODE.matcher(text).replaceAll(" ");
+		return CODE_SPAN.matcher(text).replaceAll(" ");
 	}
 
 	private String plainTextOf(String content) {

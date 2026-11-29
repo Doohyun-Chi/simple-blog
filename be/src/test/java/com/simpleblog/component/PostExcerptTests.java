@@ -71,4 +71,18 @@ class PostExcerptTests {
 		assertThat(this.excerpt.firstImageOf("no image here", ORIGIN)).isEmpty();
 	}
 
+	@Test
+	void skipsAnImageWrittenInCodeOrAComment() {
+		String content = """
+				A link is `<img src="/public/api/v1/media/{slug}">` and ``![a](/in-double.png)`` here.
+				<!-- ![c](/commented.png) -->
+				```html
+				<img src="/fenced.png">
+				```
+				![shown](/public/api/v1/media/shown)
+				""";
+		assertThat(this.excerpt.firstImageOf(content, ORIGIN)).contains(ORIGIN + "/public/api/v1/media/shown");
+		assertThat(this.excerpt.firstImageOf("`<img src=\"/only-code.png\">`", ORIGIN)).isEmpty();
+	}
+
 }
