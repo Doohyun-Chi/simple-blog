@@ -1,6 +1,6 @@
 import { ApiError, apiUrl, requestJson } from './apiClient.ts'
 import { csrfHeaders } from './csrfToken.ts'
-import type { PostBody, PostInput, PostList, PostListView, PostQueryType, PostSummary } from './Post.ts'
+import type { PostBody, PostInput, PostList, PostListScope, PostListView, PostQueryType, PostSummary } from './Post.ts'
 
 const POSTS_PATH = '/public/api/v1/posts'
 const POST_PATH = '/public/api/v1/post'
@@ -15,6 +15,8 @@ export interface PostListRequest {
   offset?: number
   /** `card` adds a thumbnail and an excerpt to every post, which costs the server more. */
   view?: PostListView
+  /** `mine` lists only the signed-in user's posts, whatever their status; `all` when left out. */
+  scope?: PostListScope
 }
 
 /**

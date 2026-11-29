@@ -43,8 +43,8 @@ public class PostListService {
 	}
 
 	/**
-	 * The published posts plus every post of the viewer whatever its status, newest first, from the {@code offset}th on. Without a
-	 * query every one of them matches. Without a limit every match is returned and there is no next one.
+	 * The published posts plus every post of the viewer whatever its status, or with the scope mine the viewer's posts only, newest
+	 * first, from the {@code offset}th on. Without a query every one of them matches. Without a limit every match is returned and there is no next one.
 	 */
 	@Transactional(readOnly = true)
 	public PostList listOfPosts(long viewerId, PostListRequest request) {
@@ -70,16 +70,20 @@ public class PostListService {
 		}
 	}
 
-	/** One row more than the limit, to tell whether another one follows. */
+	/** One row more than the limit, to tell whether another one follows. A visitor who is not signed in has no posts of their own. */
 	private List<PostSummary> rowsOf(String pattern, long viewerId, PostListRequest request) {
+		boolean mine = request.scope().mine();
+		if (mine && viewerId == UserService.ANONYMOUS) {
+			return List.of();
+		}
 		Pageable page = new OffsetPage(request.offset(), request.limit() == null ? Integer.MAX_VALUE : request.limit() + 1);
 		if (request.view() == PostListView.CARD) {
-			return this.postRepository.listOfPostCardsContaining(pattern, viewerId, page)
+			return this.postRepository.listOfPostCardsContaining(pattern, viewerId, mine, page)
 				.stream()
 				.map((post) -> cardOf(post, request.origin()))
 				.toList();
 		}
-		return this.postRepository.listOfPostsContaining(pattern, viewerId, page);
+		return this.postRepository.listOfPostsContaining(pattern, viewerId, mine, page);
 	}
 
 	private PostSummary cardOf(Post post, String origin) {

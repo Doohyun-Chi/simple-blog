@@ -34,6 +34,10 @@ export interface PostSummary {
 export const PostListView = { LIST: 'list', CARD: 'card' } as const
 export type PostListView = (typeof PostListView)[keyof typeof PostListView]
 
+/** Whose posts `GET /public/api/v1/posts` lists: the published ones plus the viewer's own, or the viewer's own only. */
+export const PostListScope = { ALL: 'all', MINE: 'mine' } as const
+export type PostListScope = (typeof PostListScope)[keyof typeof PostListScope]
+
 /** Mirrors `PostList` in be/apispec.yaml. */
 export interface PostList {
   posts: PostSummary[]

@@ -6,6 +6,7 @@ import com.simpleblog.dto.PostInput;
 import com.simpleblog.dto.PostLike;
 import com.simpleblog.dto.PostList;
 import com.simpleblog.dto.PostListRequest;
+import com.simpleblog.dto.PostListScope;
 import com.simpleblog.dto.PostListView;
 import com.simpleblog.dto.PostQueryType;
 import com.simpleblog.entity.SocialAction;
@@ -51,9 +52,11 @@ public class PostController {
 	@GetMapping("/posts")
 	public PostList listOfPosts(@AuthenticationPrincipal OidcUser user, @RequestParam(defaultValue = "keyword") String queryType,
 			@RequestParam(required = false) String query, @RequestParam(required = false) Integer limit,
-			@RequestParam(defaultValue = "0") int offset, @RequestParam(defaultValue = "list") String view) {
+			@RequestParam(defaultValue = "0") int offset, @RequestParam(defaultValue = "list") String view,
+			@RequestParam(defaultValue = "all") String scope) {
 		String origin = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-		PostListRequest request = new PostListRequest(PostQueryType.of(queryType), query, limit, offset, PostListView.of(view), origin);
+		PostListRequest request = new PostListRequest(PostQueryType.of(queryType), query, limit, offset, PostListView.of(view), origin,
+				PostListScope.of(scope));
 		return this.postListService.listOfPosts(this.userService.viewerId(user), request);
 	}
 

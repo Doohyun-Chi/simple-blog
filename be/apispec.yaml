@@ -511,6 +511,20 @@ paths:
               - list
               - card
             default: list
+        - name: scope
+          in: query
+          required: false
+          description: >
+            Whose posts are listed. all: the published posts plus every post of the signed-in user, as above.
+            mine: only the posts the signed-in user wrote, whatever their status (draft, publish, private); the info
+            area sends it for a signed-in user. A visitor who is not signed in has no posts, so mine returns an empty
+            list. Any other value is rejected with 400.
+          schema:
+            type: string
+            enum:
+              - all
+              - mine
+            default: all
       responses:
         '200':
           description: Matching published posts; an empty list when nothing matches

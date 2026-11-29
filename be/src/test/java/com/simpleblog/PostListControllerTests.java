@@ -217,6 +217,36 @@ class PostListControllerTests {
 		this.mockMvc.perform(get(POSTS).param("view", view)).andExpect(status().isBadRequest());
 	}
 
+	@Test
+	void listsOnlyTheSignedInUsersOwnPostsWithTheScopeMine() throws Exception {
+		insertPostsOfTwoUsers();
+		this.mockMvc.perform(get(POSTS).param("scope", "mine").with(TestUsers.signedIn()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.posts[*].id", contains(22, 21)))
+			.andExpect(jsonPath("$.hasNext").value(false));
+	}
+
+	@Test
+	void listsNothingForAnAnonymousVisitorWithTheScopeMine() throws Exception {
+		insertPostsOfTwoUsers();
+		this.mockMvc.perform(get(POSTS).param("scope", "mine"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.posts").isEmpty());
+	}
+
+	@Test
+	void listsTheSameAsWithoutAScopeWithTheScopeAll() throws Exception {
+		insertPostsOfTwoUsers();
+		this.mockMvc.perform(get(POSTS).param("query", "kpi").param("scope", "all").with(TestUsers.signedIn()))
+			.andExpect(jsonPath("$.posts[*].id", contains(22, 21, 2, 1)));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "MINE", "others" })
+	void rejectsAScopeOutsideTheSpec(String scope) throws Exception {
+		this.mockMvc.perform(get(POSTS).param("scope", scope)).andExpect(status().isBadRequest());
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = { "", "   " })
 	void rejectsABlankQuery(String query) throws Exception {

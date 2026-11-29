@@ -11,7 +11,7 @@ import type { PostSummary } from '../model/Post.ts'
 import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd } from '../model/route.ts'
 import { useBlogTheme } from '../model/useBlogTheme.ts'
 import { useListOfRecentBookmarks } from '../model/useBookmarks.ts'
-import { useListOfRecentPosts } from '../model/useListOfPosts.ts'
+import { useListOfAsidePosts, useListOfRecentPosts } from '../model/useListOfPosts.ts'
 import { useSession } from '../model/useSession.ts'
 import { BookmarkPage } from './BookmarkPage.tsx'
 import { BookShelf } from './BookShelf.tsx'
@@ -61,12 +61,15 @@ function RouteContent({ route, ...context }: { route: Route } & RouteContext) {
   return view(route as never, context)
 }
 
-/** The info area beside the content: none for the editor, which takes the whole width. */
-function asideOf(route: Route, { recent, bookmarks, session }: RouteContext): ReactNode {
+/**
+ * The info area beside the content: none for the editor, which takes the whole width. Its posts are the visitor's own when
+ * signed in (see useListOfAsidePosts), while the home route keeps the recent posts.
+ */
+function asideOf(route: Route, { bookmarks, session }: RouteContext, posts: Remote<PostSummary[]>): ReactNode {
   if (!hasAside(route)) {
     return undefined
   }
-  return <RecentPostsAside recent={recent} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)} />
+  return <RecentPostsAside recent={posts} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)} />
 }
 
 /** Whether the web page title is just the site name: not where a post is read (home or a post), whose reader sets it. */
@@ -79,6 +82,7 @@ export function MainPage() {
   const session = useSession()
   const recent = useListOfRecentPosts()
   const bookmarks = useListOfRecentBookmarks(session.status === 'signedIn')
+  const asidePosts = useListOfAsidePosts(recent, session.status === 'signedIn')
   const route = routeOf(window.location.pathname, window.location.search)
   const { theme } = useBlogTheme(session, route.kind === 'user')
   const context = { recent, bookmarks, session, siteName: theme.mainTheme }
@@ -94,7 +98,7 @@ export function MainPage() {
         bookmarkShown={route.kind === 'bookmark'}
         session={context.session}
       />
-      <Contents aside={asideOf(route, context)}>
+      <Contents aside={asideOf(route, context, asidePosts)}>
         <RouteContent route={route} {...context} />
       </Contents>
       <Footer />

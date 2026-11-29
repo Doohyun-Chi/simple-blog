@@ -20,6 +20,11 @@ interface RecentPostListProps {
 const TABS = { POSTS: 'posts', BOOKMARKS: 'bookmarks' } as const
 type Tab = (typeof TABS)[keyof typeof TABS]
 
+/** The posts tab's name: a signed-in visitor's list holds only their own posts. */
+function postsTabLabel(signedIn: boolean): string {
+  return signedIn ? '최근 내 글' : '최근 글'
+}
+
 /** A title that links to a post, on one line. */
 function TitleLink({ slug, title, children }: { slug: string; title: string; children?: ReactNode }) {
   return (
@@ -63,12 +68,12 @@ function BookmarkTitles({ bookmarks, signedIn }: { bookmarks: Remote<Bookmark[]>
   )
 }
 
-/** The two tabs above the list. */
-function RecentTabs({ tab, onSelect }: { tab: Tab; onSelect: (tab: Tab) => void }) {
+/** The two tabs above the list; a signed-in visitor's posts tab says the posts are theirs. */
+function RecentTabs({ tab, signedIn, onSelect }: { tab: Tab; signedIn: boolean; onSelect: (tab: Tab) => void }) {
   return (
     <div className="recent-post-list-tabs" role="tablist">
       <button type="button" role="tab" className="recent-post-list-tab" aria-selected={tab === TABS.POSTS}
-        onClick={() => onSelect(TABS.POSTS)}>최근 글</button>
+        onClick={() => onSelect(TABS.POSTS)}>{postsTabLabel(signedIn)}</button>
       <button type="button" role="tab" className="recent-post-list-tab" aria-selected={tab === TABS.BOOKMARKS}
         onClick={() => onSelect(TABS.BOOKMARKS)}>최근 책갈피</button>
     </div>
@@ -83,7 +88,7 @@ export function RecentPostList({ posts, bookmarks, signedIn, showAd }: RecentPos
   const [tab, updateTab] = useState<Tab>(TABS.POSTS)
   return (
     <>
-      <RecentTabs tab={tab} onSelect={updateTab} />
+      <RecentTabs tab={tab} signedIn={signedIn} onSelect={updateTab} />
       <div className="recent-post-list-panel" role="tabpanel">
         {tab === TABS.POSTS ? <PostTitles posts={posts} /> : <BookmarkTitles bookmarks={bookmarks} signedIn={signedIn} />}
       </div>
