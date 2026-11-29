@@ -37,11 +37,28 @@ function themeVariablesOf(): Record<string, string> {
 }
 
 /**
+ * The size of diagram text in pixels, smaller than Mermaid's 16 so a diagram is laid out smaller as a whole and fits beside
+ * the reading text. Sequence, ER diagrams and XY charts size their text on their own, so they are given it too; a chart's title
+ * stays a little larger than its labels.
+ */
+const DIAGRAM_FONT_SIZE = 11
+
+const CHART_TITLE_FONT_SIZE = 13
+
+const XY_CHART_AXIS = { labelFontSize: DIAGRAM_FONT_SIZE, titleFontSize: DIAGRAM_FONT_SIZE }
+
+/**
  * Strict security keeps diagrams from running scripts or holding raw HTML in labels; errors are reported to the caller
  * instead of being drawn into the page.
  */
 function configOf(): MermaidConfig {
-  return { startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: 'base', themeVariables: themeVariablesOf() }
+  return {
+    startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: 'base', fontSize: DIAGRAM_FONT_SIZE,
+    themeVariables: { ...themeVariablesOf(), fontSize: `${DIAGRAM_FONT_SIZE}px` },
+    sequence: { actorFontSize: DIAGRAM_FONT_SIZE, messageFontSize: DIAGRAM_FONT_SIZE, noteFontSize: DIAGRAM_FONT_SIZE },
+    er: { fontSize: DIAGRAM_FONT_SIZE },
+    xyChart: { titleFontSize: CHART_TITLE_FONT_SIZE, legendFontSize: DIAGRAM_FONT_SIZE, xAxis: XY_CHART_AXIS, yAxis: XY_CHART_AXIS },
+  }
 }
 
 let mermaidLoad: Promise<typeof import('mermaid').default> | null = null
