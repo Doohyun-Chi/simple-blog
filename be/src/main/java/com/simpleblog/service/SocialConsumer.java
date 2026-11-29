@@ -1,5 +1,7 @@
 package com.simpleblog.service;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,21 +47,33 @@ public class SocialConsumer implements SmartLifecycle {
 
 	/** Takes one batch from the queue and applies it, deleting what is done or given up; answers how many were taken. */
 	public int consumeOnce() {
+		long start = System.nanoTime();
 		List<QueuedSocialRequest> taken = this.queue.receive();
+		log.info("[like-debug] received {} from queue in {} ms", taken.size(), millisSince(start));
 		List<QueuedSocialRequest> done = new ArrayList<>();
 		for (QueuedSocialRequest request : taken) {
 			if (applied(request)) {
 				done.add(request);
 			}
 		}
+		long deleting = System.nanoTime();
 		this.queue.delete(done);
+		log.info("[like-debug] deleted {} from queue in {} ms", done.size(), millisSince(deleting));
 		return taken.size();
+	}
+
+	private static long millisSince(long nanoStart) {
+		return (System.nanoTime() - nanoStart) / 1_000_000;
 	}
 
 	/** Whether the request is done with: applied, or failed too often to be tried again. */
 	private boolean applied(QueuedSocialRequest queued) {
+		log.info("[like-debug] received from queue key={} attempt={} {} ms after the request", queued.request().issuedKey(),
+				queued.receiveCount(), Duration.between(queued.request().requestedAt(), Instant.now()).toMillis());
 		try {
+			long start = System.nanoTime();
 			this.socialService.apply(queued.request());
+			log.info("[like-debug] applied key={} in {} ms", queued.request().issuedKey(), millisSince(start));
 			return true;
 		}
 		catch (RuntimeException ex) {

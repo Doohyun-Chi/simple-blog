@@ -13,6 +13,8 @@ import com.simpleblog.service.PostListService;
 import com.simpleblog.service.PostService;
 import com.simpleblog.service.PostSocialService;
 import com.simpleblog.service.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
@@ -31,6 +33,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RestController
 @RequestMapping("/public/api/v1")
 public class PostController {
+
+	private static final Logger log = LoggerFactory.getLogger(PostController.class);
 
 	private final PostService postService;
 
@@ -76,18 +80,21 @@ public class PostController {
 
 	@GetMapping("/post/{slug}/like")
 	public PostLike postLike(@PathVariable String slug, @RequestParam(required = false) String issuedKey) {
+		log.info("[like-debug] controller GET like slug={} issuedKey={}", slug, issuedKey);
 		return this.socialService.like(slug, issuedKey);
 	}
 
 	@PostMapping("/post/{slug}/like")
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	public LikeReceipt likePost(@PathVariable String slug) {
+		log.info("[like-debug] controller POST like slug={}", slug);
 		return this.socialService.request(slug, SocialAction.LIKE);
 	}
 
 	@DeleteMapping("/post/{slug}/like")
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	public LikeReceipt unlikePost(@PathVariable String slug) {
+		log.info("[like-debug] controller DELETE like slug={}", slug);
 		return this.socialService.request(slug, SocialAction.UNLIKE);
 	}
 
