@@ -10,6 +10,8 @@
   padding: 0 1em;
   border-block: 1px solid var(--ds-color-border-default);
   white-space: nowrap;
+  /* The font size of the navigation items: small beside the search box on a wide screen, full on a tablet or a phone. */
+  --search-nav-font-size: 0.75em;
 }
 
 /* The form only adds Enter-to-submit; it takes no space of its own in the flex row. */
@@ -28,13 +30,13 @@
   display: contents;
 }
 
-/* The button that opens the items; only a narrow screen has it. */
+/* The hamburger button that opens the items; only a narrow screen has it. */
 .search-nav-more {
   display: none;
   flex: 0 0 auto;
-  height: 1.25em;
-  padding: 0;
-  font-size: 0.75em;
+  width: 1.5em;
+  height: 1.5em;
+  font-size: var(--search-nav-font-size);
 }
 
 .search-nav-link {
@@ -61,7 +63,7 @@
   align-items: center;
   gap: 0.25em;
   flex: 0 0 auto;
-  font-size: 0.75em;
+  font-size: var(--search-nav-font-size);
 }
 
 /* The right-most item of the area: the sign-in link, or the signed-in email. */
@@ -72,13 +74,28 @@
   flex: 0 0 auto;
   margin-left: auto;
   padding-right: 1em;
-  font-size: 0.75em;
+  font-size: var(--search-nav-font-size);
+}
+
+/* 로그인, while nobody is signed in: a round dark grey button with light text, its right space outside the button. */
+.search-nav-identity.search-nav-login {
+  margin-right: 1em;
+  padding: 0 0.5rem;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-palette-neutral-700);
+  color: var(--ds-palette-neutral-0);
+
+  &:hover,
+  &:focus-visible {
+    background: var(--ds-palette-neutral-900);
+    color: var(--ds-palette-neutral-0);
+  }
 }
 
 .search-nav-notice {
   flex: 0 0 auto;
   margin-left: auto;
-  font-size: 0.75em;
+  font-size: var(--search-nav-font-size);
   color: var(--ds-color-text-primary);
 }
 
@@ -86,7 +103,14 @@
   margin-left: 0.75em;
 }
 
-/* On a narrow screen the items are behind the More button and open as a list under the area. */
+/* A tablet or a phone shows the navigation items in full size. */
+@media (max-width: 64em) {
+  .search-nav {
+    --search-nav-font-size: 1em;
+  }
+}
+
+/* On a narrow screen the items are behind the hamburger button and open as a list under the area. */
 @media (max-width: 45em) {
   .search-nav-more {
     display: inline-flex;
@@ -115,5 +139,9 @@
   .search-nav-identity {
     margin-left: 0;
     padding-right: 0;
+  }
+
+  .search-nav-identity.search-nav-login {
+    margin-right: 0;
   }
 }

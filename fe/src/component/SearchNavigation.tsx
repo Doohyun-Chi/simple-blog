@@ -1,5 +1,5 @@
 import { IconBookmarks, IconBooks, IconLogin, IconMenu2 } from '@tabler/icons-react'
-import { Button, Icon, TextInput } from 'design-system'
+import { Icon, IconButton, TextInput } from 'design-system'
 import { type FormEvent, useState } from 'react'
 import { googleLoginUrl, returnPathOf } from '../model/identityApi.ts'
 import type { LoginFailure, SessionState } from '../model/Identity.ts'
@@ -37,7 +37,7 @@ function Identity({ session }: { session: SessionState }) {
       return (
         <>
           {session.failure && <span className="search-nav-notice" role="alert">{LOGIN_FAILURE_MESSAGES[session.failure]}</span>}
-          <a className="search-nav-link search-nav-identity" href={googleLoginUrl()}
+          <a className="search-nav-link search-nav-identity search-nav-login" href={googleLoginUrl()}
             onClick={(event) => { event.currentTarget.href = googleLoginUrl(returnPathOf(window.location)) }}>
             <Icon icon={IconLogin} />로그인
           </a>
@@ -68,7 +68,7 @@ function submitSearch(event: FormEvent<HTMLFormElement>) {
 
 /**
  * The search box and the navigation items: the about and working links, the bookshelf and the user. On a narrow screen the
- * items are behind a More button (see SearchNavigation.css).
+ * items are behind a menu button (see SearchNavigation.css).
  */
 export function SearchNavigation({ theme, currentSlug, currentQuery, booksShown, bookmarkShown, session }: SearchNavigationProps) {
   const [open, updateOpen] = useState(false)
@@ -77,8 +77,8 @@ export function SearchNavigation({ theme, currentSlug, currentQuery, booksShown,
       <form className="search-nav-form" role="search" onSubmit={submitSearch}>
         <TextInput size="sm" className="search-nav-input" type="search" name="query" defaultValue={currentQuery} placeholder="Search" aria-label="Search" />
       </form>
-      <Button variant="ghost" size="sm" icon={IconMenu2} className="search-nav-more" aria-expanded={open} aria-controls="search-nav-items"
-        onClick={() => updateOpen(!open)}>More</Button>
+      <IconButton variant="ghost" size="sm" icon={IconMenu2} label="메뉴" className="search-nav-more" aria-expanded={open}
+        aria-controls="search-nav-items" onClick={() => updateOpen(!open)} />
       <div className="search-nav-items" id="search-nav-items" data-open={open}>
         <PostLink name={theme.aboutName} slug={theme.aboutSlug} currentSlug={currentSlug} />
         <PostLink name={theme.workingName} slug={theme.workingSlug} currentSlug={currentSlug} />
