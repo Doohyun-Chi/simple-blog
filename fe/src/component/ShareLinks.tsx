@@ -15,7 +15,9 @@ export function ShareLinks({ url }: ShareLinksProps) {
   const { copied, copy } = useCopyToClipboard(url)
   return (
     <span className="share-links">
-      <Button variant="link" icon={copied ? IconCheck : IconCopy} onClick={copy}>{copied ? '복사됨' : '공유하기'}</Button>
+      <Button variant="link" icon={copied ? IconCheck : IconCopy} onClick={copy}>
+        <span className="post-article-meta-label">{copied ? '복사됨' : '공유하기'}</span>
+      </Button>
       <a
         className="share-links-linkedin"
         href={linkedInShareUrl(url)}

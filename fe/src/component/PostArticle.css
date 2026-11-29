@@ -25,6 +25,11 @@
   font-size: 0.8em;
 }
 
+/* The star sits close to the author's name, nearer than the other items are to each other. */
+.post-article-meta .bookmark-star {
+  margin-right: -1em;
+}
+
 /* The author's nick name, a little stronger than the date beside it. */
 .post-article-author {
   color: var(--ds-color-text-secondary);
@@ -41,6 +46,22 @@
   align-items: center;
   gap: 0.25em;
   color: var(--ds-color-accent-default);
+}
+
+/*
+ * On a phone the actions of the date line (공유하기, 편집하기) show their icon only, per fe/DESIGN.md; the like box and the
+ * SLUG button, which has no icon, keep their text. The text stays for screen readers, and being out of the flow it leaves
+ * no gap beside the icon.
+ */
+@media (max-width: 45em) {
+  .post-article-meta .post-article-meta-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .post-article-content {

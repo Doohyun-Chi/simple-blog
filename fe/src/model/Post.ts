@@ -118,6 +118,12 @@ export function dayOf(localDateTime: string): string {
   return localDateTime.slice(0, 'yyyy-MM-dd'.length)
 }
 
+/** The day of a local time from the spec as the date line under a post's title shows it: `MM-dd` within this year, else `yyyy-MM-dd`. */
+export function shortDayOf(localDateTime: string, now: Date = new Date()): string {
+  const day = dayOf(localDateTime)
+  return day.startsWith(`${now.getFullYear()}-`) ? day.slice('yyyy-'.length) : day
+}
+
 /** Whether readers can like the post: a published post, not a page or a draft (see likePost in be/apispec.yaml). */
 export function isLikable(post: PostBody): boolean {
   return post.status === PostStatus.PUBLISH && post.type === PostType.POST
