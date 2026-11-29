@@ -11,6 +11,11 @@ export interface LikeReceipt {
   issuedKey: string
 }
 
+/** Whether anyone likes the post; a visitor who is not signed in sees a red heart then. */
+export function hasLikes(like: PostLike | null): boolean {
+  return like !== null && like.count > 0
+}
+
 /** How often and how many times a queued request is checked, per the blog post architecture-for-social-features: 0.5 s, 3 times. */
 export const LIKE_POLL_INTERVAL_MILLIS = 500
 export const LIKE_POLL_ATTEMPTS = 3

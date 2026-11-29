@@ -1,6 +1,6 @@
 import { IconHeart, IconHeartFilled } from '@tabler/icons-react'
 import { IconButton, Text } from 'design-system'
-import type { LikePlacement } from '../model/PostLike.ts'
+import { hasLikes, type LikePlacement } from '../model/PostLike.ts'
 import { LikeProgress, type PostLikeControl } from '../model/usePostLike.ts'
 import './LikeButton.css'
 
@@ -28,16 +28,22 @@ function Heart({ control }: { control: PostLikeControl }) {
   )
 }
 
+/** The heart of a visitor who is not signed in: red when anyone likes the post, and it says liking needs a sign-in. */
+function SignedOutHeart({ control }: { control: PostLikeControl }) {
+  const liked = hasLikes(control.like)
+  return (
+    <IconButton className="like-button-heart like-button-heart-signed-out" data-liked={liked} variant="ghost" size="sm"
+      icon={liked ? IconHeartFilled : IconHeart} label="로그인 후 좋아요를 누를 수 있습니다" disabled />
+  )
+}
+
 /** A rounded box with the heart and the number of likes, and a note when a press did not end in a new count. */
 export function LikeButton({ control, signedIn, placement }: LikeButtonProps) {
   const note = PROGRESS_NOTES[control.progress]
   return (
     <span className={`like-button like-button-${placement}`}>
       <span className="like-button-box">
-        {signedIn
-          ? <Heart control={control} />
-          : <IconButton className="like-button-heart" variant="ghost" size="sm" icon={IconHeart}
-              label="로그인 후 좋아요를 누를 수 있습니다" disabled />}
+        {signedIn ? <Heart control={control} /> : <SignedOutHeart control={control} />}
         <span className="like-button-count">{control.like?.count ?? 0}</span>
       </span>
       {note !== undefined && (

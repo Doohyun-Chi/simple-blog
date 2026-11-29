@@ -41,6 +41,11 @@
   color: var(--ds-color-danger-default);
 }
 
+/* A visitor who is not signed in cannot press the heart, but a red one stays fully red rather than faded like a disabled button. */
+.like-button-heart-signed-out[data-liked='true']:disabled {
+  opacity: 1;
+}
+
 .like-button-count {
   color: var(--ds-color-text-secondary);
 }
