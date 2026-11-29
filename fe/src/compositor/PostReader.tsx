@@ -1,7 +1,8 @@
 import { BookmarkStar } from '../component/BookmarkStar.tsx'
+import { LikeButton } from '../component/LikeButton.tsx'
 import { PostArticle } from '../component/PostArticle.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
-import { PostStatus } from '../model/Post.ts'
+import { isLikable, PostStatus } from '../model/Post.ts'
 import { editPath } from '../model/route.ts'
 import { shareUrl } from '../model/share.ts'
 import { useDocumentTitle } from '../model/useDocumentTitle.ts'
@@ -36,6 +37,7 @@ export function PostReader({ slug, siteName, signedIn }: PostReaderProps) {
           shareHref={post.value.status === PostStatus.PUBLISH ? shareUrl(slug) : undefined}
           slug={slug}
           bookmark={<BookmarkStar key={slug} slug={slug} bookmarkId={post.value.bookmarkId} signedIn={signedIn} />}
+          like={isLikable(post.value) ? <LikeButton key={slug} slug={slug} signedIn={signedIn} /> : undefined}
         />
       )
   }

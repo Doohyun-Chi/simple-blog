@@ -114,6 +114,11 @@ export function dayOf(localDateTime: string): string {
   return localDateTime.slice(0, 'yyyy-MM-dd'.length)
 }
 
+/** Whether readers can like the post: a published post, not a page or a draft (see likePost in be/apispec.yaml). */
+export function isLikable(post: PostBody): boolean {
+  return post.status === PostStatus.PUBLISH && post.type === PostType.POST
+}
+
 /** The date readers see for a post: when it was first published, or when it was created if it never was. */
 export function shownDateOf(post: { date: string; published: string | null }): string {
   return post.published ?? post.date

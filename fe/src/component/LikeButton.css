@@ -1,0 +1,15 @@
+/* The heart and its count share one line, close together. */
+.like-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+}
+
+/* A liked post's heart is red so it is seen at a glance. */
+.like-button-heart[data-liked='true'] {
+  color: var(--ds-color-danger-default);
+}
+
+.like-button-count {
+  color: var(--ds-color-text-secondary);
+}
