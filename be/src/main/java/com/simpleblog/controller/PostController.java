@@ -1,13 +1,17 @@
 package com.simpleblog.controller;
 
+import com.simpleblog.dto.LikeReceipt;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostInput;
+import com.simpleblog.dto.PostLike;
 import com.simpleblog.dto.PostList;
 import com.simpleblog.dto.PostListRequest;
 import com.simpleblog.dto.PostListView;
 import com.simpleblog.dto.PostQueryType;
+import com.simpleblog.entity.SocialAction;
 import com.simpleblog.service.PostListService;
 import com.simpleblog.service.PostService;
+import com.simpleblog.service.PostSocialService;
 import com.simpleblog.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -34,10 +38,14 @@ public class PostController {
 
 	private final UserService userService;
 
-	public PostController(PostService postService, PostListService postListService, UserService userService) {
+	private final PostSocialService socialService;
+
+	public PostController(PostService postService, PostListService postListService, UserService userService,
+			PostSocialService socialService) {
 		this.postService = postService;
 		this.postListService = postListService;
 		this.userService = userService;
+		this.socialService = socialService;
 	}
 
 	@GetMapping("/posts")
@@ -64,6 +72,23 @@ public class PostController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void deletePost(@PathVariable String slug) {
 		this.postService.deletePost(slug);
+	}
+
+	@GetMapping("/post/{slug}/like")
+	public PostLike postLike(@PathVariable String slug, @RequestParam(required = false) String issuedKey) {
+		return this.socialService.like(slug, issuedKey);
+	}
+
+	@PostMapping("/post/{slug}/like")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	public LikeReceipt likePost(@PathVariable String slug) {
+		return this.socialService.request(slug, SocialAction.LIKE);
+	}
+
+	@DeleteMapping("/post/{slug}/like")
+	@ResponseStatus(HttpStatus.ACCEPTED)
+	public LikeReceipt unlikePost(@PathVariable String slug) {
+		return this.socialService.request(slug, SocialAction.UNLIKE);
 	}
 
 	@PutMapping("/post/{slug}")

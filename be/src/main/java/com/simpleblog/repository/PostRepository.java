@@ -81,4 +81,7 @@ public interface PostRepository extends Repository<Post, Long> {
 	@Query("select p from Post p where p.slug = :slug")
 	Optional<Post> post(String slug);
 
+	/** Whether the row still exists, of any type or status: a like request queued for a post deleted since is dropped. */
+	boolean existsById(Long id);
+
 }

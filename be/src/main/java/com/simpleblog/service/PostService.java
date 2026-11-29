@@ -43,6 +43,8 @@ public class PostService {
 
 	private final BookmarkService bookmarkService;
 
+	private final PostSocialService socialService;
+
 	private final UserSettingRepository settingRepository;
 
 	private final Clock clock;
@@ -58,7 +60,7 @@ public class PostService {
 	private final int slugMaxLength;
 
 	public PostService(PostRepository postRepository, SlugEncoder slugEncoder, UserService userService,
-			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService,
+			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
 			UserSettingRepository settingRepository, Clock clock, @Value("${simpleblog.post.title.max-length}") int titleMaxLength,
 			@Value("${simpleblog.post.slug.max-length}") int slugMaxLength) {
 		this.postRepository = postRepository;
@@ -67,6 +69,7 @@ public class PostService {
 		this.cacheRefresh = cacheRefresh;
 		this.mediaService = mediaService;
 		this.bookmarkService = bookmarkService;
+		this.socialService = socialService;
 		this.settingRepository = settingRepository;
 		this.clock = clock;
 		this.titleMaxLength = titleMaxLength;
@@ -140,6 +143,7 @@ public class PostService {
 			throw new NotPostAuthorException(slug);
 		}
 		this.bookmarkService.removeOfPost(post.id());
+		this.socialService.removeOfPost(post.id());
 		this.postRepository.delete(post);
 		this.cacheRefresh.afterPostChange();
 	}

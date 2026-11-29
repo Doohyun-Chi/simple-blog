@@ -619,7 +619,8 @@ paths:
       summary: Delete a post
       description: >
         Deletes the post or page identified by the path slug: its tb_post row is removed for good, whatever its status, and
-        the slug resolves no more. Only the author of the row (tb_post.author_id) can delete it. Media items it used are not touched. The bookmarks of the post (tb_bookmark.post_id) are removed with it.
+        the slug resolves no more. Only the author of the row (tb_post.author_id) can delete it. Media items it used are not touched. The bookmarks of the post (tb_bookmark.post_id) are removed with it,
+        and so are its likes (tb_post_social, tb_post_social_stat).
       operationId: deletePost
       tags:
         - Posts
@@ -684,6 +685,123 @@ paths:
                 canEdit: false
         '404':
           description: No row in tb_post has this slug, or the row is a draft or private one of another author. The response body is not part of the contract.
+  /public/api/v1/post/{slug}/like:
+    get:
+      summary: Read the likes of a post
+      description: >
+        The number of likes of the post (tb_post_social_stat.social_count, 0 before the first like), and whether the
+        requester likes it. With issuedKey, also whether the request that got that key (see the POST and DELETE of this
+        path) has been applied: the frontend polls this every 0.5 seconds, three times at most, after asking. Anyone may
+        read it, of any post they may read (see `GET /public/api/v1/post/{slug}`); an anonymous visitor never likes a post.
+      operationId: postLike
+      tags:
+        - Likes
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: The post's slug as readers see it, URL-encoded once, as in `GET /public/api/v1/post/{slug}`.
+          schema:
+            type: string
+        - name: issuedKey
+          in: query
+          required: false
+          description: >
+            The key a like or unlike request of the requester got. applied is true once that request is applied, and stays
+            false for a key of anyone else, an unknown key, and a request overtaken by a later one of the same user.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The likes of the post
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostLike'
+              example:
+                count: 12
+                liked: true
+                applied: true
+        '404':
+          description: >
+            No row in tb_post has this slug, or the row is a draft or private one of another author. The response body is
+            not part of the contract.
+    post:
+      summary: Like a post
+      description: >
+        Asks to like a published post as the signed-in user. The request is not applied at once: it is queued with a key
+        issued for it (a random UUID), and one consumer applies the queued requests one at a time, so that the count of a
+        post is never changed by two at once. Liking a post the user already likes changes nothing. A request older than
+        one already applied for the same user and post is ignored. Send the request with credentials (cookies) and the
+        CSRF token.
+      operationId: likePost
+      tags:
+        - Likes
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: The post's slug as readers see it, URL-encoded once, as in `GET /public/api/v1/post/{slug}`.
+          schema:
+            type: string
+      responses:
+        '202':
+          description: The request is queued; poll `GET` of this path with the issued key to see it applied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LikeReceipt'
+              example:
+                issuedKey: 3f1c9a52-8d0e-4b7a-9c61-2a5e8f0d4b17
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie).
+            The response body is not part of the contract.
+        '404':
+          description: >
+            No published post has this slug; drafts, private posts and pages cannot be liked. The response body is not part
+            of the contract.
+    delete:
+      summary: Cancel the like of a post
+      description: >
+        Asks to cancel the signed-in user's like of a published post, queued like the POST of this path. Cancelling a like
+        that does not stand changes nothing. A cancelled like is kept as not valid (tb_post_social.is_valid false) and
+        removed by an hourly cleanup.
+      operationId: unlikePost
+      tags:
+        - Likes
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: The post's slug as readers see it, URL-encoded once, as in `GET /public/api/v1/post/{slug}`.
+          schema:
+            type: string
+      responses:
+        '202':
+          description: The request is queued; poll `GET` of this path with the issued key to see it applied.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LikeReceipt'
+              example:
+                issuedKey: 3f1c9a52-8d0e-4b7a-9c61-2a5e8f0d4b17
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie).
+            The response body is not part of the contract.
+        '404':
+          description: >
+            No published post has this slug; drafts, private posts and pages cannot be liked. The response body is not part
+            of the contract.
   /public/api/v1/medias:
     get:
       summary: List all media items
@@ -1516,6 +1634,32 @@ components:
           description: >
             Only with view=card. The first 200 characters of the content as plain text, cut before a word, with an
             ellipsis when anything was cut. Absent with view=list.
+    PostLike:
+      type: object
+      required:
+        - count
+        - liked
+      properties:
+        count:
+          type: integer
+          minimum: 0
+          description: The number of the valid likes of the post (tb_post_social_stat.social_count); 0 before the first like.
+        liked:
+          type: boolean
+          description: Whether the requester's like of the post stands; always false for an anonymous visitor.
+        applied:
+          type: boolean
+          description: >
+            Only when issuedKey was sent: whether the request that got that key has been applied to the requester's
+            like. Absent otherwise.
+    LikeReceipt:
+      type: object
+      required:
+        - issuedKey
+      properties:
+        issuedKey:
+          type: string
+          description: The random UUID issued for the queued request; poll `GET /public/api/v1/post/{slug}/like` with it.
     PostBody:
       type: object
       required:
