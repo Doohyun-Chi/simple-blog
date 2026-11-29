@@ -26,6 +26,11 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	implementation 'com.github.ben-manes.caffeine:caffeine'
+	// The like queue (SQS). Only the synchronous Apache client is used, so the Netty one is left out.
+	implementation(platform('software.amazon.awssdk:bom:2.59.0'))
+	implementation('software.amazon.awssdk:sqs') {
+		exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+	}
 	runtimeOnly 'com.mysql:mysql-connector-j'
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
