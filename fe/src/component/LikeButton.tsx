@@ -1,6 +1,6 @@
 import { IconHeart, IconHeartFilled } from '@tabler/icons-react'
 import { IconButton, Text } from 'design-system'
-import { hasLikes, type LikePlacement } from '../model/PostLike.ts'
+import { HeartKind, heartOf, type LikePlacement } from '../model/PostLike.ts'
 import { LikeProgress, type PostLikeControl } from '../model/usePostLike.ts'
 import './LikeButton.css'
 
@@ -18,22 +18,23 @@ interface LikeButtonProps {
   placement: LikePlacement
 }
 
-/** The heart of a signed-in visitor: filled when they like the post; pressing it switches. */
+/** The heart of a signed-in visitor: red when they like the post, blue when only others do; pressing it switches. */
 function Heart({ control }: { control: PostLikeControl }) {
   const liked = control.like?.liked ?? false
+  const heart = heartOf(control.like)
   return (
-    <IconButton className="like-button-heart" data-liked={liked} variant="ghost" size="sm"
-      icon={liked ? IconHeartFilled : IconHeart} label={liked ? '좋아요 취소' : '좋아요'} aria-pressed={liked}
+    <IconButton className="like-button-heart" data-heart={heart} variant="ghost" size="sm"
+      icon={heart === HeartKind.NONE ? IconHeart : IconHeartFilled} label={liked ? '좋아요 취소' : '좋아요'} aria-pressed={liked}
       disabled={control.like === null || control.progress === LikeProgress.BUSY} onClick={() => void control.toggle()} />
   )
 }
 
-/** The heart of a visitor who is not signed in: red when anyone likes the post, and it says liking needs a sign-in. */
+/** The heart of a visitor who is not signed in: blue when anyone likes the post, and it says liking needs a sign-in. */
 function SignedOutHeart({ control }: { control: PostLikeControl }) {
-  const liked = hasLikes(control.like)
+  const heart = heartOf(control.like)
   return (
-    <IconButton className="like-button-heart like-button-heart-signed-out" data-liked={liked} variant="ghost" size="sm"
-      icon={liked ? IconHeartFilled : IconHeart} label="로그인 후 좋아요를 누를 수 있습니다" disabled />
+    <IconButton className="like-button-heart like-button-heart-signed-out" data-heart={heart} variant="ghost" size="sm"
+      icon={heart === HeartKind.NONE ? IconHeart : IconHeartFilled} label="로그인 후 좋아요를 누를 수 있습니다" disabled />
   )
 }
 

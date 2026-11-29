@@ -36,13 +36,17 @@
   }
 }
 
-/* A liked post's heart is red so it is seen at a glance. */
-.like-button-heart[data-liked='true'] {
+/* The visitor's own like is red; the likes of others only are blue (the design system has no blue, so it is set here). */
+.like-button-heart[data-heart='mine'] {
   color: var(--ds-color-danger-default);
 }
 
-/* A visitor who is not signed in cannot press the heart, but a red one stays fully red rather than faded like a disabled button. */
-.like-button-heart-signed-out[data-liked='true']:disabled {
+.like-button-heart[data-heart='others'] {
+  color: #2f6fd6;
+}
+
+/* A visitor who is not signed in cannot press the heart, but a blue one stays fully blue rather than faded like a disabled button. */
+.like-button-heart-signed-out[data-heart='others']:disabled {
   opacity: 1;
 }
 

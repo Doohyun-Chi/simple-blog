@@ -11,9 +11,16 @@ export interface LikeReceipt {
   issuedKey: string
 }
 
-/** Whether anyone likes the post; a visitor who is not signed in sees a red heart then. */
-export function hasLikes(like: PostLike | null): boolean {
-  return like !== null && like.count > 0
+/** Which heart a visitor sees: red for their own like, blue for the likes of others only, empty for none. */
+export const HeartKind = { MINE: 'mine', OTHERS: 'others', NONE: 'none' } as const
+export type HeartKind = (typeof HeartKind)[keyof typeof HeartKind]
+
+/** The heart of the likes: the visitor's own like first, then anyone else's; a visitor who is not signed in has none of their own. */
+export function heartOf(like: PostLike | null): HeartKind {
+  if (like?.liked === true) {
+    return HeartKind.MINE
+  }
+  return like !== null && like.count > 0 ? HeartKind.OTHERS : HeartKind.NONE
 }
 
 /** How often and how many times a queued request is checked, per the blog post architecture-for-social-features: 0.5 s, 3 times. */
