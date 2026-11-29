@@ -14,3 +14,7 @@ export interface LikeReceipt {
 /** How often and how many times a queued request is checked, per the blog post architecture-for-social-features: 0.5 s, 3 times. */
 export const LIKE_POLL_INTERVAL_MILLIS = 500
 export const LIKE_POLL_ATTEMPTS = 3
+
+/** Where a like box sits, per fe/DESIGN.md: at the right end of the date line, or under the end of the content. */
+export const LikePlacement = { META: 'meta', END: 'end' } as const
+export type LikePlacement = (typeof LikePlacement)[keyof typeof LikePlacement]

@@ -2,11 +2,13 @@ import { BookmarkStar } from '../component/BookmarkStar.tsx'
 import { LikeButton } from '../component/LikeButton.tsx'
 import { PostArticle } from '../component/PostArticle.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
-import { isLikable, PostStatus } from '../model/Post.ts'
+import { isLikable, type PostBody, PostStatus } from '../model/Post.ts'
+import { LikePlacement } from '../model/PostLike.ts'
 import { editPath } from '../model/route.ts'
 import { shareUrl } from '../model/share.ts'
 import { useDocumentTitle } from '../model/useDocumentTitle.ts'
 import { usePostBody } from '../model/usePostBody.ts'
+import { usePostLike } from '../model/usePostLike.ts'
 
 interface PostReaderProps {
   slug: string
@@ -14,6 +16,24 @@ interface PostReaderProps {
   siteName: string
   /** Whether the visitor is signed in, which the star under the title needs. */
   signedIn: boolean
+}
+
+/** A loaded post, with its two like boxes when it can be liked: both show one state, so a press in either shows in both. */
+function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; signedIn: boolean }) {
+  const likable = isLikable(post)
+  const likes = usePostLike(slug, likable)
+  const likeBox = (placement: LikePlacement) => (likable ? <LikeButton control={likes} signedIn={signedIn} placement={placement} /> : undefined)
+  return (
+    <PostArticle
+      post={post}
+      editHref={post.canEdit ? editPath(slug) : undefined}
+      shareHref={post.status === PostStatus.PUBLISH ? shareUrl(slug) : undefined}
+      slug={slug}
+      bookmark={<BookmarkStar key={slug} slug={slug} bookmarkId={post.bookmarkId} signedIn={signedIn} />}
+      like={likeBox(LikePlacement.META)}
+      likeAtEnd={likeBox(LikePlacement.END)}
+    />
+  )
 }
 
 /**
@@ -30,15 +50,6 @@ export function PostReader({ slug, siteName, signedIn }: PostReaderProps) {
     case 'failed':
       return <StatusMessage>글을 불러오지 못했습니다.</StatusMessage>
     case 'loaded':
-      return (
-        <PostArticle
-          post={post.value}
-          editHref={post.value.canEdit ? editPath(slug) : undefined}
-          shareHref={post.value.status === PostStatus.PUBLISH ? shareUrl(slug) : undefined}
-          slug={slug}
-          bookmark={<BookmarkStar key={slug} slug={slug} bookmarkId={post.value.bookmarkId} signedIn={signedIn} />}
-          like={isLikable(post.value) ? <LikeButton key={slug} slug={slug} signedIn={signedIn} /> : undefined}
-        />
-      )
+      return <LoadedPost key={slug} post={post.value} slug={slug} signedIn={signedIn} />
   }
 }

@@ -1,8 +1,39 @@
-/* The heart and its count share one line, close together. */
+/* The like box and, when a press did not end in a new count, its note beside it. */
 .like-button {
   display: inline-flex;
   align-items: center;
+  gap: 0.5em;
+}
+
+/* The heart and the count in one rounded box, per fe/DESIGN.md. */
+.like-button-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   gap: 0.25em;
+  border: 1px solid var(--ds-color-border-default);
+  border-radius: var(--ds-radius-full);
+}
+
+/* In the date line, at its right end. */
+.like-button-meta {
+  margin-left: auto;
+
+  & .like-button-box {
+    padding: 0 0.5em 0 0.1em;
+  }
+}
+
+/* Under the content, on the left: a 4em box with full-size text and 0.3em of room inside. */
+.like-button-end {
+  display: flex;
+  margin: 2em 0 1em;
+  font-size: 1em;
+
+  & .like-button-box {
+    min-width: 4em;
+    padding: 0.3em;
+  }
 }
 
 /* A liked post's heart is red so it is seen at a glance. */

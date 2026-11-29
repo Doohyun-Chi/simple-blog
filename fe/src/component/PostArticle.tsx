@@ -24,8 +24,10 @@ interface PostArticleProps {
   slug?: string
   /** The star that bookmarks the post, shown first under the title; without it nothing is shown. */
   bookmark?: ReactNode
-  /** The heart that likes the post, after the star; without it nothing is shown. */
+  /** The like box at the right end of the date line; without it nothing is shown. */
   like?: ReactNode
+  /** The like box under the end of the content; without it nothing is shown. */
+  likeAtEnd?: ReactNode
 }
 
 /** A code block as written, in the design system's code block (its colours follow the highlight classes), or the diagram of a ```mermaid block. */
@@ -51,18 +53,18 @@ const ARTICLE_COMPONENTS = { pre: ArticleCodeBlock }
  * sanitized: scripts, event handlers and the like never reach the page. A ```mermaid block is drawn as a diagram after
  * sanitizing. Classic-editor content keeps its line breaks.
  */
-export function PostArticle({ post, editHref, shareHref, slug, bookmark, like }: PostArticleProps) {
+export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, likeAtEnd }: PostArticleProps) {
   return (
     <article className="post-article">
       <h1 className="post-article-title">{post.title}</h1>
       <div className="post-article-meta">
         {bookmark}
-        {like}
         {post.author !== null && <span className="post-article-author">{post.author}</span>}
         <time className="post-article-date" dateTime={shownDateOf(post)}>{dayOf(shownDateOf(post))}</time>
         {shareHref !== undefined && <ShareLinks url={shareHref} />}
         {slug !== undefined && <SlugCopyButton slug={slug} />}
         {editHref !== undefined && <a className="post-article-edit" href={editHref}><IconEdit size="1.1em" aria-hidden="true" />편집하기</a>}
+        {like}
       </div>
       <div
         className={isClassicContent(post.content) ? 'post-article-content post-article-content-classic' : 'post-article-content'}
@@ -70,6 +72,7 @@ export function PostArticle({ post, editHref, shareHref, slug, bookmark, like }:
         <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, rehypeSanitize, [rehypeHighlight, HIGHLIGHT_OPTIONS]]}
           components={ARTICLE_COMPONENTS}>{post.content}</Markdown>
       </div>
+      {likeAtEnd}
       <HashTagList hashTags={post.hashTags} />
       <AdSlot position="post" />
     </article>

@@ -22,14 +22,21 @@ async function appliedLike(slug: string, issuedKey: string): Promise<PostLike | 
   return null
 }
 
+/** The likes of a post and its switch, shared by the like boxes of the page. */
+export type PostLikeControl = ReturnType<typeof usePostLike>
+
 /**
  * The likes of a post and the switch that likes it or cancels the like. A press is queued by the backend, so the new count
- * shows once the request is applied; when it is not within the polls, the progress is pending and the count stays.
+ * shows once the request is applied; when it is not within the polls, the progress is pending and the count stays. Nothing
+ * is loaded unless `enabled`, for a post that cannot be liked.
  */
-export function usePostLike(slug: string) {
+export function usePostLike(slug: string, enabled: boolean) {
   const [like, updateLike] = useState<PostLike | null>(null)
   const [progress, updateProgress] = useState<LikeProgress>(LikeProgress.IDLE)
   useEffect(() => {
+    if (!enabled) {
+      return
+    }
     const controller = new AbortController()
     postLike(slug, undefined, controller.signal).then(updateLike).catch((error: unknown) => {
       if (!controller.signal.aborted) {
@@ -37,7 +44,7 @@ export function usePostLike(slug: string) {
       }
     })
     return () => controller.abort()
-  }, [slug])
+  }, [slug, enabled])
   const toggle = async () => {
     if (like === null) {
       return
