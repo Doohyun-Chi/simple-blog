@@ -6,9 +6,6 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.component.SocialQueue;
 import com.simpleblog.dto.LikeReceipt;
@@ -34,8 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class PostSocialService {
-
-	private static final Logger log = LoggerFactory.getLogger(PostSocialService.class);
 
 	private final PostRepository postRepository;
 
@@ -70,11 +65,7 @@ public class PostSocialService {
 			.filter((found) -> found.status() == PostStatus.PUBLISH && found.type() == PostType.POST)
 			.orElseThrow(() -> new PostNotFoundException(slug));
 		String issuedKey = UUID.randomUUID().toString();
-		SocialRequest request = new SocialRequest(post.id(), this.userService.currentWriterId(), issuedKey, action, this.clock.instant());
-		log.info("[like-debug] sending to queue {}", request);
-		long start = System.nanoTime();
-		this.socialQueue.send(request);
-		log.info("[like-debug] sent to queue key={} in {} ms", issuedKey, (System.nanoTime() - start) / 1_000_000);
+		this.socialQueue.send(new SocialRequest(post.id(), this.userService.currentWriterId(), issuedKey, action, this.clock.instant()));
 		return new LikeReceipt(issuedKey);
 	}
 
@@ -89,10 +80,6 @@ public class PostSocialService {
 		Optional<PostSocial> mine = viewerId == UserService.ANONYMOUS ? Optional.empty()
 				: this.socialRepository.findByPostIdAndUserId(post.id(), viewerId);
 		Boolean applied = issuedKey == null ? null : mine.map((social) -> issuedKey.equals(social.issuedKey())).orElse(false);
-		if (issuedKey != null) {
-			log.info("[like-debug] checked key={} viewer={} post={} applied={} storedKey={}", issuedKey, viewerId, post.id(), applied,
-					mine.map(PostSocial::issuedKey).orElse(null));
-		}
 		return new PostLike(count, mine.map(PostSocial::valid).orElse(false), applied);
 	}
 
