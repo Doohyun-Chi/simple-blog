@@ -1,0 +1,57 @@
+/* As high as about six posts, so the dialog keeps its size while the search results change. */
+.linked-post-list {
+  height: 15rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--ds-color-border-default);
+  border-radius: var(--ds-radius-sm);
+}
+
+.linked-post {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5em 0.75em;
+  border: 0;
+  border-bottom: 1px solid var(--ds-color-border-default);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ds-color-text-body);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--ds-color-bg-subtle);
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--ds-color-bg-surface);
+    color: var(--ds-color-accent-default);
+    font-weight: 600;
+  }
+}
+
+li:last-child > .linked-post {
+  border-bottom: 0;
+}
+
+.linked-post-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.linked-post-status,
+.linked-post-date {
+  flex: none;
+  font-size: 0.8em;
+  font-weight: normal;
+  color: var(--ds-color-text-tertiary);
+}

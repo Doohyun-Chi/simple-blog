@@ -1,0 +1,26 @@
+/* Just under the link at the cursor, above the editor and its full screen. --link-box-top and -left come from the link. */
+.link-preview-box {
+  position: fixed;
+  top: calc(var(--link-box-top) + 0.25rem);
+  left: var(--link-box-left);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: min(28rem, 90vw);
+  padding: 0.15rem 0.25rem 0.15rem 0.6rem;
+  font-size: 0.85rem;
+  background: var(--ds-color-bg-canvas);
+  border: 1px solid var(--ds-color-border-default);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+}
+
+/* A long address ends in an ellipsis and shows whole as its tooltip. */
+.link-preview-url {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ds-color-accent-default);
+}
