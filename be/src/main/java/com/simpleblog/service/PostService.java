@@ -13,12 +13,14 @@ import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostInput;
 import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostStatus;
+import com.simpleblog.entity.PostType;
 import com.simpleblog.entity.UserSetting;
 import com.simpleblog.exception.DuplicatePostSlugException;
 import com.simpleblog.exception.InvalidPostException;
 import com.simpleblog.exception.NotPostAuthorException;
 import com.simpleblog.exception.PostNotFoundException;
 import com.simpleblog.repository.PostRepository;
+import com.simpleblog.repository.PostTemplateRepository;
 import com.simpleblog.repository.UserSettingRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class PostService {
 
 	private final PostRepository postRepository;
+
+	private final PostTemplateRepository templateRepository;
 
 	private final SlugEncoder slugEncoder;
 
@@ -49,10 +53,11 @@ public class PostService {
 	/** The most slugs one save may name in PostInput.replacedMedia, as in be/apispec.yaml. */
 	private static final int REPLACED_MEDIA_MAX = 100;
 
-	public PostService(PostRepository postRepository, SlugEncoder slugEncoder, UserService userService,
+	public PostService(PostRepository postRepository, PostTemplateRepository templateRepository, SlugEncoder slugEncoder, UserService userService,
 			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
 			UserSettingRepository settingRepository, PostFieldRules fieldRules, Clock clock) {
 		this.postRepository = postRepository;
+		this.templateRepository = templateRepository;
 		this.slugEncoder = slugEncoder;
 		this.userService = userService;
 		this.cacheRefresh = cacheRefresh;
@@ -115,13 +120,15 @@ public class PostService {
 		post.revise(input.title(), newSlug, input.content(), input.hashTags(), now);
 		post.signedAs(nickOf(viewerId));
 		applyStatus(post, input, now);
+		followTemplate(post);
 		this.mediaService.discardUnused(viewerId, replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		return PostBody.from(post, this.clock.getZone(), viewerId, bookmarkIdOf(viewerId, post));
 	}
 
 	/**
-	 * Deletes the post or page with this slug on behalf of the user of the current session, who must be its author.
+	 * Deletes the post, page or template with this slug on behalf of the user of the current session, who must be its author.
+	 * A template's row of the template list goes with it.
 	 */
 	@Transactional
 	public void deletePost(String slug) {
@@ -132,8 +139,16 @@ public class PostService {
 		}
 		this.bookmarkService.removeOfPost(post.id());
 		this.socialService.removeOfPost(post.id());
+		this.templateRepository.findById(post.id()).ifPresent(this.templateRepository::delete);
 		this.postRepository.delete(post);
 		this.cacheRefresh.afterPostChange();
+	}
+
+	/** Keeps the template list's row of a template equal to the template just saved. */
+	private void followTemplate(Post post) {
+		if (post.type() == PostType.TEMPLATE) {
+			this.templateRepository.findById(post.id()).ifPresent((template) -> template.follow(post));
+		}
 	}
 
 	/** The nick name the user has set, null when there is none. */

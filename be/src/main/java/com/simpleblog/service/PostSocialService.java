@@ -15,7 +15,6 @@ import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostSocial;
 import com.simpleblog.entity.PostSocialStat;
 import com.simpleblog.entity.PostStatus;
-import com.simpleblog.entity.PostType;
 import com.simpleblog.entity.SocialAction;
 import com.simpleblog.exception.PostNotFoundException;
 import com.simpleblog.repository.PostRepository;
@@ -58,11 +57,11 @@ public class PostSocialService {
 		this.clock = clock;
 	}
 
-	/** Queues a like or its cancellation of a published post by the signed-in user, and answers the key issued for it. */
+	/** Queues a like or its cancellation of a published post or template by the signed-in user, and answers the key issued for it. */
 	@Transactional(readOnly = true)
 	public LikeReceipt request(String slug, SocialAction action) {
 		Post post = this.postRepository.post(this.slugEncoder.encode(slug))
-			.filter((found) -> found.status() == PostStatus.PUBLISH && found.type() == PostType.POST)
+			.filter((found) -> found.status() == PostStatus.PUBLISH && found.type().likable())
 			.orElseThrow(() -> new PostNotFoundException(slug));
 		String issuedKey = UUID.randomUUID().toString();
 		this.socialQueue.send(new SocialRequest(post.id(), this.userService.currentWriterId(), issuedKey, action, this.clock.instant()));

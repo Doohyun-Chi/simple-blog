@@ -15,8 +15,8 @@ import jakarta.persistence.UniqueConstraint;
  * {@link PostType#POST}. The datetimes are UTC; readers get them converted to the site's local time where the API
  * says so. The publish time is when the row was first published, kept when it goes back to draft; null until then.
  * <p>
- * Rows are only ever created as drafts of type post ({@link #draftOf}) and revised in title, slug and content
- * ({@link #revise}).
+ * Rows are only ever created as drafts of type post ({@link #draftOf}) or template ({@link #templateOf}) and revised in
+ * title, slug and content ({@link #revise}).
  */
 @Entity
 @Table(name = "TB_POST", uniqueConstraints = @UniqueConstraint(name = "IDX_TB_POST_SLUG", columnNames = "SLUG"))
@@ -75,6 +75,14 @@ public class Post {
 		return post;
 	}
 
+	/** A new draft template, which starts new posts; otherwise like {@link #draftOf}. */
+	public static Post templateOf(long authorId, String title, String slug, String content, String hashTags,
+			LocalDateTime utcNow) {
+		Post template = draftOf(authorId, title, slug, content, hashTags, utcNow);
+		template.type = PostType.TEMPLATE;
+		return template;
+	}
+
 	/** Records the author's nick name as it is when the post is saved, null when the author has set none. */
 	public void signedAs(String nick) {
 		this.authorNick = nick;
@@ -105,7 +113,7 @@ public class Post {
 		this.modifiedAt = utcNow;
 	}
 
-	/** Whether the user with this id may update and delete the row: its author, and only a row of type post. */
+	/** Whether the user with this id may update and delete the row: its author, whatever its type. */
 	public boolean editableBy(long userId) {
 		return this.authorId != null && this.authorId == userId;
 	}

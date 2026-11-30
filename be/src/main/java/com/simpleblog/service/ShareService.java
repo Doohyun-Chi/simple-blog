@@ -11,7 +11,7 @@ import com.simpleblog.repository.PostRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The tags of a link preview for a published post or page. */
+/** The tags of a link preview for a published post or page; a template has none. */
 @Service
 public class ShareService {
 
@@ -47,9 +47,12 @@ public class ShareService {
 		return new ShareTags(post.title(), this.excerpt.descriptionOf(post.content()), image, url);
 	}
 
-	/** Only a published row has a share page, so a draft or a private post never shows its title or text. */
+	/**
+	 * Only a published row of a type that is shared has a share page, so a draft or a private post never shows its title or
+	 * text, and a template never has one.
+	 */
 	private static boolean shareable(Post post) {
-		return post.status() == PostStatus.PUBLISH;
+		return post.status() == PostStatus.PUBLISH && post.type().shareable();
 	}
 
 }
