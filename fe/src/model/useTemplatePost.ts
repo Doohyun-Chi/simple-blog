@@ -33,6 +33,7 @@ interface TemplatePostOptions {
  */
 export function useTemplatePost({ written, saved, fill }: TemplatePostOptions) {
   const [choosing, updateChoosing] = useState(false)
+  const [first, updateFirst] = useState(false)
   const [chosen, updateChosen] = useState<string | null>(null)
   const copies = useCopiedMedia(saved)
   function blank(start: PostStart) {
@@ -55,8 +56,20 @@ export function useTemplatePost({ written, saved, fill }: TemplatePostOptions) {
     await (template === null ? blank(post) : copy(template, post))
     updateChosen(template?.slug ?? null)
     updateChoosing(false)
+    updateFirst(false)
   }
-  return { choosing, chosen, open: () => updateChoosing(true), close: () => updateChoosing(false), start }
+  function open(atFirst: boolean) {
+    updateFirst(atFirst)
+    updateChoosing(true)
+  }
+  return {
+    choosing, chosen, start,
+    /** Whether the popup is the one opened by itself when the page was opened, whose 취소 leaves the page. */
+    first,
+    openAtFirst: () => open(true),
+    open: () => open(false),
+    close: () => updateChoosing(false),
+  }
 }
 
 /** The images copied for the post: discarded when replaced or when the page is left, unless the post has been saved. */

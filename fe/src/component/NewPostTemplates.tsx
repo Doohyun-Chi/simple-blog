@@ -19,6 +19,15 @@ interface NewPostTemplatesProps {
   initialTemplate?: string
 }
 
+/** Goes back to the page the writer came from on this site, else home: 취소 of the popup a new post opened with. */
+function leaveNewPost() {
+  if (document.referrer.startsWith(`${window.location.origin}/`)) {
+    window.history.back()
+  } else {
+    window.location.assign('/')
+  }
+}
+
 /** Opens the popup once, when the templates are loaded, there are some and nothing is written yet. */
 function useOpenAtFirst(templates: TemplateSummary[] | null, written: boolean, open: () => void) {
   const opened = useRef(false)
@@ -32,14 +41,15 @@ function useOpenAtFirst(templates: TemplateSummary[] | null, written: boolean, o
 
 /**
  * 템플릿 선택 beside the title of a new post: the template popup opens by itself when the writer has templates to choose
- * from, and the button opens it again until the post is saved. Nothing is shown when there is no template.
+ * from, and 취소 there goes back to the page the writer came from. The button opens it again until the post is saved, and
+ * 취소 then only closes it, so what is written stays. Nothing is shown when there is no template.
  */
 export function NewPostTemplates({ title, slug, content, saved, fill, initialTemplate }: NewPostTemplatesProps) {
   const list = useListOfTemplates()
   const written = content.trim() !== ''
   const post = useTemplatePost({ written, saved, fill })
   const templates = list.state === 'loaded' ? list.value.templates : null
-  useOpenAtFirst(templates, written, post.open)
+  useOpenAtFirst(templates, written, post.openAtFirst)
   if (templates === null || templates.length === 0 || saved) {
     return null
   }
@@ -48,7 +58,8 @@ export function NewPostTemplates({ title, slug, content, saved, fill, initialTem
     <>
       <IconButton icon={IconTemplate} label="템플릿 선택" onClick={post.open} />
       {post.choosing && (
-        <TemplateChooserDialog templates={templates} initialChoice={initialChoice} post={{ title, slug }} onClose={post.close}
+        <TemplateChooserDialog templates={templates} initialChoice={initialChoice} post={{ title, slug }}
+          onClose={post.first ? leaveNewPost : post.close}
           onStart={(template, start) => post.start(template, start, () => confirm(REPLACE_QUESTION))} />
       )}
     </>
