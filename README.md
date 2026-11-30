@@ -20,7 +20,7 @@ Simple Blog is a blogging and wiki service based on markdown: a Spring Boot back
 
 ### Reading
 
-* Home shows the newest post; the info area on the right lists recent posts (your own when signed in) and recent bookmarks.
+* Home lists every post as cards (the same list as `/posts`, which defaults to rows); the info area on the right lists recent posts (your own when signed in) and recent bookmarks.
 * Full post list in list or card view, 20 per page with next/prev manners.
 * Keyword search over titles and content.
 * Share buttons (copy link, LinkedIn) with a share page carrying Open Graph tags, and a SLUG button that copies the slug for MCP tools.

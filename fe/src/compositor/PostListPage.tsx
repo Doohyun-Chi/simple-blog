@@ -19,6 +19,8 @@ interface PostListPageProps {
   failedText: string
   /** Whether 내 글만 is offered, which lists only the signed-in visitor's own posts. */
   offersMine?: boolean
+  /** The view shown until the reader chooses one. */
+  defaultView?: PostListView
 }
 
 /** 내 글만 as it was when the reader left the list, unchecked otherwise. */
@@ -49,10 +51,10 @@ function LoadedList({ title, condition, feed, view, chooseView, body, filter }: 
  * The list view, as rows or as cards, that loads more posts as the reader scrolls to its end; it starts over when the view or
  * 내 글만 changes. Coming back to it with the back button shows the posts that were shown, scrolled to where the reader was.
  */
-export function PostListPage({ title, search, condition, loadingText, failedText, offersMine = false }: PostListPageProps) {
+export function PostListPage({ title, search, condition, loadingText, failedText, offersMine = false, defaultView }: PostListPageProps) {
   const [remembered] = useState(() => rememberedListPosition(currentListPath()))
   const { mine, updateMine, scope } = useMine(remembered)
-  const { view, chooseView } = usePostListView()
+  const { view, chooseView } = usePostListView(defaultView)
   const feed = usePostFeed({ ...search, view, scope }, remembered?.count ?? 0)
   const body = useRef<HTMLDivElement>(null)
   useListPosition({ body, remembered, mine, count: feed.posts.length, ready: feed.phase === 'ready' })

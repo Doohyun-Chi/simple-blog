@@ -7,7 +7,7 @@ import { SearchNavigation } from '../component/SearchNavigation.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { SessionState } from '../model/Identity.ts'
 import type { Bookmark } from '../model/Bookmark.ts'
-import type { PostSummary } from '../model/Post.ts'
+import { PostListView, type PostSummary } from '../model/Post.ts'
 import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd } from '../model/route.ts'
 import { useBlogTheme } from '../model/useBlogTheme.ts'
 import { useListOfRecentBookmarks } from '../model/useBookmarks.ts'
@@ -15,7 +15,6 @@ import { useListOfAsidePosts, useListOfRecentPosts } from '../model/useListOfPos
 import { useSession } from '../model/useSession.ts'
 import { BookmarkPage } from './BookmarkPage.tsx'
 import { BookShelf } from './BookShelf.tsx'
-import { HomePost } from './HomePost.tsx'
 import { PostList } from './PostList.tsx'
 import { PostReader } from './PostReader.tsx'
 import { PostReviser } from './PostReviser.tsx'
@@ -28,7 +27,6 @@ import './MainPage.css'
 
 /** What every route view may need besides the route itself. */
 interface RouteContext {
-  recent: Remote<PostSummary[]>
   /** The newest bookmarks of the signed-in user. */
   bookmarks: Remote<Bookmark[]>
   session: SessionState
@@ -41,7 +39,7 @@ type RouteView<K extends Route['kind']> = (route: Extract<Route, { kind: K }>, c
 
 /** The content area for each kind of route; the mapped type makes sure every kind has one. A page and a post share the body endpoint. */
 const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
-  home: (_route, { recent, siteName, session }) => <HomePost recent={recent} siteName={siteName} signedIn={session.status === 'signedIn'} />,
+  home: (_route, { session }) => <PostList signedIn={session.status === 'signedIn'} defaultView={PostListView.CARD} />,
   list: (_route, { session }) => <PostList signedIn={session.status === 'signedIn'} />,
   write: (route, { session }) => <SignInGate session={session} need="글을 쓰려면"><PostWriter starter={route.starter ?? undefined}
     template={route.template ?? undefined} /></SignInGate>,
@@ -64,7 +62,7 @@ function RouteContent({ route, ...context }: { route: Route } & RouteContext) {
 
 /**
  * The info area beside the content: none for the editor, which takes the whole width. Its posts are the visitor's own when
- * signed in (see useListOfAsidePosts), while the home route keeps the recent posts.
+ * signed in (see useListOfAsidePosts), else the recent posts.
  */
 function asideOf(route: Route, { bookmarks, session }: RouteContext, posts: Remote<PostSummary[]>): ReactNode {
   if (!hasAside(route)) {
@@ -73,9 +71,9 @@ function asideOf(route: Route, { bookmarks, session }: RouteContext, posts: Remo
   return <RecentPostsAside recent={posts} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)} />
 }
 
-/** Whether the web page title is just the site name: not where a post is read (home or a post), whose reader sets it. */
+/** Whether the web page title is just the site name: not where a post is read, whose reader sets it. */
 function showsSiteTitle(route: Route): boolean {
-  return route.kind !== 'home' && route.kind !== 'content'
+  return route.kind !== 'content'
 }
 
 /** Main page layout from fe/DESIGN.md: Header, Search and Navigation, Contents, Footer, stacked vertically. */
@@ -86,7 +84,7 @@ export function MainPage() {
   const asidePosts = useListOfAsidePosts(recent, session.status === 'signedIn')
   const route = routeOf(window.location.pathname, window.location.search)
   const { theme } = useBlogTheme(session, route.kind === 'user')
-  const context = { recent, bookmarks, session, siteName: theme.mainTheme }
+  const context = { bookmarks, session, siteName: theme.mainTheme }
   return (
     <div className="main-page">
       {showsSiteTitle(route) && <SiteTitle name={theme.mainTheme} />}
