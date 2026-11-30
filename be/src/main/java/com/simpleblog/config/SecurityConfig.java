@@ -70,6 +70,8 @@ public class SecurityConfig {
 				.authenticated()
 				.requestMatchers("/public/api/v1/bookmarks", "/public/api/v1/bookmark", "/public/api/v1/bookmark/**")
 				.authenticated()
+				.requestMatchers("/public/api/v1/templates", "/public/api/v1/templates/**")
+				.authenticated()
 				.requestMatchers(HttpMethod.GET, "/public/api/**")
 				.permitAll()
 				.requestMatchers("/public/api/v1/post", "/public/api/v1/post/**", "/public/api/v1/book", "/public/api/v1/book/**",

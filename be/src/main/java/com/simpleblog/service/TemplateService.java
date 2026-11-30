@@ -1,0 +1,179 @@
+package com.simpleblog.service;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+import com.simpleblog.component.MediaCopier;
+import com.simpleblog.component.MediaCopier.CopiedContent;
+import com.simpleblog.component.MediaSlug;
+import com.simpleblog.component.PostFieldRules;
+import com.simpleblog.component.SlugEncoder;
+import com.simpleblog.dto.TemplateInput;
+import com.simpleblog.dto.TemplateList;
+import com.simpleblog.dto.TemplatePost;
+import com.simpleblog.dto.TemplatePostInput;
+import com.simpleblog.dto.TemplateSummary;
+import com.simpleblog.dto.TemplateUpdate;
+import com.simpleblog.entity.Post;
+import com.simpleblog.entity.PostStatus;
+import com.simpleblog.entity.PostTemplate;
+import com.simpleblog.entity.PostType;
+import com.simpleblog.entity.UserSetting;
+import com.simpleblog.exception.DuplicatePostSlugException;
+import com.simpleblog.exception.InvalidPostException;
+import com.simpleblog.exception.NotPostAuthorException;
+import com.simpleblog.exception.PostNotFoundException;
+import com.simpleblog.repository.PostRepository;
+import com.simpleblog.repository.PostTemplateRepository;
+import com.simpleblog.repository.UserSettingRepository;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Templates: rows of TB_POST of type template that new posts start from, with their TB_POST_TEMPLATE rows. Making a template
+ * from a post and a post from a template copy the content and its images, so neither ever changes the other.
+ */
+@Service
+public class TemplateService {
+
+	/** The most templates of each group the list holds, as be/apispec.yaml says. */
+	private static final int LIST_MAX = 50;
+
+	/** The size of TB_POST_TEMPLATE.PURPOSE, VARCHAR(500) in be/db/TB_POST_TEMPLATE.sql. */
+	private static final int PURPOSE_MAX_LENGTH = 500;
+
+	private final PostRepository postRepository;
+
+	private final PostTemplateRepository templateRepository;
+
+	private final UserSettingRepository settingRepository;
+
+	private final MediaCopier mediaCopier;
+
+	private final MediaSlug mediaSlug;
+
+	private final PostFieldRules fieldRules;
+
+	private final SlugEncoder slugEncoder;
+
+	private final UserService userService;
+
+	private final Clock clock;
+
+	public TemplateService(PostRepository postRepository, PostTemplateRepository templateRepository,
+			UserSettingRepository settingRepository, MediaCopier mediaCopier, MediaSlug mediaSlug, PostFieldRules fieldRules,
+			SlugEncoder slugEncoder, UserService userService, Clock clock) {
+		this.postRepository = postRepository;
+		this.templateRepository = templateRepository;
+		this.settingRepository = settingRepository;
+		this.mediaCopier = mediaCopier;
+		this.mediaSlug = mediaSlug;
+		this.fieldRules = fieldRules;
+		this.slugEncoder = slugEncoder;
+		this.userService = userService;
+		this.clock = clock;
+	}
+
+	/** The signed-in user's own templates, then the published templates of others; each group newest first. */
+	@Transactional(readOnly = true)
+	public TemplateList listOfTemplates() {
+		long viewerId = this.userService.currentWriterId();
+		Pageable first = Pageable.ofSize(LIST_MAX);
+		return new TemplateList(Stream.concat(this.templateRepository.listOfTemplatesOf(viewerId, first).stream(),
+					this.templateRepository.listOfPublishedTemplatesExceptOf(viewerId, first).stream())
+			.map((template) -> TemplateSummary.from(template, viewerId, this.clock.getZone()))
+			.toList());
+	}
+
+	/** Creates a draft template of the signed-in user, empty or a copy of their own post or template with its images. */
+	@Transactional
+	public TemplateSummary createTemplate(TemplateInput input) {
+		long authorId = this.userService.currentWriterId();
+		String slug = freeSlugOf(input.slug());
+		requireValidName(input.name(), input.purpose());
+		Post source = input.sourceSlug() == null ? null : ownPostOf(input.sourceSlug(), authorId);
+		CopiedContent copied = source == null ? new CopiedContent("", List.of())
+				: this.mediaCopier.copy(source.content(), authorId, (image) -> this.mediaSlug.copiedForTemplate(image, slug));
+		Post template = Post.templateOf(authorId, input.name(), slug, copied.content(), source == null ? null : source.hashTags(), utcNow());
+		template.signedAs(this.settingRepository.findById(authorId).map(UserSetting::nick).orElse(null));
+		Post saved = this.postRepository.save(template);
+		PostTemplate row = this.templateRepository.save(PostTemplate.of(saved, input.name(), purposeOf(input.purpose())));
+		return TemplateSummary.from(row, authorId, this.clock.getZone());
+	}
+
+	/** Changes the name and purpose of the signed-in user's own template; the title of its TB_POST row follows the name. */
+	@Transactional
+	public TemplateSummary updateTemplate(String slug, TemplateUpdate update) {
+		long authorId = this.userService.currentWriterId();
+		Post template = ownPostOf(slug, authorId);
+		PostTemplate row = Optional.of(template)
+			.filter((found) -> found.type() == PostType.TEMPLATE)
+			.flatMap((found) -> this.templateRepository.findById(found.id()))
+			.orElseThrow(() -> new PostNotFoundException(slug));
+		requireValidName(update.name(), update.purpose());
+		template.revise(update.name(), template.slug(), template.content(), null, utcNow());
+		row.rename(update.name(), purposeOf(update.purpose()));
+		row.follow(template);
+		return TemplateSummary.from(row, authorId, this.clock.getZone());
+	}
+
+	/**
+	 * Copies a template the signed-in user may read, with its images, for a new post with this title and slug. No row of TB_POST
+	 * is made: the writer saves the post with the answer.
+	 */
+	@Transactional
+	public TemplatePost createPostOf(String slug, TemplatePostInput input) {
+		long writerId = this.userService.currentWriterId();
+		Post template = this.postRepository.post(this.slugEncoder.encode(slug))
+			.filter((found) -> found.type() == PostType.TEMPLATE)
+			.filter((found) -> found.status() == PostStatus.PUBLISH || found.editableBy(writerId))
+			.orElseThrow(() -> new PostNotFoundException(slug));
+		this.fieldRules.requireValidTitle(input.title());
+		String postSlug = freeSlugOf(input.slug());
+		CopiedContent copied = this.mediaCopier.copy(template.content(), writerId,
+				(image) -> this.mediaSlug.copiedForPost(image, postSlug));
+		return new TemplatePost(copied.content(), Objects.requireNonNullElse(template.hashTags(), ""), copied.slugs());
+	}
+
+	/** The post or template with this slug, which must be the user's own. */
+	private Post ownPostOf(String slug, long userId) {
+		Post post = this.postRepository.post(this.slugEncoder.encode(slug)).orElseThrow(() -> new PostNotFoundException(slug));
+		if (!post.editableBy(userId)) {
+			throw new NotPostAuthorException(slug);
+		}
+		return post;
+	}
+
+	/** Checks a new slug against the slug rule and that no row of TB_POST has it, and returns it. */
+	private String freeSlugOf(String slug) {
+		String checked = this.fieldRules.requireValidSlug(slug);
+		if (this.postRepository.slugInUse(checked)) {
+			throw new DuplicatePostSlugException(slug);
+		}
+		return checked;
+	}
+
+	private void requireValidName(String name, String purpose) {
+		this.fieldRules.requireValidTitle(name);
+		if (purpose != null && purpose.codePointCount(0, purpose.length()) > PURPOSE_MAX_LENGTH) {
+			throw new InvalidPostException("purpose is too long: it is limited to " + PURPOSE_MAX_LENGTH);
+		}
+	}
+
+	/** The purpose to keep: null for none or a blank one. */
+	private static String purposeOf(String purpose) {
+		return purpose == null || purpose.isBlank() ? null : purpose.strip();
+	}
+
+	private LocalDateTime utcNow() {
+		return LocalDateTime.now(this.clock.withZone(ZoneOffset.UTC)).truncatedTo(ChronoUnit.SECONDS);
+	}
+
+}
