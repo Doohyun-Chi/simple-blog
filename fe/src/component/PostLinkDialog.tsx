@@ -1,4 +1,5 @@
-import { cancelLinkEdit$, type EditLinkDialog, linkDialogState$, updateLink$, useCellValues, usePublisher } from '@mdxeditor/editor'
+import { activeEditor$, cancelLinkEdit$, type EditLinkDialog, removeLink$, updateLink$, useCellValues, usePublisher } from '@mdxeditor/editor'
+import { useLinkEditing } from '../model/useLinkEditing.ts'
 import { LinkEditForm } from './LinkEditForm.tsx'
 import { ModalDialog } from './ModalDialog.tsx'
 
@@ -8,23 +9,44 @@ import { ModalDialog } from './ModalDialog.tsx'
  * in it and opening the dialog again; no popover shows over it.
  */
 export function PostLinkDialog() {
-  const [state] = useCellValues(linkDialogState$)
+  const { editing, stillEditing, close } = useLinkEditing()
   // linkDialogPlugin types its LinkDialog as always rendering an element, hence the fragment rather than null.
-  return state.type === 'edit' ? <LinkEditModal key={`${state.linkNodeKey}:${state.initialUrl}`} state={state} /> : <></>
+  if (editing === null) {
+    return <></>
+  }
+  return <LinkEditModal key={`${editing.linkNodeKey}:${editing.initialUrl}`} state={editing} stillEditing={stillEditing} onDone={close} />
 }
 
-function LinkEditModal({ state }: { state: EditLinkDialog }) {
+interface LinkEditModalProps {
+  state: EditLinkDialog
+  stillEditing: boolean
+  onDone: () => void
+}
+
+/**
+ * The link as the dialog edits it. Saving and removing act on the link at the cursor, which is where it was when the dialog
+ * opened. The plugin's own cancel and remove-by-empty-URL work in its edit mode only, so once it has left that mode the
+ * link is removed with removeLink$ and closing just gives the focus back to the editor.
+ */
+function LinkEditModal({ state, stillEditing, onDone }: LinkEditModalProps) {
+  const [activeEditor] = useCellValues(activeEditor$)
   const updateLink = usePublisher(updateLink$)
-  const cancel = usePublisher(cancelLinkEdit$)
+  const removeLink = usePublisher(removeLink$)
+  const cancelEdit = usePublisher(cancelLinkEdit$)
+  const finish = (action: () => void) => () => {
+    action()
+    onDone()
+  }
+  const cancel = finish(() => (stillEditing ? cancelEdit() : activeEditor?.focus()))
   return (
-    <ModalDialog label="링크" onClose={() => cancel()}>
+    <ModalDialog label="링크" onClose={cancel}>
       <LinkEditForm
         initialUrl={state.initialUrl}
         initialText={state.text}
         withText={state.withAnchorText}
-        onSave={(url, text) => updateLink({ url, text, title: state.title })}
-        onRemove={() => updateLink({ url: '', text: '', title: '' })}
-        onCancel={() => cancel()}
+        onSave={(url, text) => finish(() => updateLink({ url, text, title: state.title }))()}
+        onRemove={finish(() => (stillEditing ? updateLink({ url: '', text: '', title: '' }) : removeLink()))}
+        onCancel={cancel}
       />
     </ModalDialog>
   )

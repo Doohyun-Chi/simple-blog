@@ -54,7 +54,7 @@ function LinkDestination({ form }: { form: LinkForm }) {
   }
   return (
     <Field label="URL" hint="https://가 없으면 붙여서 연결합니다.">
-      <TextInput type="url" name="link-url" autoFocus mono placeholder="https://" value={form.typedUrl}
+      <TextInput inputMode="url" name="link-url" autoFocus mono placeholder="https://" value={form.typedUrl}
         onChange={(event) => form.editUrl(event.target.value)} />
     </Field>
   )
