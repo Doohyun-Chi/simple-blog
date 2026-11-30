@@ -1,6 +1,8 @@
 package com.simpleblog.repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import com.simpleblog.entity.PostSocial;
@@ -14,6 +16,10 @@ public interface PostSocialRepository extends Repository<PostSocial, Long> {
 	PostSocial save(PostSocial social);
 
 	Optional<PostSocial> findByPostIdAndUserId(Long postId, Long userId);
+
+	/** Which of these posts the user likes: the posts of their valid likes among them. */
+	@Query("select s.postId from PostSocial s where s.userId = :userId and s.valid = true and s.postId in :postIds")
+	List<Long> listOfLikedPostIds(long userId, Collection<Long> postIds);
 
 	/** Whether a request with this key has been applied: the key of the request last applied to a row. */
 	boolean existsByIssuedKey(String issuedKey);

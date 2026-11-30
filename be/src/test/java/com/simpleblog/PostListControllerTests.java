@@ -267,6 +267,22 @@ class PostListControllerTests {
 	}
 
 	@Test
+	void tellsWhichPostsTheSignedInVisitorLikes() throws Exception {
+		this.jdbcTemplate.update("""
+				insert into tb_post_social (POST_ID, USER_ID, ISSUED_KEY, IS_VALID, REQUESTED_DATETIME) values
+				(1, 101, 'k1', true, '2026-11-01 00:00:00'), (2, 101, 'k2', false, '2026-11-01 00:00:00'),
+				(2, 202, 'k3', true, '2026-11-01 00:00:00')""");
+		for (String view : new String[] { "list", "card" }) {
+			this.mockMvc.perform(get(POSTS).param("view", view).param("query", "kpi").with(TestUsers.signedInWithId("me@example.com", 101)))
+				.andExpect(jsonPath("$.posts[*].id", contains(2, 1)))
+				.andExpect(jsonPath("$.posts[0].liked").value(false))
+				.andExpect(jsonPath("$.posts[1].liked").value(true));
+			this.mockMvc.perform(get(POSTS).param("view", view).param("query", "kpi"))
+				.andExpect(jsonPath("$.posts[1].liked").value(false));
+		}
+	}
+
+	@Test
 	void givesEachPostItsAuthorsNickAndItsLikesInBothViews() throws Exception {
 		this.jdbcTemplate.update("update tb_post set AUTHOR_NICK = 'Chi' where ID = 2");
 		this.jdbcTemplate.update("insert into tb_post_social_stat (POST_ID, SOCIAL_COUNT) values (2, 12)");

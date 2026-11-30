@@ -443,7 +443,7 @@ paths:
         Returns published posts (tb_post.type 'post', tb_post.status 'publish') or all pages belongs to sign-in user that match the query,
         ordered by date newest first: the publish date (tb_post.published_datetime), or the creation date
         (tb_post.created_datetime) for a row never published, descending, then id descending. Post content
-        is not included; each post comes with its author's nick name and its number of likes.
+        is not included; each post comes with its author's nick name, its number of likes and whether the requester likes it.
         Without query, every published post matches, so the call also serves as the recent posts
         list (use limit). The client sends a search when the user presses Enter in the search input, and does not
         send it when the input is blank.
@@ -543,6 +543,7 @@ paths:
                     published: '2026-11-05T09:45:11'
                     author: Chi
                     likes: 12
+                    liked: false
         '400':
           description: >
             query is present but empty or whitespace-only, queryType is not one of the allowed values, or limit is
@@ -1758,6 +1759,7 @@ components:
         - published
         - author
         - likes
+        - liked
       properties:
         id:
           type: integer
@@ -1812,6 +1814,14 @@ components:
             The number of likes of the post (tb_post_social_stat.social_count), 0 before its first like. In both views.
           examples:
             - 12
+        liked:
+          type: boolean
+          description: >
+            Whether the requester likes the post (a valid tb_post_social row of theirs), as PostLike.liked; always false for
+            an anonymous visitor. In both views. The client colours the heart by it: red for the requester's own like, blue
+            when only others like the post.
+          examples:
+            - false
         thumbnail:
           type: string
           description: >
