@@ -109,18 +109,18 @@ function EditDrawioButton({ nodeKey, imageSource, disabled }: { nodeKey: string;
 }
 
 /**
- * The toolbar over an image in the editor: MDXEditor's delete and settings buttons, the slug and file of an image of this blog,
- * plus draw.io editing for a diagram.
+ * The toolbar over an image in the editor, in the order of fe/DESIGN.md: draw.io editing for a diagram, the slug and the file of
+ * an image of this blog, then MDXEditor's settings and delete buttons.
  */
 export function DrawioImageToolbar(props: ImageToolbarProps) {
   const [disableSettings, readOnly] = useCellValues(disableImageSettingsButton$, readOnly$)
   const slug = mediaSlugOf(props.imageSource)
   return (
     <div className="drawio-image-toolbar">
-      <RemoveImageButton nodeKey={props.nodeKey} disabled={readOnly} />
-      {!disableSettings && <ImageSettingsButton {...props} disabled={readOnly} />}
-      {slug !== null && <ImageFileButtons nodeKey={props.nodeKey} slug={slug} disabled={readOnly} />}
       <EditDrawioButton nodeKey={props.nodeKey} imageSource={props.imageSource} disabled={readOnly} />
+      {slug !== null && <ImageFileButtons nodeKey={props.nodeKey} slug={slug} disabled={readOnly} />}
+      {!disableSettings && <ImageSettingsButton {...props} disabled={readOnly} />}
+      <RemoveImageButton nodeKey={props.nodeKey} disabled={readOnly} />
     </div>
   )
 }
