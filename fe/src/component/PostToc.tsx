@@ -1,25 +1,29 @@
 import { IconListDetails, IconX } from '@tabler/icons-react'
 import { IconButton, Text } from 'design-system'
-import { useState } from 'react'
 import { scrollToEntry, type TocEntry } from '../model/useTableOfContents.ts'
 import './PostToc.css'
 
+interface PostTocProps {
+  entries: TocEntry[]
+  open: boolean
+  onToggle: (open: boolean) => void
+  /** Whether it sits in the date line, left of the like box; otherwise it floats at the upper right of the body. */
+  docked: boolean
+}
+
 /**
- * The table of contents floating at the upper right of the body, per fe/DESIGN.md: the 목차 icon, or the open panel with
- * the close icon in its place. Either stays put while the body scrolls. Nothing shows for a body without headings.
+ * The 목차 icon with the table of contents opening below it, per fe/DESIGN.md. Nothing shows for a body without headings.
  */
-export function PostToc({ entries }: { entries: TocEntry[] }) {
-  const [open, updateOpen] = useState(false)
+export function PostToc({ entries, open, onToggle, docked }: PostTocProps) {
   if (entries.length === 0) {
     return null
   }
   return (
-    <div className="post-toc">
-      {open ? (
-        <TocPanel entries={entries} onClose={() => updateOpen(false)} />
-      ) : (
-        <IconButton className="post-toc-toggle" icon={IconListDetails} label="목차" onClick={() => updateOpen(true)} />
-      )}
+    <div className={docked ? 'post-toc post-toc-docked' : 'post-toc post-toc-floating'}>
+      <div className="post-toc-anchor">
+        <IconButton className="post-toc-toggle" icon={IconListDetails} label="목차" aria-expanded={open} onClick={() => onToggle(!open)} />
+        {open && <TocPanel entries={entries} onClose={() => onToggle(false)} />}
+      </div>
     </div>
   )
 }

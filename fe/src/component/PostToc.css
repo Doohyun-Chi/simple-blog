@@ -1,8 +1,22 @@
-/*
- * Sticks to the upper right of the body while it scrolls, open or closed. It takes no height, so the body starts right
- * under the date line and the icon or the panel floats over the text.
- */
+/* Its own sizes, whether in the smaller date line or in the body. */
 .post-toc {
+  font-size: 1rem;
+}
+
+/* In the date line, just left of the like box, which then gives up its own push to the right end. */
+.post-toc-docked {
+  margin-left: auto;
+
+  & + .like-button-meta {
+    margin-left: 0;
+  }
+}
+
+/*
+ * Once the date line has scrolled away, it sticks to the upper right of the body, open or closed. It takes no height, so
+ * the icon and the panel float over the text.
+ */
+.post-toc-floating {
   position: sticky;
   top: 1rem;
   z-index: 5;
@@ -12,11 +26,16 @@
   height: 0;
 }
 
-/* The 목차 icon is 2em, on a round, opaque button that stands out from the text under it. */
+/* The panel hangs from the icon. */
+.post-toc-anchor {
+  position: relative;
+}
+
+/* The 목차 icon is 2em, on an opaque button with rounded corners that stands out from the text under it. */
 .post-toc-toggle {
   background: var(--ds-color-bg-canvas);
   border: 1px solid var(--ds-color-border-default);
-  border-radius: 999px;
+  border-radius: 6px;
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
 
   & svg {
@@ -25,8 +44,15 @@
   }
 }
 
-/* Taller than the window it never gets: a long list scrolls inside the panel. */
+/*
+ * Below the icon, lined up with its right end and opening to the left, so the like box beside the icon stays in view.
+ * Taller than the window it never gets: a long list scrolls inside the panel.
+ */
 .post-toc-panel {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  z-index: 5;
   box-sizing: border-box;
   width: min(20rem, 80vw);
   max-height: 70vh;

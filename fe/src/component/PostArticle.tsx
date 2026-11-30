@@ -1,5 +1,5 @@
 import { IconEdit, IconTemplate } from '@tabler/icons-react'
-import type { ComponentProps, ReactNode } from 'react'
+import { type ComponentProps, type ReactNode, useState } from 'react'
 import Markdown, { type ExtraProps } from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeRaw from 'rehype-raw'
@@ -7,6 +7,7 @@ import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { mermaidSourceOf } from '../model/mermaid.ts'
 import { isClassicContent, type PostBody, shortDayOf, shownDateOf } from '../model/Post.ts'
+import { useInView } from '../model/useInView.ts'
 import { useTableOfContents } from '../model/useTableOfContents.ts'
 import { AdSlot } from './AdSlot.tsx'
 import { HashTagList } from './HashTagList.tsx'
@@ -55,15 +56,18 @@ const ARTICLE_COMPONENTS = { pre: ArticleCodeBlock }
  * A post or page body: the title as h1, the date, then the content. The content is Markdown with GitHub's extensions (tables, task lists,
  * strikethrough, bare links), as the editor writes it (images and YouTube thumbnails included). Posts migrated from WordPress still hold HTML, so raw HTML is kept, but
  * sanitized: scripts, event handlers and the like never reach the page. A ```mermaid block is drawn as a diagram after
- * sanitizing. Classic-editor content keeps its line breaks. A body with headings has its table of contents at its upper
- * right.
+ * sanitizing. Classic-editor content keeps its line breaks. A body with headings has its table of contents left of the like
+ * box in the date line, floating at the upper right of the body once the date line has scrolled away.
  */
 export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, likeAtEnd, writeFromHref }: PostArticleProps) {
   const { readBody, entries } = useTableOfContents()
+  const { watch, inView } = useInView()
+  const [tocOpen, updateTocOpen] = useState(false)
+  const toc = (docked: boolean) => <PostToc entries={entries} open={tocOpen} onToggle={updateTocOpen} docked={docked} />
   return (
     <article className="post-article">
       <h1 className="post-article-title">{post.title}</h1>
-      <div className="post-article-meta">
+      <div ref={watch} className="post-article-meta">
         {bookmark}
         {post.author !== null && <span className="post-article-author">{post.author}</span>}
         <time className="post-article-date" dateTime={shownDateOf(post)}>{shortDayOf(shownDateOf(post))}</time>
@@ -81,13 +85,14 @@ export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, l
             <span className="post-article-meta-label">이 템플릿으로 쓰기</span>
           </a>
         )}
+        {inView && toc(true)}
         {like}
       </div>
       <div
         ref={readBody}
         className={isClassicContent(post.content) ? 'post-article-content post-article-content-classic' : 'post-article-content'}
       >
-        <PostToc entries={entries} />
+        {!inView && toc(false)}
         <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, rehypeSanitize, [rehypeHighlight, HIGHLIGHT_OPTIONS]]}
           components={ARTICLE_COMPONENTS}>{post.content}</Markdown>
       </div>
