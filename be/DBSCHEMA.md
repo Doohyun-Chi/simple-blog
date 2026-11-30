@@ -52,7 +52,7 @@ columns
 - slug: post slug, unique identifier in string
 - title: mandatory post title
 - status: draft / private / publish, nothing else (PostStatus)
-- type: post or page, nothing else (PostType)
+- type: post, page or template, nothing else (PostType). A template is the starting point of new posts; see tb_post_template
 - no CHECK constraint on any column, status and type included
 - content: longtext for markdown contents
 - author_id: user id referenced from tb_user
@@ -70,6 +70,25 @@ indexes
 - published_datetime for descending query
 - clustered index for type for query
 - clustered index for status for query
+
+## Post template scheme
+table name: tb_post_template, one row per tb_post row of type template, for listing templates without reading tb_post
+columns
+- post_id: the id of the template's tb_post row, the primary key
+- slug: kept equal to tb_post.slug
+- status: kept equal to tb_post.status
+- author_id: kept equal to tb_post.author_id
+- template_name: the name shown in the template list; the title of the tb_post row follows it
+- purpose: what the template is for, optional
+- modified_datetime: kept equal to tb_post.modified_datetime
+
+The copied columns are written in the same transaction as the tb_post row; the row is removed with it.
+
+indexes
+- unique index for post_id as the primary key
+- unique index for slug
+- author_id and modified_datetime for a user's own templates, newest first
+- status and modified_datetime for the published templates of others
 
 ## Bookmark schema
 table name: tb_bookmark

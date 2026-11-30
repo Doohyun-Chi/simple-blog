@@ -1,5 +1,5 @@
 -- Post table, see DBSCHEMA.md. The schema is not managed by Hibernate (ddl-auto=none): run this once.
--- STATUS is draft, publish or private and TYPE is post or page (PostStatus, PostType); no CHECK constraint holds them.
+-- STATUS is draft, publish or private and TYPE is post, page or template (PostStatus, PostType); no CHECK constraint holds them.
 
 CREATE TABLE IF NOT EXISTS TB_POST (
   ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

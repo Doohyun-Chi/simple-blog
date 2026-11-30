@@ -167,7 +167,7 @@ paths:
         deliberately no `og:url`: crawlers such as LinkedIn and Facebook treat it as the canonical address and read the tags
         from there instead, which for a post view URL is the frontend's page without any, so this share URL is the
         canonical one. Nothing is redirected by the server, because a crawler must be able to read the tags. Only a published row of type post or page has a share
-        page; any other row, and an unknown slug, is 404, so a draft or private post never leaks its title or text.
+        page; a template never has one, and any other row, and an unknown slug, is 404, so a draft or private post never leaks its title or text.
         The values are HTML-escaped (an ellipsis goes out as `&hellip;`, which readers and crawlers decode as `…`).
 
         - `og:title` is the title.
@@ -633,7 +633,8 @@ paths:
       summary: Delete a post
       description: >
         Deletes the post or page identified by the path slug: its tb_post row is removed for good, whatever its status, and
-        the slug resolves no more. Only the author of the row (tb_post.author_id) can delete it. Media items it used are not touched. The bookmarks of the post (tb_bookmark.post_id) are removed with it,
+        the slug resolves no more. Only the author of the row (tb_post.author_id) can delete it. A template's row of
+        tb_post_template is removed with it. Media items it used are not touched. The bookmarks of the post (tb_bookmark.post_id) are removed with it,
         and so are its likes (tb_post_social, tb_post_social_stat).
       operationId: deletePost
       tags:
@@ -743,7 +744,7 @@ paths:
     post:
       summary: Like a post
       description: >
-        Asks to like a published post as the signed-in user. The request is not applied at once: it is queued with a key
+        Asks to like a published post or template as the signed-in user. The request is not applied at once: it is queued with a key
         issued for it (a random UUID), and one consumer applies the queued requests one at a time, so that the count of a
         post is never changed by two at once. Liking a post the user already likes changes nothing. A request older than
         one already applied for the same user and post is ignored. Send the request with credentials (cookies) and the
@@ -777,7 +778,7 @@ paths:
             The response body is not part of the contract.
         '404':
           description: >
-            No published post has this slug; drafts, private posts and pages cannot be liked. The response body is not part
+            No published post or template has this slug; drafts, private posts and pages cannot be liked. The response body is not part
             of the contract.
     delete:
       summary: Cancel the like of a post
@@ -814,8 +815,160 @@ paths:
             The response body is not part of the contract.
         '404':
           description: >
-            No published post has this slug; drafts, private posts and pages cannot be liked. The response body is not part
+            No published post or template has this slug; drafts, private posts and pages cannot be liked. The response body is not part
             of the contract.
+  /public/api/v1/templates:
+    get:
+      summary: List the templates the signed-in user may write from
+      description: >
+        Every template of the signed-in user, whatever its status, and the published templates of other users, read from
+        tb_post_template only (no content). The user's own come first, then the others', each group by the last
+        modification (tb_post_template.modified_datetime), newest first; at most 50 of each. A template is a row of
+        tb_post whose type is template; it is never listed by `GET /public/api/v1/posts`, the feed or the sitemap.
+      operationId: listOfTemplates
+      tags:
+        - Templates
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The templates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateList'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+    post:
+      summary: Create a template
+      description: >
+        Creates a template (tb_post type template, status draft) authored by the signed-in user, with its row of
+        tb_post_template. With sourceSlug, the content and hash tags of that post or template are copied, and so is every
+        image file its content shows by its file URL (`/public/api/v1/media/{slug}`): each gets a new media item (provider
+        content, owned by the user) named `{slug}-by-{template slug}`, with its file and, for a draw.io diagram, its source
+        copied, and the content is changed to show the copy. Videos and other content are left as they are. The source row
+        is not changed. Without sourceSlug, the template starts empty. The title of the template's row is its name.
+      operationId: createTemplate
+      tags:
+        - Templates
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateSummary'
+        '400':
+          description: >
+            The name is missing, blank or longer than 130 characters, the purpose is longer than 500 characters, or the slug
+            breaks the slug rule of PostInput. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the source was written by another user. The response
+            body is not part of the contract.
+        '404':
+          description: No row in tb_post has sourceSlug. The response body is not part of the contract.
+        '409':
+          description: Another row of tb_post already has the slug. The response body is not part of the contract.
+  /public/api/v1/templates/{slug}:
+    put:
+      summary: Change the name and purpose of a template
+      description: >
+        Replaces tb_post_template.template_name and purpose of the template with this slug; the title of its tb_post row
+        follows the name. Its content is changed with `PUT /public/api/v1/post/{slug}` like any post. Only its author may
+        change it.
+      operationId: updateTemplate
+      tags:
+        - Templates
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: The template's slug, URL-encoded once, as in `GET /public/api/v1/post/{slug}`.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateSummary'
+        '400':
+          description: The name is missing, blank or too long, or the purpose is too long. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the template was written by another user. The response
+            body is not part of the contract.
+        '404':
+          description: No template has this slug. The response body is not part of the contract.
+  /public/api/v1/templates/{slug}/post:
+    post:
+      summary: Start a new post from a template
+      description: >
+        Copies a template for a new post of the signed-in user, who must be able to read it (their own, or a published one).
+        Every image file the template's content shows by its file URL is copied to a new media item (provider content,
+        owned by the user) named `{existing}-in-{new post slug}`, where `{existing}` is the image's slug before its last
+        `-by-` (the whole slug when it has none); the returned content shows the copies. No row of tb_post is created: the
+        client puts the answer in the editor and creates the post with `POST /public/api/v1/post` when the writer saves.
+        The copies a writer leaves without saving are deleted by the client with `DELETE /public/api/v1/media/{slug}`.
+      operationId: createPostOfTemplate
+      tags:
+        - Templates
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: The template's slug, URL-encoded once, as in `GET /public/api/v1/post/{slug}`.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplatePostInput'
+      responses:
+        '201':
+          description: The copied content, and the media items made for it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplatePost'
+        '400':
+          description: The slug of the new post breaks the slug rule of PostInput. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in, but the request has no valid CSRF token. The response body is not part of the contract.
+        '404':
+          description: >
+            No template has this slug, or it is a draft or private template of another user. The response body is not part
+            of the contract.
+        '409':
+          description: A row of tb_post already has the slug of the new post. The response body is not part of the contract.
   /public/api/v1/medias:
     get:
       summary: List all media items
@@ -1715,7 +1868,9 @@ components:
           enum:
             - post
             - page
-          description: tb_post.type; readers open a page at /page/{slug} and a post at /post/{slug}
+            - template
+          description: >
+            tb_post.type; readers open a page at /page/{slug}, a post at /post/{slug} and a template at /template/{slug}
           examples:
             - post
         date:
@@ -1771,6 +1926,133 @@ components:
             The id of this post in the bookmarks of the requester (tb_bookmark.id), so the star can be switched off with
             `DELETE /public/api/v1/bookmark/{id}`. null when the post is not bookmarked by the requester, and for an
             anonymous visitor.
+    TemplateList:
+      type: object
+      required:
+        - templates
+      properties:
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateSummary'
+    TemplateSummary:
+      type: object
+      required:
+        - slug
+        - name
+        - purpose
+        - status
+        - mine
+        - modified
+      properties:
+        slug:
+          type: string
+          description: tb_post_template.slug, the slug of the template's tb_post row
+        name:
+          type: string
+          description: tb_post_template.template_name
+        purpose:
+          type:
+            - string
+            - 'null'
+          description: tb_post_template.purpose; null when none was given
+        status:
+          type: string
+          enum:
+            - draft
+            - publish
+            - private
+          description: tb_post_template.status, kept equal to the status of the tb_post row
+        mine:
+          type: boolean
+          description: Whether the requester wrote the template, and so may edit it
+        modified:
+          type: string
+          description: tb_post_template.modified_datetime (UTC) in the site's local time, formatted like PostBody.modified
+    TemplateInput:
+      type: object
+      required:
+        - name
+        - slug
+      properties:
+        sourceSlug:
+          type:
+            - string
+            - 'null'
+          description: >
+            Optional. The slug of the post or template to copy, as readers see it. It must be the requester's own. Left out,
+            the template starts empty.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 130
+          pattern: '\S'
+          description: tb_post_template.template_name and the title of the template's tb_post row
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: '^[A-Za-z0-9-]+$'
+          description: The template's slug, unique across every row of tb_post, under the slug rule of PostInput
+        purpose:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
+          description: Optional. tb_post_template.purpose, what the template is for
+    TemplateUpdate:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 130
+          pattern: '\S'
+          description: tb_post_template.template_name and the title of the template's tb_post row
+        purpose:
+          type:
+            - string
+            - 'null'
+          maxLength: 500
+          description: tb_post_template.purpose; null or left out removes it
+    TemplatePostInput:
+      type: object
+      required:
+        - title
+        - slug
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 130
+          pattern: '\S'
+          description: The title of the new post, as the writer will save it
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: '^[A-Za-z0-9-]+$'
+          description: The slug of the new post, under the slug rule of PostInput; the copied images are named after it
+    TemplatePost:
+      type: object
+      required:
+        - content
+        - hashTags
+        - medias
+      properties:
+        content:
+          type: string
+          description: The template's content, showing the copied images instead of the template's
+        hashTags:
+          type: string
+          description: The template's hash tags as stored, an empty string when it has none
+        medias:
+          type: array
+          items:
+            type: string
+          description: The slugs of the media items made for the new post, in the order their images first appear
     BookmarkInput:
       type: object
       required:
