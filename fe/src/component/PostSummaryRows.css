@@ -4,16 +4,23 @@
   list-style: none;
 }
 
+/*
+ * The title takes what is left; the status tag, the author, the likes and the date each have a column of their own, placed
+ * by name, so they line up from row to row even when a row has no tag or no author. The author is cut with an ellipsis, the
+ * likes are right aligned like numbers, and the digits of the likes and the date are of one width.
+ */
 .post-summary-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 7em 3.5em 6.5em;
+  grid-template-areas: "title tag author likes date";
   align-items: baseline;
-  gap: 1em;
+  column-gap: 1em;
   padding: 0.5em 0;
   border-bottom: 1px solid var(--ds-color-border-default);
 }
 
 .post-summary-row-link {
-  flex: 1 1 auto;
+  grid-area: title;
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--ds-color-text-primary);
@@ -27,7 +34,7 @@
 }
 
 .post-summary-row-tag {
-  flex: 0 0 auto;
+  grid-area: tag;
   padding: 0 0.5em;
   border: 1px solid var(--ds-color-border-default);
   border-radius: 999px;
@@ -38,18 +45,33 @@
 
 /* The author's nick name, a little stronger than the date, as under a post's title. */
 .post-summary-row-author {
-  flex: 0 0 auto;
+  grid-area: author;
+  overflow: hidden;
   font-size: 0.8em;
   color: var(--ds-color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .post-summary-row-likes {
-  flex: 0 0 auto;
+  grid-area: likes;
+  justify-self: end;
   font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
 }
 
 .post-summary-row-date {
-  flex: 0 0 auto;
+  grid-area: date;
+  justify-self: end;
   font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
   color: var(--ds-color-text-tertiary);
+}
+
+/* On a phone the author's column is narrower and the date's is just wide enough. */
+@media (max-width: 45em) {
+  .post-summary-row {
+    grid-template-columns: minmax(0, 1fr) auto 4.5em 3em 6em;
+    column-gap: 0.5em;
+  }
 }
