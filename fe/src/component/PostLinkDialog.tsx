@@ -1,18 +1,19 @@
 import { activeEditor$, cancelLinkEdit$, type EditLinkDialog, removeLink$, updateLink$, useCellValues, usePublisher } from '@mdxeditor/editor'
 import { useLinkEditing } from '../model/useLinkEditing.ts'
 import { LinkEditForm } from './LinkEditForm.tsx'
+import { LinkPreviewBox } from './LinkPreviewBox.tsx'
 import { ModalDialog } from './ModalDialog.tsx'
 
 /**
  * The editor's link dialog, in place of the one linkDialogPlugin brings: it opens from the toolbar's link button or ⌘K
- * as a modal that links to a post of this blog or to a page elsewhere. A link in the body is edited by putting the cursor
- * in it and opening the dialog again; no popover shows over it.
+ * as a modal that links to a post of this blog or to a page elsewhere. With the cursor in a link of the body, a small box
+ * under it edits or removes it.
  */
 export function PostLinkDialog() {
-  const { editing, stillEditing, close } = useLinkEditing()
-  // linkDialogPlugin types its LinkDialog as always rendering an element, hence the fragment rather than null.
+  const { editing, preview, stillEditing, close } = useLinkEditing()
   if (editing === null) {
-    return <></>
+    // linkDialogPlugin types its LinkDialog as always rendering an element, hence the fragment rather than null.
+    return preview === null ? <></> : <LinkPreviewBox preview={preview} />
   }
   return <LinkEditModal key={`${editing.linkNodeKey}:${editing.initialUrl}`} state={editing} stillEditing={stillEditing} onDone={close} />
 }

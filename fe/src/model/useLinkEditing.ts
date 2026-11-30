@@ -1,9 +1,11 @@
-import { type EditLinkDialog, linkDialogState$, useCellValues } from '@mdxeditor/editor'
+import { type EditLinkDialog, linkDialogState$, type PreviewLinkDialog, useCellValues } from '@mdxeditor/editor'
 import { useState } from 'react'
 
 export interface LinkEditing {
   /** The link being edited while the dialog is open, else null. */
   editing: EditLinkDialog | null
+  /** The link at the cursor, for the small box under it; null while the dialog is open or the cursor is not in a link. */
+  preview: PreviewLinkDialog | null
   /** Whether linkDialogPlugin still has the dialog in edit mode, which its own cancel and remove require. */
   stillEditing: boolean
   close: () => void
@@ -24,5 +26,6 @@ export function useLinkEditing(): LinkEditing {
       updateEditing(state)
     }
   }
-  return { editing, stillEditing: state.type === 'edit', close: () => updateEditing(null) }
+  const preview = editing === null && state.type === 'preview' ? state : null
+  return { editing, preview, stillEditing: state.type === 'edit', close: () => updateEditing(null) }
 }
