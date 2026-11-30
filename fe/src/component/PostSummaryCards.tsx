@@ -11,7 +11,7 @@ const EXCERPT_LINES = 3
 /** The meta line of a card: its status when it is not published, its author when there is one, its date, then its likes. */
 function metaOf(post: PostSummary): ReactNode {
   const text = [statusLabelOf(post.status), post.author, dayOf(shownDateOf(post))].filter((part) => part !== null).join(' · ')
-  return <>{text} · <PostSummaryLikes likes={post.likes} /></>
+  return <>{text} · <PostSummaryLikes likes={post.likes} liked={post.liked} /></>
 }
 
 /** The posts as cards, two to a row: the first image of the post, its title, its author, date and likes, and the start of its text. */

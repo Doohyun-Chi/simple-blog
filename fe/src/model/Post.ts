@@ -31,6 +31,8 @@ export interface PostSummary {
   author: string | null
   /** The number of likes of the post, 0 before its first like. */
   likes: number
+  /** Whether the visitor likes the post; always false for a visitor who is not signed in. */
+  liked: boolean
   /** Only in the card view, and only when the post has an image: its absolute URL. */
   thumbnail?: string
   /** Only in the card view: the first 200 characters of the content as plain text. */

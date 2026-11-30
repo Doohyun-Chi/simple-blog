@@ -1,7 +1,16 @@
-/* The heart and the count on one line, as quiet as the date beside them. */
+/* The heart and the count on one line; the count is as quiet as the date beside it. */
 .post-summary-likes {
   display: inline-flex;
   align-items: center;
   gap: 0.2em;
   color: var(--ds-color-text-tertiary);
+}
+
+/* The heart in the colours of a post's like box (see index.css); an empty heart stays as quiet as the count. */
+.post-summary-likes[data-heart='mine'] .post-summary-likes-heart {
+  color: var(--like-heart-mine);
+}
+
+.post-summary-likes[data-heart='others'] .post-summary-likes-heart {
+  color: var(--like-heart-others);
 }

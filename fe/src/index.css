@@ -4,3 +4,12 @@
 body {
   overflow: hidden;
 }
+
+/*
+ * The colours of the like heart, shared by the like box of a post and the post list: red for the visitor's own like, blue
+ * when only others like the post. The design system has no blue, so it is set here.
+ */
+:root {
+  --like-heart-mine: var(--ds-color-danger-default);
+  --like-heart-others: #2f6fd6;
+}
