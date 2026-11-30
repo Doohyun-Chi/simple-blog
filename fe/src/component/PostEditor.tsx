@@ -42,10 +42,12 @@ import { mediaFileUrl, uploadImage } from '../model/mediaApi.ts'
 import { usePostDraft } from '../model/usePostDraft.ts'
 import { useTemplateMaking } from '../model/useTemplateMaking.ts'
 import type { RemoveResult, SaveState } from '../model/useSavePost.ts'
+import type { TemplateInfo } from '../model/useTemplateSave.ts'
 import { FullScreenToggle } from './FullScreenToggle.tsx'
 import { HintedField, PostEditorField } from './PostEditorField.tsx'
 import { PostEditorActions } from './PostEditorActions.tsx'
 import { FieldHint, SessionExpiredNote, SlugNote, TitleNote } from './PostEditorNotes.tsx'
+import { TemplateInfoFields } from './TemplateInfoFields.tsx'
 import { TemplateMaking } from './TemplateMaking.tsx'
 import { ViewModeToggle } from './ViewModeToggle.tsx'
 import { DrawioImageToolbar } from './DrawioImageToolbar.tsx'
@@ -148,6 +150,8 @@ interface PostEditorProps {
   starter?: PostStarter
   /** For a new post: the slug of the template to start from at once. Ignored when `initial` is given. */
   initialTemplate?: string
+  /** For a template: its purpose, shown with the 템플릿 label above the title. */
+  templateInfo?: TemplateInfo
 }
 
 /**
@@ -158,7 +162,7 @@ interface PostEditorProps {
  * with or without # and sent as the comma separated stored text. What the post holds and what the buttons do lives in usePostDraft.
  */
 export function PostEditor(props: PostEditorProps) {
-  const { saveState, onSave, onRemove, initial, contentType = PostType.POST, starter, initialTemplate } = props
+  const { saveState, onSave, onRemove, initial, contentType = PostType.POST, starter, initialTemplate, templateInfo } = props
   const draft = usePostDraft({ initial: initial ?? { ...EMPTY_POST, ...starter }, existing: initial !== undefined, saveState, onSave, onRemove })
   const [fullScreen, updateFullScreen] = useState(false)
   const [imageNote, updateImageNote] = useState<string | null>(null)
@@ -171,6 +175,7 @@ export function PostEditor(props: PostEditorProps) {
           <NewPostTemplates title={draft.title} slug={draft.slug} content={draft.content} saved={draft.exists} fill={draft.fill}
             initialTemplate={initialTemplate} />
         )}
+        <TemplateInfoFields info={templateInfo} />
         <div className="post-editor-title-line">
           <HintedField
             name="title"

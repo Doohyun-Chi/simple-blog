@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { PostInput, PostStarter, PostType } from '../model/Post.ts'
 import { useSavePost } from '../model/useSavePost.ts'
+import { useTemplateSave } from '../model/useTemplateSave.ts'
 
 /** The MDX editor is large, so it loads only when the writing area is opened and reading pages stay light. */
 const PostEditor = lazy(() => import('../component/PostEditor.tsx').then((module) => ({ default: module.PostEditor })))
@@ -15,15 +16,18 @@ interface PostWriterProps {
   starter?: PostStarter
   /** For a new post: the slug of the template to start from. Ignored when `initial` is given. */
   template?: string
+  /** For a template being revised: its purpose, null when it has none. Left out for a post or a page. */
+  templatePurpose?: string | null
 }
 
-/** The content area for /write and /edit/{slug}: the editor, saving through the backend. */
-export function PostWriter({ initial, contentType, starter, template }: PostWriterProps) {
+/** The content area for /write and /edit/{slug}: the editor, saving through the backend; a template keeps its purpose too. */
+export function PostWriter({ initial, contentType, starter, template, templatePurpose }: PostWriterProps) {
   const { state, save, remove } = useSavePost(initial?.slug ?? null)
+  const templateSave = useTemplateSave(save, templatePurpose)
   return (
     <Suspense fallback={<StatusMessage>편집기를 불러오는 중…</StatusMessage>}>
-      <PostEditor saveState={state} onSave={save} onRemove={remove} initial={initial} contentType={contentType} starter={starter}
-        initialTemplate={template} />
+      <PostEditor saveState={state} onSave={templateSave.save} onRemove={remove} initial={initial} contentType={contentType}
+        starter={starter} initialTemplate={template} templateInfo={templateSave.info} />
     </Suspense>
   )
 }
