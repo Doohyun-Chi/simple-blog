@@ -7,8 +7,10 @@ import java.util.Locale;
 import java.util.Optional;
 
 import com.simpleblog.component.BlogOidcUser;
+import com.simpleblog.dto.UserRegistered;
 import com.simpleblog.entity.BlogUser;
 import com.simpleblog.repository.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -31,9 +33,12 @@ public class UserService {
 
 	private final Clock clock;
 
-	public UserService(UserRepository userRepository, Clock clock) {
+	private final ApplicationEventPublisher events;
+
+	public UserService(UserRepository userRepository, Clock clock, ApplicationEventPublisher events) {
 		this.userRepository = userRepository;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	/** The user with this email, registered with a new id when there is none yet. */
@@ -86,13 +91,17 @@ public class UserService {
 		return authentication != null && authentication.getPrincipal() instanceof OidcUser user ? Optional.of(user) : Optional.empty();
 	}
 
+	/** Saves a new user and announces it with {@link UserRegistered}; losing the race to another sign-in announces nothing. */
 	private BlogUser register(String email, String provider) {
+		BlogUser saved;
 		try {
-			return this.userRepository.save(new BlogUser(email, provider, LocalDateTime.now(this.clock.withZone(ZoneOffset.UTC))));
+			saved = this.userRepository.save(new BlogUser(email, provider, LocalDateTime.now(this.clock.withZone(ZoneOffset.UTC))));
 		}
 		catch (DataIntegrityViolationException ex) {
 			return this.userRepository.findByEmail(email).orElseThrow(() -> ex);
 		}
+		this.events.publishEvent(new UserRegistered(saved.id(), saved.email(), saved.provider()));
+		return saved;
 	}
 
 	private String normalized(String email) {

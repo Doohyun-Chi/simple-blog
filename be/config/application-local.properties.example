@@ -13,3 +13,7 @@ simpleblog.auth.frontend-url=http://localhost:5173
 
 # Where uploaded images are stored (created on the first upload). Defaults to ./media when left out.
 simpleblog.media.directory=/path/to/media
+
+# Slack incoming webhook told about each new user (the first sign-in of an email). Leave out to send nothing.
+# In production it comes from the environment as SLACK_SIGNUP_WEBHOOK_URL.
+# simpleblog.slack.signup-webhook-url=https://hooks.slack.com/services/<...>

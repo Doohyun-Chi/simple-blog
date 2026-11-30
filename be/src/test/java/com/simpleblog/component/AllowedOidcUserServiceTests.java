@@ -48,7 +48,7 @@ class AllowedOidcUserServiceTests {
 			return AllowedOidcUserServiceTests.this.users.values().stream().filter((user) -> id.equals(user.id())).findFirst();
 		}
 
-	}, Clock.systemUTC());
+	}, Clock.systemUTC(), event -> { });
 
 	@Test
 	void allowedUsersAreMatchedIgnoringCase() {

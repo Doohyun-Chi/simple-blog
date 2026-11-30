@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.simpleblog.dto.UserRegistered;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +14,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@RecordApplicationEvents
 class UserRegistrationTests {
 
 	private static final byte[] PNG = { (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0 };
@@ -29,6 +33,9 @@ class UserRegistrationTests {
 
 	@Autowired
 	private JdbcTemplate jdbc;
+
+	@Autowired
+	private ApplicationEvents events;
 
 	private long userId(String email) {
 		return this.jdbc.queryForObject("select id from tb_user where email = ?", Long.class, email);
@@ -75,6 +82,16 @@ class UserRegistrationTests {
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"url\": \"https://youtu.be/dQw4w9WgXcQ\"}")).andExpect(status().isCreated());
 		assertThat(this.jdbc.queryForList("select distinct owner_id from tb_media", Long.class)).containsExactly(userId("media@example.com"));
+	}
+
+	@Test
+	void onlyANewUserIsAnnounced() throws Exception {
+		this.jdbc.update("insert into tb_user (email, provider, registered_date) values ('owner@example.com', 'google', now())");
+		createPost(TestUsers.OWNER, "old");
+		createPost("new@example.com", "new");
+		createPost("new@example.com", "again");
+		assertThat(this.events.stream(UserRegistered.class))
+			.containsExactly(new UserRegistered(userId("new@example.com"), "new@example.com", "google"));
 	}
 
 }
