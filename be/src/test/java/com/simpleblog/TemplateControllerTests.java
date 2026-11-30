@@ -47,6 +47,8 @@ import org.springframework.transaction.annotation.Transactional;
 		(8003, 'template-review', 'publish', 202, 'Review', 'books', '2026-11-02 00:00:00'),
 		(8004, 'template-draft', 'draft', 202, 'Draft', null, '2026-11-03 00:00:00'),
 		(8005, 'template-mine', 'draft', 101, 'Mine', null, '2026-11-04 00:00:00');
+		insert into tb_user_setting (USER_ID, NICK, MAIN_THEME, SUB_THEME, ABOUT_NAME, ABOUT_SLUG, WORKING_NAME, WORKING_SLUG,
+		  MODIFIED_DATE) values (202, 'Writer', 'm', 's', 'a', 'about', 'w', 'working', '2026-11-01 00:00:00');
 		insert into tb_media (ID, SLUG, PROVIDER, MIME_TYPE, LOCATION, SOURCE_TYPE, DATE, OWNER_ID) values
 		(8001, 'diagram', 'content', 'image/png', 'd.png', 'drawio', '2026-11-01 00:00:00', 101),
 		(8002, 'photo-by-template-review', 'content', 'image/jpeg', 'p.jpg', null, '2026-11-01 00:00:00', 202);
@@ -95,9 +97,11 @@ class TemplateControllerTests {
 			.andExpect(jsonPath("$.templates[0].slug").value("template-mine"))
 			.andExpect(jsonPath("$.templates[0].mine").value(true))
 			.andExpect(jsonPath("$.templates[0].purpose").isEmpty())
+			.andExpect(jsonPath("$.templates[0].author").isEmpty())
 			.andExpect(jsonPath("$.templates[1].slug").value("template-review"))
 			.andExpect(jsonPath("$.templates[1].mine").value(false))
 			.andExpect(jsonPath("$.templates[1].purpose").value("books"))
+			.andExpect(jsonPath("$.templates[1].author").value("Writer"))
 			.andExpect(jsonPath("$.templates[1].modified").value("2026-11-02T09:00:00"));
 		this.mockMvc.perform(get(TEMPLATES)).andExpect(status().isUnauthorized());
 	}

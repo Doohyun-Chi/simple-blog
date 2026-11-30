@@ -5,8 +5,11 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.simpleblog.component.MediaCopier;
@@ -81,15 +84,29 @@ public class TemplateService {
 		this.clock = clock;
 	}
 
-	/** The signed-in user's own templates, then the published templates of others; each group newest first. */
+	/** The signed-in user's own templates, then the published templates of others; each group newest first, with its author's nick. */
 	@Transactional(readOnly = true)
 	public TemplateList listOfTemplates() {
 		long viewerId = this.userService.currentWriterId();
 		Pageable first = Pageable.ofSize(LIST_MAX);
-		return new TemplateList(Stream.concat(this.templateRepository.listOfTemplatesOf(viewerId, first).stream(),
-					this.templateRepository.listOfPublishedTemplatesExceptOf(viewerId, first).stream())
-			.map((template) -> TemplateSummary.from(template, viewerId, this.clock.getZone()))
+		List<PostTemplate> templates = Stream.concat(this.templateRepository.listOfTemplatesOf(viewerId, first).stream(),
+				this.templateRepository.listOfPublishedTemplatesExceptOf(viewerId, first).stream()).toList();
+		Map<Long, String> nicks = nicksOf(templates.stream().map(PostTemplate::authorId).collect(Collectors.toSet()));
+		return new TemplateList(templates.stream()
+			.map((template) -> TemplateSummary.from(template, viewerId, nicks.get(template.authorId()), this.clock.getZone()))
 			.toList());
+	}
+
+	/** The nick names these users have set; a user who has set none is left out. */
+	private Map<Long, String> nicksOf(Set<Long> userIds) {
+		return this.settingRepository.findAllByUserIdIn(userIds).stream()
+			.filter((setting) -> setting.nick() != null)
+			.collect(Collectors.toMap(UserSetting::userId, UserSetting::nick));
+	}
+
+	/** The nick name the user has set, null when there is none. */
+	private String nickOf(long userId) {
+		return this.settingRepository.findById(userId).map(UserSetting::nick).orElse(null);
 	}
 
 	/** Creates a draft template of the signed-in user, empty or a copy of their own post or template with its images. */
@@ -102,10 +119,10 @@ public class TemplateService {
 		CopiedContent copied = source == null ? new CopiedContent("", List.of())
 				: this.mediaCopier.copy(source.content(), authorId, (image) -> this.mediaSlug.copiedForTemplate(image, slug));
 		Post template = Post.templateOf(authorId, input.name(), slug, copied.content(), source == null ? null : source.hashTags(), utcNow());
-		template.signedAs(this.settingRepository.findById(authorId).map(UserSetting::nick).orElse(null));
+		template.signedAs(nickOf(authorId));
 		Post saved = this.postRepository.save(template);
 		PostTemplate row = this.templateRepository.save(PostTemplate.of(saved, input.name(), purposeOf(input.purpose())));
-		return TemplateSummary.from(row, authorId, this.clock.getZone());
+		return TemplateSummary.from(row, authorId, nickOf(authorId), this.clock.getZone());
 	}
 
 	/** Changes the name and purpose of the signed-in user's own template; the title of its TB_POST row follows the name. */
@@ -121,7 +138,7 @@ public class TemplateService {
 		template.revise(update.name(), template.slug(), template.content(), null, utcNow());
 		row.rename(update.name(), purposeOf(update.purpose()));
 		row.follow(template);
-		return TemplateSummary.from(row, authorId, this.clock.getZone());
+		return TemplateSummary.from(row, authorId, nickOf(authorId), this.clock.getZone());
 	}
 
 	/**

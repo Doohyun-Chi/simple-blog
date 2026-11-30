@@ -1943,6 +1943,7 @@ components:
         - purpose
         - status
         - mine
+        - author
         - modified
       properties:
         slug:
@@ -1966,6 +1967,13 @@ components:
         mine:
           type: boolean
           description: Whether the requester wrote the template, and so may edit it
+        author:
+          type:
+            - string
+            - 'null'
+          description: >
+            The nick name the author has set now (tb_user_setting.nick), so the published templates of others show who wrote
+            them; null when the author has set none.
         modified:
           type: string
           description: tb_post_template.modified_datetime (UTC) in the site's local time, formatted like PostBody.modified
