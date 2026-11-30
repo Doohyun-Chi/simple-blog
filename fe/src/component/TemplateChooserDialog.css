@@ -1,0 +1,47 @@
+/* The choices of the template popup, one under another; a long list scrolls inside the popup. */
+.template-chooser-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+/* A choice is a line with its radio button; the chosen one is outlined. */
+.template-chooser-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.template-chooser-choice-checked {
+  border-color: var(--ds-color-accent-default);
+  background: var(--ds-color-bg-surface);
+}
+
+.template-chooser-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.template-chooser-name {
+  color: var(--ds-color-text-primary);
+}
+
+/* The author of someone else's template, after its name and quieter than it. */
+.template-chooser-author {
+  margin-left: 0.5em;
+  font-size: 0.85em;
+  color: var(--ds-color-text-secondary);
+}
+
+.template-chooser-purpose {
+  font-size: 0.85em;
+  color: var(--ds-color-text-tertiary);
+}

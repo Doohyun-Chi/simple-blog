@@ -10,6 +10,8 @@ export interface TemplateSummary {
   status: PostStatus
   /** Whether the visitor wrote it, and so may edit it. */
   mine: boolean
+  /** The nick name its author has set; null when there is none. */
+  author: string | null
   modified: string
 }
 

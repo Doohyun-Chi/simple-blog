@@ -29,9 +29,9 @@ interface PostEditorActionsProps {
   onPublish: () => void
   onUnpublish: () => void
   onRemove: () => void
-  /** 템플릿으로 만들기; without it the button is not shown, as for a template or a page. */
+  /** 템플릿으로 만들기; without it the button is not shown, as for a new post, a template or a page. */
   onMakeTemplate?: () => void
-  /** Whether 템플릿으로 만들기 can be pressed: the post has been saved at least once. */
+  /** Whether 템플릿으로 만들기 can be pressed. */
   canMakeTemplate: boolean
 }
 

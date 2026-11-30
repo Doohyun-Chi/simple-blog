@@ -1,10 +1,10 @@
-import { confirm } from 'design-system'
+import { IconTemplate } from '@tabler/icons-react'
+import { confirm, IconButton } from 'design-system'
 import { useEffect, useRef } from 'react'
 import type { TemplateSummary } from '../model/Template.ts'
 import { useListOfTemplates } from '../model/useListOfTemplates.ts'
 import { type TemplateFill, useTemplatePost } from '../model/useTemplatePost.ts'
-import { TemplateDialog } from './TemplateDialog.tsx'
-import { TemplatePicker } from './TemplatePicker.tsx'
+import { TemplateChooserDialog } from './TemplateChooserDialog.tsx'
 
 const REPLACE_QUESTION = '작성 중인 내용을 템플릿으로 바꿀까요?'
 
@@ -12,46 +12,44 @@ interface NewPostTemplatesProps {
   title: string
   slug: string
   content: string
-  /** Whether the post has been saved; from then on the row is not shown. */
+  /** Whether the post has been saved; from then on there is nothing to choose. */
   saved: boolean
   fill: (filled: TemplateFill) => void
-  /** The slug of the template to start from at once, as /write?template=... asks. */
+  /** The slug of the template to choose at first, as /write?template=... asks. */
   initialTemplate?: string
 }
 
-/** Starts once from the template the page asked for, when the list is loaded and has it. */
-function useInitialTemplate(templates: TemplateSummary[] | null, initialTemplate: string | undefined,
-  start: (template: TemplateSummary) => void) {
-  const started = useRef(false)
+/** Opens the popup once, when the templates are loaded, there are some and nothing is written yet. */
+function useOpenAtFirst(templates: TemplateSummary[] | null, written: boolean, open: () => void) {
+  const opened = useRef(false)
   useEffect(() => {
-    const template = templates?.find((found) => found.slug === initialTemplate)
-    if (template !== undefined && !started.current) {
-      started.current = true
-      start(template)
+    if (!opened.current && templates !== null && templates.length > 0 && !written) {
+      opened.current = true
+      open()
     }
-  }, [templates, initialTemplate, start])
+  }, [templates, written, open])
 }
 
 /**
- * The template row of a new post, with the dialog that asks for the title and slug when they are not typed yet. Choosing a
- * template over something written asks first. The row goes away once the post is saved.
+ * 템플릿 선택 beside the title of a new post: the template popup opens by itself when the writer has templates to choose
+ * from, and the button opens it again until the post is saved. Nothing is shown when there is no template.
  */
 export function NewPostTemplates({ title, slug, content, saved, fill, initialTemplate }: NewPostTemplatesProps) {
   const list = useListOfTemplates()
-  const post = useTemplatePost({ title, slug, written: content.trim() !== '', saved, fill })
+  const written = content.trim() !== ''
+  const post = useTemplatePost({ written, saved, fill })
   const templates = list.state === 'loaded' ? list.value.templates : null
-  useInitialTemplate(templates, initialTemplate, (template) => void post.choose(template, () => confirm(REPLACE_QUESTION)))
-  const asking = post.asking
-  if (templates === null || saved) {
+  useOpenAtFirst(templates, written, post.open)
+  if (templates === null || templates.length === 0 || saved) {
     return null
   }
+  const initialChoice = post.chosen ?? templates.find((template) => template.slug === initialTemplate)?.slug ?? null
   return (
     <>
-      <TemplatePicker templates={templates} chosen={post.chosen} busy={post.busy} failed={post.failure !== null}
-        onChoose={(template) => void post.choose(template, () => confirm(REPLACE_QUESTION))} />
-      {asking !== null && (
-        <TemplateDialog label="템플릿으로 새 글 쓰기" nameLabel="제목" initial={asking.fields} withPurpose={false}
-          onSubmit={(fields) => post.copy(asking.template, fields)} onClose={post.cancel} />
+      <IconButton icon={IconTemplate} label="템플릿 선택" onClick={post.open} />
+      {post.choosing && (
+        <TemplateChooserDialog templates={templates} initialChoice={initialChoice} post={{ title, slug }} onClose={post.close}
+          onStart={(template, start) => post.start(template, start, () => confirm(REPLACE_QUESTION))} />
       )}
     </>
   )

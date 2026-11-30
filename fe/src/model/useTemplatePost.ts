@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import type { TemplatePost, TemplateSummary } from './Template.ts'
+import type { TemplateSummary } from './Template.ts'
 import { createPostOfTemplate, discardCopiedMedia } from './templateApi.ts'
-import type { TemplateFields } from './useTemplateForm.ts'
 
 /** What the editor of a new post is filled with from a template: the title and slug, the content and its hash tags. */
 export interface TemplateFill {
@@ -11,11 +10,14 @@ export interface TemplateFill {
   hashTags: string
 }
 
-interface TemplatePostOptions {
-  /** The title and slug typed so far; a template is copied for them, or they are asked for first. */
+/** The title and slug a new post is started with. */
+export interface PostStart {
   title: string
   slug: string
-  /** Whether the body has anything written in it, which choosing a template would replace. */
+}
+
+interface TemplatePostOptions {
+  /** Whether the body has anything written in it, which starting from a template would replace. */
   written: boolean
   /** Whether the post has been saved: from then on it shows the copied images, so they are no longer discarded. */
   saved: boolean
@@ -23,51 +25,38 @@ interface TemplatePostOptions {
   fill: (filled: TemplateFill) => void
 }
 
-/** Why copying a template failed. */
-export type TemplatePostFailure = 'failed'
-
 /**
- * Starting a new post from a template. Choosing one copies it, images included, for the post's title and slug (asked for
- * first while `asking` is set) and fills the editor; choosing 빈 글 empties the body. While the post has never been saved the
- * images copied for it are discarded when another choice replaces them or the page is left.
+ * Starting a new post from a template in the template popup (open while `choosing`). Starting from one copies it, images
+ * included, for the post's title and slug and fills the editor; 빈 글 keeps the editor as it is, or empties it when it held a
+ * template. Replacing what is written asks first. While the post has never been saved the images copied for it are
+ * discarded when another start replaces them or the page is left.
  */
-export function useTemplatePost({ title, slug, written, saved, fill }: TemplatePostOptions) {
+export function useTemplatePost({ written, saved, fill }: TemplatePostOptions) {
+  const [choosing, updateChoosing] = useState(false)
   const [chosen, updateChosen] = useState<string | null>(null)
-  const [asking, updateAsking] = useState<{ template: TemplateSummary; fields: TemplateFields } | null>(null)
-  const [busy, updateBusy] = useState(false)
-  const [failure, updateFailure] = useState<TemplatePostFailure | null>(null)
   const copies = useCopiedMedia(saved)
-  async function copy(template: TemplateSummary, fields: TemplateFields) {
-    updateBusy(true)
-    updateFailure(null)
-    try {
-      const post: TemplatePost = await createPostOfTemplate(template.slug, { title: fields.name, slug: fields.slug })
-      copies.replace(post.medias)
-      fill({ title: fields.name, slug: fields.slug, content: post.content, hashTags: post.hashTags })
-      updateChosen(template.slug)
-      updateAsking(null)
-    } finally {
-      updateBusy(false)
+  function blank(start: PostStart) {
+    if (chosen !== null) {
+      copies.replace([])
+      fill({ ...start, content: '', hashTags: '' })
     }
   }
-  async function choose(template: TemplateSummary | null, confirmed: () => Promise<boolean>) {
-    if (written && !(await confirmed())) {
+  async function copy(template: TemplateSummary, start: PostStart) {
+    const post = await createPostOfTemplate(template.slug, start)
+    copies.replace(post.medias)
+    fill({ ...start, content: post.content, hashTags: post.hashTags })
+  }
+  /** Starts from the template, or 빈 글 for null; a failure is thrown for the popup to show. */
+  async function start(template: TemplateSummary | null, post: PostStart, confirmed: () => Promise<boolean>) {
+    const replacing = written && (template !== null || chosen !== null)
+    if (replacing && !(await confirmed())) {
       return
     }
-    if (template === null) {
-      copies.replace([])
-      fill({ title, slug, content: '', hashTags: '' })
-      updateChosen(null)
-    } else if (title.trim() === '' || slug === '') {
-      updateAsking({ template, fields: { name: title, slug, purpose: '' } })
-    } else {
-      await copy(template, { name: title, slug, purpose: '' }).catch((error: unknown) => {
-        console.error(error)
-        updateFailure('failed')
-      })
-    }
+    await (template === null ? blank(post) : copy(template, post))
+    updateChosen(template?.slug ?? null)
+    updateChoosing(false)
   }
-  return { chosen, asking, busy, failure, choose, copy, cancel: () => updateAsking(null) }
+  return { choosing, chosen, open: () => updateChoosing(true), close: () => updateChoosing(false), start }
 }
 
 /** The images copied for the post: discarded when replaced or when the page is left, unless the post has been saved. */

@@ -131,6 +131,11 @@ function editorPlugins(onImageFailed: (error: unknown) => void) {
   ]
 }
 
+/** Whether the editor offers 템플릿으로 만들기: for a post saved at least once; a new one offers 템플릿 선택 instead. */
+function makesTemplate(contentType: PostType, exists: boolean): boolean {
+  return contentType === PostType.POST && exists
+}
+
 const REMOVE_QUESTION = '이 글을 삭제할까요? 삭제한 글은 되돌릴 수 없습니다.'
 
 const UNPUBLISH_QUESTION = '공개를 취소하고 초안으로 되돌릴까요? 공유 링크와 피드에서 더 이상 보이지 않습니다.'
@@ -171,10 +176,6 @@ export function PostEditor(props: PostEditorProps) {
   return (
     <FullScreenContext value={{ on: fullScreen, toggle: () => updateFullScreen((on) => !on) }}>
       <form className={fullScreen ? 'post-editor post-editor-full-screen' : 'post-editor'} aria-label="글 작성" onSubmit={(event) => event.preventDefault()}>
-        {initial === undefined && (
-          <NewPostTemplates title={draft.title} slug={draft.slug} content={draft.content} saved={draft.exists} fill={draft.fill}
-            initialTemplate={initialTemplate} />
-        )}
         <TemplateInfoFields info={templateInfo} />
         <div className="post-editor-title-line">
           <HintedField
@@ -186,6 +187,10 @@ export function PostEditor(props: PostEditorProps) {
             note={<TitleNote saveState={saveState} unsaved={draft.unsaved} published={draft.published} contentType={contentType}
               removeFailure={draft.removeFailure} />}
           />
+          {initial === undefined && (
+            <NewPostTemplates title={draft.title} slug={draft.slug} content={draft.content} saved={draft.exists} fill={draft.fill}
+              initialTemplate={initialTemplate} />
+          )}
           <PostEditorActions
             canSave={draft.canSave}
             canRemove={draft.canRemove}
@@ -194,8 +199,8 @@ export function PostEditor(props: PostEditorProps) {
             onPublish={() => void draft.publish()}
             onUnpublish={() => void draft.unpublish(() => confirm(UNPUBLISH_QUESTION, { danger: true, okLabel: '공개 취소' }))}
             onRemove={() => void draft.remove(() => confirm(REMOVE_QUESTION, { danger: true, okLabel: '삭제' }))}
-            onMakeTemplate={contentType === PostType.POST ? () => void making.start() : undefined}
-            canMakeTemplate={draft.exists && draft.canSave}
+            onMakeTemplate={makesTemplate(contentType, draft.exists) ? () => void making.start() : undefined}
+            canMakeTemplate={draft.canSave}
           />
         </div>
         <TemplateMaking making={making} />
