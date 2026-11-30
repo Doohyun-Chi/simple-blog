@@ -155,6 +155,6 @@ The full rules are in `CLAUDE.md`. In short:
 
 You can browse articles! That's the first usage you can get. However, you can do more by sharing your knowledge and thoughts in this space.
 
-The BEST thing and more effective way is to make it your SSOT(Single Source of Truth) in developing your services by collaborating with AI. [I've shared some ideas how you can do that](https://www.chidoo.me/post/how-to-use-this-service-for-your-effectivness).
+The BEST thing and more effective way is to make it your SSOT(Single Source of Truth) in developing your services by collaborating with AI. [I've shared some ideas how you can do that](https://www.chidoo.me/post/how-to-use-this-service-for-your-effectiveness).
 
-Checkout: [https://www.chidoo.me/post/how-to-use-this-service-for-your-effectivness](https://www.chidoo.me/post/how-to-use-this-service-for-your-effectivness)
+Checkout: [https://www.chidoo.me/post/how-to-use-this-service-for-your-effectiveness](https://www.chidoo.me/post/how-to-use-this-service-for-your-effectiveness)
