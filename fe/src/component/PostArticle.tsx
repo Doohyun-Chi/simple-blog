@@ -1,4 +1,4 @@
-import { IconEdit } from '@tabler/icons-react'
+import { IconEdit, IconTemplate } from '@tabler/icons-react'
 import type { ComponentProps, ReactNode } from 'react'
 import Markdown, { type ExtraProps } from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
@@ -28,6 +28,8 @@ interface PostArticleProps {
   like?: ReactNode
   /** The like box under the end of the content; without it nothing is shown. */
   likeAtEnd?: ReactNode
+  /** Where 이 템플릿으로 쓰기 goes, for a template; without it the link is not shown. */
+  writeFromHref?: string
 }
 
 /** A code block as written, in the design system's code block (its colours follow the highlight classes), or the diagram of a ```mermaid block. */
@@ -53,7 +55,7 @@ const ARTICLE_COMPONENTS = { pre: ArticleCodeBlock }
  * sanitized: scripts, event handlers and the like never reach the page. A ```mermaid block is drawn as a diagram after
  * sanitizing. Classic-editor content keeps its line breaks.
  */
-export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, likeAtEnd }: PostArticleProps) {
+export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, likeAtEnd, writeFromHref }: PostArticleProps) {
   return (
     <article className="post-article">
       <h1 className="post-article-title">{post.title}</h1>
@@ -67,6 +69,12 @@ export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, l
           <a className="post-article-edit" href={editHref}>
             <IconEdit size="1.1em" aria-hidden="true" />
             <span className="post-article-meta-label">편집하기</span>
+          </a>
+        )}
+        {writeFromHref !== undefined && (
+          <a className="post-article-edit" href={writeFromHref}>
+            <IconTemplate size="1.1em" aria-hidden="true" />
+            <span className="post-article-meta-label">이 템플릿으로 쓰기</span>
           </a>
         )}
         {like}

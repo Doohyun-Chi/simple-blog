@@ -2,9 +2,9 @@ import { BookmarkStar } from '../component/BookmarkStar.tsx'
 import { LikeButton } from '../component/LikeButton.tsx'
 import { PostArticle } from '../component/PostArticle.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
-import { isLikable, type PostBody, PostStatus } from '../model/Post.ts'
+import { isLikable, isShareable, type PostBody, PostType } from '../model/Post.ts'
 import { LikePlacement } from '../model/PostLike.ts'
-import { editPath } from '../model/route.ts'
+import { editPath, writeFromTemplatePath } from '../model/route.ts'
 import { shareUrl } from '../model/share.ts'
 import { useDocumentTitle } from '../model/useDocumentTitle.ts'
 import { usePostBody } from '../model/usePostBody.ts'
@@ -27,9 +27,10 @@ function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; si
     <PostArticle
       post={post}
       editHref={post.canEdit ? editPath(slug) : undefined}
-      shareHref={post.status === PostStatus.PUBLISH ? shareUrl(slug) : undefined}
+      shareHref={isShareable(post) ? shareUrl(slug) : undefined}
       slug={slug}
       bookmark={<BookmarkStar key={slug} slug={slug} bookmarkId={post.bookmarkId} signedIn={signedIn} />}
+      writeFromHref={signedIn && post.type === PostType.TEMPLATE ? writeFromTemplatePath(slug) : undefined}
       like={likeBox(LikePlacement.META)}
       likeAtEnd={likeBox(LikePlacement.END)}
     />
@@ -37,8 +38,9 @@ function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; si
 }
 
 /**
- * The content area for /post/{slug} and /page/{slug}: loads the body and shows it. The 편집하기 link follows its `canEdit`; the
- * share buttons show for a published post only, as a draft has no share page; the SLUG button shows for every post, drafts
+ * The content area for /post/{slug}, /page/{slug} and /template/{slug}: loads the body and shows it. The 편집하기 link follows
+ * its `canEdit`; the share buttons show for a published post or page only, as a draft and a template have no share page; a
+ * template offers a signed-in visitor 이 템플릿으로 쓰기; the SLUG button shows for every post, drafts
  * included, as MCP reads them too. The web page title is `{post title} | {site name}`, the site name being the user's main title.
  */
 export function PostReader({ slug, siteName, signedIn }: PostReaderProps) {

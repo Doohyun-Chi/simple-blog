@@ -4,7 +4,7 @@ export type Route =
   | { kind: 'home' }
   | { kind: 'content'; type: PostType; slug: string }
   | { kind: 'list' }
-  | { kind: 'write'; starter: PostStarter | null }
+  | { kind: 'write'; starter: PostStarter | null; template: string | null }
   | { kind: 'books' }
   | { kind: 'user' }
   | { kind: 'bookmark' }
@@ -33,7 +33,7 @@ const EDIT_PATH = /^\/edit\/([^/]+)\/?$/
 /** Post search results: /search?query={query}&queryType={queryType}. The parameter names follow be/apispec.yaml. */
 const SEARCH_PATH = /^\/search\/?$/
 
-/** Matches /page/{slug} and /post/{slug}, with an optional trailing slash. A slug is a single path segment. */
+/** Matches /page/{slug}, /post/{slug} and /template/{slug}, with an optional trailing slash. A slug is a single path segment. */
 const CONTENT_PATH = new RegExp(`^/(${Object.values(PostType).join('|')})/([^/]+)/?$`)
 const TYPE_INDEX = 1
 const SLUG_INDEX = 2
@@ -55,7 +55,10 @@ function fixedRoute(path: string, kind: 'list' | 'books' | 'user' | 'bookmark'):
   return (pathname) => (trimmedPath(pathname) === path ? { kind } : null)
 }
 
-/** /write, optionally with ?title=...&slug=... for a post written for something else; both are needed to start from them. */
+/**
+ * /write, optionally with ?title=...&slug=... for a post written for something else (both are needed to start from them), and
+ * with ?template=... for a post started from that template.
+ */
 function writeRoute(pathname: string, search: string): Route | null {
   if (trimmedPath(pathname) !== WRITE_PATH) {
     return null
@@ -63,7 +66,7 @@ function writeRoute(pathname: string, search: string): Route | null {
   const params = new URLSearchParams(search)
   const title = params.get('title')
   const slug = params.get('slug')
-  return { kind: 'write', starter: title !== null && slug !== null ? { title, slug } : null }
+  return { kind: 'write', starter: title !== null && slug !== null ? { title, slug } : null, template: params.get('template') }
 }
 
 function searchRoute(pathname: string, search: string): Route | null {
@@ -125,6 +128,11 @@ export function hasAside(route: Route): boolean {
 /** Builds the URL path for writing a new post, starting from a title and slug when given. */
 export function writePath(starter?: PostStarter): string {
   return starter === undefined ? WRITE_PATH : `${WRITE_PATH}?${new URLSearchParams({ title: starter.title, slug: starter.slug })}`
+}
+
+/** Builds the URL path for writing a new post that starts from the template with this slug. */
+export function writeFromTemplatePath(templateSlug: string): string {
+  return `${WRITE_PATH}?${new URLSearchParams({ template: templateSlug })}`
 }
 
 /** Whether the info area shows its ad: only beside the home post and a post or page being read. */

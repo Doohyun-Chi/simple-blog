@@ -3,8 +3,11 @@ export type PostQueryType = 'keyword' | 'tag'
 
 export const DEFAULT_POST_QUERY_TYPE: PostQueryType = 'keyword'
 
-/** Values of `PostBody.type` in be/apispec.yaml. Each is also the first path segment readers open it at: /post/{slug}, /page/{slug}. */
-export const PostType = { POST: 'post', PAGE: 'page' } as const
+/**
+ * Values of `PostBody.type` in be/apispec.yaml. Each is also the first path segment readers open it at: /post/{slug},
+ * /page/{slug}, /template/{slug}. A template is the starting point of new posts; see Template.ts.
+ */
+export const PostType = { POST: 'post', PAGE: 'page', TEMPLATE: 'template' } as const
 export type PostType = (typeof PostType)[keyof typeof PostType]
 
 /** Values of `PostBody.status` and `PostSummary.status` in be/apispec.yaml. */
@@ -124,9 +127,20 @@ export function shortDayOf(localDateTime: string, now: Date = new Date()): strin
   return day.startsWith(`${now.getFullYear()}-`) ? day.slice('yyyy-'.length) : day
 }
 
-/** Whether readers can like the post: a published post, not a page or a draft (see likePost in be/apispec.yaml). */
+/** The types readers can like once published: posts and templates, never pages (see likePost in be/apispec.yaml). */
+const LIKABLE_TYPES: readonly PostType[] = [PostType.POST, PostType.TEMPLATE]
+
+/** The types that have a share page once published: posts and pages, never templates (see shareOfPost in be/apispec.yaml). */
+const SHAREABLE_TYPES: readonly PostType[] = [PostType.POST, PostType.PAGE]
+
+/** Whether readers can like the post: a published post or template, not a page or a draft. */
 export function isLikable(post: PostBody): boolean {
-  return post.status === PostStatus.PUBLISH && post.type === PostType.POST
+  return post.status === PostStatus.PUBLISH && LIKABLE_TYPES.includes(post.type)
+}
+
+/** Whether the post has a share page, and so share buttons: a published post or page, never a template. */
+export function isShareable(post: PostBody): boolean {
+  return post.status === PostStatus.PUBLISH && SHAREABLE_TYPES.includes(post.type)
 }
 
 /** The date readers see for a post: when it was first published, or when it was created if it never was. */
