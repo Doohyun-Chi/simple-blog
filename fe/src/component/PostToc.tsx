@@ -21,7 +21,8 @@ export function PostToc({ entries, open, onToggle, docked }: PostTocProps) {
   return (
     <div className={docked ? 'post-toc post-toc-docked' : 'post-toc post-toc-floating'}>
       <div className="post-toc-anchor">
-        <IconButton className="post-toc-toggle" icon={IconListDetails} label="목차" aria-expanded={open} onClick={() => onToggle(!open)} />
+        <IconButton className="post-toc-toggle" icon={IconListDetails} label="목차" size={docked ? 'sm' : 'md'} aria-expanded={open}
+          onClick={() => onToggle(!open)} />
         {open && <TocPanel entries={entries} onClose={() => onToggle(false)} />}
       </div>
     </div>

@@ -1,8 +1,3 @@
-/* Its own sizes, whether in the smaller date line or in the body. */
-.post-toc {
-  font-size: 1rem;
-}
-
 /* In the date line, just left of the like box, which then gives up its own push to the right end. */
 .post-toc-docked {
   margin-left: auto;
@@ -24,6 +19,7 @@
   align-items: flex-start;
   justify-content: flex-end;
   height: 0;
+  font-size: 1rem;
 }
 
 /* The panel hangs from the icon. */
@@ -31,11 +27,15 @@
   position: relative;
 }
 
-/* The 목차 icon is 2em, on an opaque button with rounded corners that stands out from the text under it. */
+/* The 목차 icon on an opaque button with rounded corners; in the date line it is as large as the like box beside it. */
 .post-toc-toggle {
   background: var(--ds-color-bg-canvas);
   border: 1px solid var(--ds-color-border-default);
   border-radius: 6px;
+}
+
+/* Floating over the body, the icon grows to 2em and casts a shadow, so it stands out from the text under it. */
+.post-toc-floating .post-toc-toggle {
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
 
   & svg {
@@ -54,6 +54,7 @@
   right: 0;
   z-index: 5;
   box-sizing: border-box;
+  font-size: 1rem;
   width: min(20rem, 80vw);
   max-height: 70vh;
   padding: 0.5rem 0.75rem 0.75rem;
