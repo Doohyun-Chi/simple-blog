@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { cleanSlug, type PostType } from '../model/Post.ts'
 import { googleLoginUrl } from '../model/identityApi.ts'
-import { contentPath } from '../model/route.ts'
+import { contentPath, editPath } from '../model/route.ts'
+import type { TemplateSummary } from '../model/Template.ts'
 import type { RemoveFailure } from '../model/usePostDraft.ts'
 import type { SaveFailure, SaveState } from '../model/useSavePost.ts'
 
@@ -81,4 +82,10 @@ export function SessionExpiredNote() {
       }
     />
   )
+}
+
+/** Tells the writer the template was made from this post, with a link to edit it; the post itself stays as it was. */
+export function TemplateMadeNote({ template }: { template: TemplateSummary }) {
+  const link = <a href={editPath(template.slug)}>템플릿 편집하기</a>
+  return <FieldHint note={<>템플릿 &lsquo;{template.name}&rsquo;을 만들었습니다. {link}</>} />
 }

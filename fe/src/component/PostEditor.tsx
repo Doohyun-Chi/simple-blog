@@ -40,11 +40,13 @@ import { ReplacedMediaContext } from '../model/ReplacedMedia.ts'
 import { uploadFailureText } from '../model/Media.ts'
 import { mediaFileUrl, uploadImage } from '../model/mediaApi.ts'
 import { usePostDraft } from '../model/usePostDraft.ts'
+import { useTemplateMaking } from '../model/useTemplateMaking.ts'
 import type { RemoveResult, SaveState } from '../model/useSavePost.ts'
 import { FullScreenToggle } from './FullScreenToggle.tsx'
 import { HintedField, PostEditorField } from './PostEditorField.tsx'
 import { PostEditorActions } from './PostEditorActions.tsx'
-import { FieldHint, SessionExpiredNote, SlugNote, TitleNote } from './PostEditorNotes.tsx'
+import { FieldHint, SessionExpiredNote, SlugNote, TemplateMadeNote, TitleNote } from './PostEditorNotes.tsx'
+import { TemplateDialog } from './TemplateDialog.tsx'
 import { ViewModeToggle } from './ViewModeToggle.tsx'
 import { DrawioImageToolbar } from './DrawioImageToolbar.tsx'
 import { InsertDrawio } from './InsertDrawio.tsx'
@@ -157,6 +159,7 @@ export function PostEditor({ saveState, onSave, onRemove, initial, contentType =
   const [fullScreen, updateFullScreen] = useState(false)
   const [imageNote, updateImageNote] = useState<string | null>(null)
   const plugins = useMemo(() => editorPlugins((error) => updateImageNote(uploadFailureText(error))), [])
+  const making = useTemplateMaking({ title: draft.title, savedSlug: draft.savedSlug, unsaved: draft.unsaved, save: draft.save })
   return (
     <FullScreenContext value={{ on: fullScreen, toggle: () => updateFullScreen((on) => !on) }}>
       <form className={fullScreen ? 'post-editor post-editor-full-screen' : 'post-editor'} aria-label="글 작성" onSubmit={(event) => event.preventDefault()}>
@@ -178,8 +181,15 @@ export function PostEditor({ saveState, onSave, onRemove, initial, contentType =
             onPublish={() => void draft.publish()}
             onUnpublish={() => void draft.unpublish(() => confirm(UNPUBLISH_QUESTION, { danger: true, okLabel: '공개 취소' }))}
             onRemove={() => void draft.remove(() => confirm(REMOVE_QUESTION, { danger: true, okLabel: '삭제' }))}
+            onMakeTemplate={contentType === PostType.POST ? () => void making.start() : undefined}
+            canMakeTemplate={draft.exists && draft.canSave}
           />
         </div>
+        {making.made !== null && <TemplateMadeNote template={making.made} />}
+        {making.asking !== null && (
+          <TemplateDialog label="템플릿으로 만들기" nameLabel="템플릿 이름" initial={making.asking} withPurpose
+            onSubmit={making.make} onClose={making.cancel} />
+        )}
         <HintedField
           name="slug"
           label="Slug"

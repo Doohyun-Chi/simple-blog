@@ -130,12 +130,14 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
   const saving = saveState.status === 'saving'
   const unsaved = isUnsaved(input, record.saved)
   useLeaveGuard(unsaved && !removal.removed)
-  async function saveWith(status?: SettablePostStatus) {
+  async function saveWith(status?: SettablePostStatus): Promise<boolean> {
     const sent = replacedMedia.toSend
-    if (await onSave(inputToSend(input, status, sent))) {
+    const saved = await onSave(inputToSend(input, status, sent))
+    if (saved) {
       record.markSaved(input, status)
       replacedMedia.forget(sent)
     }
+    return saved
   }
   return {
     ...fields,
@@ -144,6 +146,7 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
     unsaved,
     canSave: isSavable(input, record.saved.slug) && !saving,
     canRemove: record.exists && !removal.removed && !saving,
+    exists: record.exists,
     sessionExpired: sessionExpiredOf(keepAlive.expired, saveState),
     removeFailure: removal.removeFailure,
     save: () => saveWith(),
