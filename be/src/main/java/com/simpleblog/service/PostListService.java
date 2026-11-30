@@ -7,21 +7,17 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.simpleblog.component.LikePattern;
-import com.simpleblog.component.PostExcerpt;
+import com.simpleblog.component.PostListRows;
 import com.simpleblog.dto.PostList;
 import com.simpleblog.dto.PostListRequest;
-import com.simpleblog.dto.PostListView;
 import com.simpleblog.dto.PostQueryType;
 import com.simpleblog.dto.PostSummary;
-import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostSocialStat;
 import com.simpleblog.exception.InvalidPostQueryException;
 import com.simpleblog.exception.UnsupportedPostQueryTypeException;
-import com.simpleblog.repository.OffsetPage;
 import com.simpleblog.repository.PostRepository;
 import com.simpleblog.repository.PostSocialRepository;
 import com.simpleblog.repository.PostSocialStatRepository;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,17 +37,17 @@ public class PostListService {
 
 	private final LikePattern likePattern;
 
-	private final PostExcerpt excerpt;
+	private final PostListRows rows;
 
 	private final Clock clock;
 
 	public PostListService(PostRepository postRepository, PostSocialStatRepository statRepository,
-			PostSocialRepository socialRepository, LikePattern likePattern, PostExcerpt excerpt, Clock clock) {
+			PostSocialRepository socialRepository, LikePattern likePattern, PostListRows rows, Clock clock) {
 		this.postRepository = postRepository;
 		this.statRepository = statRepository;
 		this.socialRepository = socialRepository;
 		this.likePattern = likePattern;
-		this.excerpt = excerpt;
+		this.rows = rows;
 		this.clock = clock;
 	}
 
@@ -101,26 +97,12 @@ public class PostListService {
 		}
 	}
 
-	/** One row more than the limit, to tell whether another one follows. A visitor who is not signed in has no posts of their own. */
+	/** The rows of the list; those everyone sees alike, an anonymous visitor's without a query, come from the cache. */
 	private List<PostSummary> rowsOf(String pattern, long viewerId, PostListRequest request) {
-		boolean mine = request.scope().mine();
-		if (mine && viewerId == UserService.ANONYMOUS) {
-			return List.of();
+		if (viewerId == UserService.ANONYMOUS && request.query() == null && !request.scope().mine()) {
+			return this.rows.listOfPublishedRows(request);
 		}
-		Pageable page = new OffsetPage(request.offset(), request.limit() == null ? Integer.MAX_VALUE : request.limit() + 1);
-		if (request.view() == PostListView.CARD) {
-			return this.postRepository.listOfPostCardsContaining(pattern, viewerId, mine, page)
-				.stream()
-				.map((post) -> cardOf(post, request.origin()))
-				.toList();
-		}
-		return this.postRepository.listOfPostsContaining(pattern, viewerId, mine, page);
-	}
-
-	private PostSummary cardOf(Post post, String origin) {
-		return new PostSummary(post.id(), post.title(), post.slug(), post.status(), post.createdAt(), post.publishedAt(),
-				post.authorNick(), 0, false, this.excerpt.firstImageOf(post.content(), origin).orElse(null),
-				this.excerpt.descriptionOf(post.content()));
+		return this.rows.listOfRows(pattern, viewerId, request);
 	}
 
 }

@@ -7,7 +7,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Drops the cached feed and sitemap so the next request reads the posts again. Called when a post is created, changed or deleted.
+ * Drops the cached feed, sitemap and post list so the next request reads the posts again. Called when a post is created, changed or deleted.
  * Inside a transaction it waits for the commit: dropping it earlier could let a request in between cache the old posts
  * again. A rolled back transaction changed nothing, so it leaves the cache alone.
  */
@@ -41,6 +41,7 @@ public class CacheRefresh {
 	private void dropCaches() {
 		this.cacheManager.getCache(CacheConfig.FEED_CACHE).clear();
 		this.cacheManager.getCache(CacheConfig.SITEMAP_CACHE).clear();
+		this.cacheManager.getCache(CacheConfig.POST_LIST_CACHE).clear();
 	}
 
 }
