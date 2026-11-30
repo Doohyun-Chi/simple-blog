@@ -21,10 +21,12 @@ public interface PostRepository extends Repository<Post, Long> {
 	 * Published posts, and whatever their status the posts of this viewer (with {@code mine}, the posts of this viewer only), whose
 	 * title or content matches the LIKE pattern, newest first: by the publish time, or the creation time of a row never published.
 	 * The pattern must be lowercase and escaped with {@code \}; see LikePattern. The pageable only limits the count; the order is
-	 * fixed. Selects summaries only, so post content is never loaded; the times are UTC, see PostSummary#inZone.
+	 * fixed. Selects summaries only, so post content is never loaded; the times are UTC, see PostSummary#inZone. The likes are
+	 * added by PostListService.
 	 */
 	@Query("""
-			select new com.simpleblog.dto.PostSummary(p.id, p.title, p.slug, p.status, p.createdAt, p.publishedAt) from Post p
+			select new com.simpleblog.dto.PostSummary(p.id, p.title, p.slug, p.status, p.createdAt, p.publishedAt, p.authorNick)
+			from Post p
 			where p.type = com.simpleblog.entity.PostType.POST
 			  and (p.status = com.simpleblog.entity.PostStatus.PUBLISH or p.authorId = :viewerId)
 			  and (:mine = false or p.authorId = :viewerId)

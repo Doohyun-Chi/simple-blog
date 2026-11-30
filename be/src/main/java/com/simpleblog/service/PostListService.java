@@ -2,6 +2,8 @@ package com.simpleblog.service;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import com.simpleblog.component.LikePattern;
 import com.simpleblog.component.PostExcerpt;
@@ -11,10 +13,12 @@ import com.simpleblog.dto.PostListView;
 import com.simpleblog.dto.PostQueryType;
 import com.simpleblog.dto.PostSummary;
 import com.simpleblog.entity.Post;
+import com.simpleblog.entity.PostSocialStat;
 import com.simpleblog.exception.InvalidPostQueryException;
 import com.simpleblog.exception.UnsupportedPostQueryTypeException;
 import com.simpleblog.repository.OffsetPage;
 import com.simpleblog.repository.PostRepository;
+import com.simpleblog.repository.PostSocialStatRepository;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,14 +33,18 @@ public class PostListService {
 
 	private final PostRepository postRepository;
 
+	private final PostSocialStatRepository statRepository;
+
 	private final LikePattern likePattern;
 
 	private final PostExcerpt excerpt;
 
 	private final Clock clock;
 
-	public PostListService(PostRepository postRepository, LikePattern likePattern, PostExcerpt excerpt, Clock clock) {
+	public PostListService(PostRepository postRepository, PostSocialStatRepository statRepository, LikePattern likePattern,
+			PostExcerpt excerpt, Clock clock) {
 		this.postRepository = postRepository;
+		this.statRepository = statRepository;
 		this.likePattern = likePattern;
 		this.excerpt = excerpt;
 		this.clock = clock;
@@ -52,7 +60,18 @@ public class PostListService {
 		String pattern = this.likePattern.containing(request.query() == null ? "" : request.query());
 		List<PostSummary> rows = rowsOf(pattern, viewerId, request).stream().map((summary) -> summary.inZone(this.clock.getZone())).toList();
 		boolean hasNext = request.limit() != null && rows.size() > request.limit();
-		return new PostList(hasNext ? rows.subList(0, request.limit()) : rows, hasNext);
+		return new PostList(withLikes(hasNext ? rows.subList(0, request.limit()) : rows), hasNext);
+	}
+
+	/** The summaries with the number of likes of each post, read in one query; a post never liked has 0. */
+	private List<PostSummary> withLikes(List<PostSummary> summaries) {
+		if (summaries.isEmpty()) {
+			return summaries;
+		}
+		Map<Long, Integer> likes = this.statRepository.findAllByPostIdIn(summaries.stream().map(PostSummary::id).toList())
+			.stream()
+			.collect(Collectors.toMap(PostSocialStat::postId, PostSocialStat::socialCount));
+		return summaries.stream().map((summary) -> summary.withLikes(likes.getOrDefault(summary.id(), 0))).toList();
 	}
 
 	private void validate(PostListRequest request) {
@@ -88,7 +107,8 @@ public class PostListService {
 
 	private PostSummary cardOf(Post post, String origin) {
 		return new PostSummary(post.id(), post.title(), post.slug(), post.status(), post.createdAt(), post.publishedAt(),
-				this.excerpt.firstImageOf(post.content(), origin).orElse(null), this.excerpt.descriptionOf(post.content()));
+				post.authorNick(), 0, this.excerpt.firstImageOf(post.content(), origin).orElse(null),
+				this.excerpt.descriptionOf(post.content()));
 	}
 
 }

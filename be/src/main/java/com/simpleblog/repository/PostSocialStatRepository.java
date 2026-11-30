@@ -1,5 +1,7 @@
 package com.simpleblog.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import com.simpleblog.entity.PostSocialStat;
@@ -13,6 +15,9 @@ public interface PostSocialStatRepository extends Repository<PostSocialStat, Lon
 	PostSocialStat save(PostSocialStat stat);
 
 	Optional<PostSocialStat> findByPostId(Long postId);
+
+	/** The counts of these posts; a post never liked has no row and is left out. */
+	List<PostSocialStat> findAllByPostIdIn(Collection<Long> postIds);
 
 	/** Adds the delta to the post's count in the database itself; answers 0 when the post has no row yet. */
 	@Modifying(flushAutomatically = true, clearAutomatically = true)

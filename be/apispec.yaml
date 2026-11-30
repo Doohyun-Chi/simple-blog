@@ -443,7 +443,8 @@ paths:
         Returns published posts (tb_post.type 'post', tb_post.status 'publish') or all pages belongs to sign-in user that match the query,
         ordered by date newest first: the publish date (tb_post.published_datetime), or the creation date
         (tb_post.created_datetime) for a row never published, descending, then id descending. Post content
-        is not included. Without query, every published post matches, so the call also serves as the recent posts
+        is not included; each post comes with its author's nick name and its number of likes.
+        Without query, every published post matches, so the call also serves as the recent posts
         list (use limit). The client sends a search when the user presses Enter in the search input, and does not
         send it when the input is blank.
       operationId: listOfPosts
@@ -540,6 +541,8 @@ paths:
                     slug: '%ed%81%b0%ea%b8%b0%ec%97%85%ec%9d%98-%eb%b0%b0%ec%9b%80-kpi'
                     date: '2026-11-05T09:45:11'
                     published: '2026-11-05T09:45:11'
+                    author: Chi
+                    likes: 12
         '400':
           description: >
             query is present but empty or whitespace-only, queryType is not one of the allowed values, or limit is
@@ -1753,6 +1756,8 @@ components:
         - status
         - date
         - published
+        - author
+        - likes
       properties:
         id:
           type: integer
@@ -1791,6 +1796,22 @@ components:
             PostBody.published.
           examples:
             - '2026-11-05T09:45:11'
+        author:
+          type:
+            - string
+            - 'null'
+          description: >
+            tb_post.author_nick, the nick name of the author when the post was last saved, as PostBody.author; null when there
+            was none. In both views.
+          examples:
+            - Chi
+        likes:
+          type: integer
+          minimum: 0
+          description: >
+            The number of likes of the post (tb_post_social_stat.social_count), 0 before its first like. In both views.
+          examples:
+            - 12
         thumbnail:
           type: string
           description: >

@@ -34,6 +34,10 @@ public class PostSocialStat {
 		return stat;
 	}
 
+	public Long postId() {
+		return this.postId;
+	}
+
 	public int socialCount() {
 		return this.socialCount;
 	}

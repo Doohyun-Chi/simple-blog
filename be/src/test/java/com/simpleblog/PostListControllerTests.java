@@ -266,4 +266,19 @@ class PostListControllerTests {
 			.andExpect(status().isNotImplemented());
 	}
 
+	@Test
+	void givesEachPostItsAuthorsNickAndItsLikesInBothViews() throws Exception {
+		this.jdbcTemplate.update("update tb_post set AUTHOR_NICK = 'Chi' where ID = 2");
+		this.jdbcTemplate.update("insert into tb_post_social_stat (POST_ID, SOCIAL_COUNT) values (2, 12)");
+		for (String view : new String[] { "list", "card" }) {
+			this.mockMvc.perform(get(POSTS).param("view", view).param("query", "kpi"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.posts[*].id", contains(2, 1)))
+				.andExpect(jsonPath("$.posts[0].author").value("Chi"))
+				.andExpect(jsonPath("$.posts[0].likes").value(12))
+				.andExpect(jsonPath("$.posts[1].author").value((Object) null))
+				.andExpect(jsonPath("$.posts[1].likes").value(0));
+		}
+	}
+
 }
