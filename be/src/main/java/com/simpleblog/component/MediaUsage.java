@@ -1,6 +1,7 @@
 package com.simpleblog.component;
 
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.simpleblog.repository.PostRepository;
@@ -34,10 +35,20 @@ public class MediaUsage {
 	}
 
 	public boolean inUse(String slug) {
-		Pattern fileUrl = Pattern.compile(Pattern.quote(FILE_PATH + slug) + "(?![A-Za-z0-9_-])");
+		Pattern fileUrl = fileUrlOf(slug);
 		return this.postRepository.listOfContentsContaining(this.likePattern.containing(FILE_PATH + slug))
 			.stream()
 			.anyMatch((content) -> fileUrl.matcher(content).find());
+	}
+
+	/** The content with every file URL of the image with {@code slug} changed to the one of the image with {@code newSlug}. */
+	public String replaced(String content, String slug, String newSlug) {
+		return fileUrlOf(slug).matcher(content).replaceAll(Matcher.quoteReplacement(FILE_PATH + newSlug));
+	}
+
+	/** The file URL of the image with this slug, ending right after the slug. */
+	private static Pattern fileUrlOf(String slug) {
+		return Pattern.compile(Pattern.quote(FILE_PATH + slug) + "(?![A-Za-z0-9_-])");
 	}
 
 }

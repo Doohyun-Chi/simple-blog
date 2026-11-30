@@ -63,6 +63,31 @@ public class MediaStorage {
 		}
 	}
 
+	/** Copies a stored file under a new name with the same extension and returns that name. */
+	public String copy(String stored) {
+		int dot = stored.lastIndexOf('.');
+		String name = UUID.randomUUID() + (dot < 0 ? "" : stored.substring(dot));
+		copyFile(stored, name);
+		return name;
+	}
+
+	/** Copies the file kept beside {@code stored} with this extension to beside {@code copy}, when there is one. */
+	public void copyBeside(String stored, String copy, String extension) {
+		String source = besideName(stored, extension);
+		if (Files.exists(this.directory.resolve(source))) {
+			copyFile(source, besideName(copy, extension));
+		}
+	}
+
+	private void copyFile(String from, String to) {
+		try {
+			Files.copy(this.directory.resolve(from), this.directory.resolve(to));
+		}
+		catch (IOException ex) {
+			throw new UncheckedIOException("Failed to copy the media file", ex);
+		}
+	}
+
 	public Resource load(String name) {
 		return new FileSystemResource(this.directory.resolve(name));
 	}
@@ -81,6 +106,18 @@ public class MediaStorage {
 				}
 				catch (UncheckedIOException ex) {
 					LOG.warn("Left the media file {} behind", name, ex);
+				}
+			}
+		});
+	}
+
+	/** Removes the file if the current transaction rolls back, so a refused copy leaves no file behind. */
+	public void removeOnRollback(String name) {
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCompletion(int status) {
+				if (status == STATUS_ROLLED_BACK) {
+					remove(name);
 				}
 			}
 		});
