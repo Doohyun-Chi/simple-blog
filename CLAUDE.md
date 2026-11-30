@@ -87,6 +87,9 @@ API의 endpoint는 다음의 분류에 따라 sub URI를 갖는다.
 -. `/internal/api/v{N}/{URI}` 내부 확인 혹은 어드민용 API
 -. `/mcp/v{N}/{URI}` MCP 용도
 
+URI에는 동사를 쓰지 않는다. URI는 자원을 명사로 나타내고, 행위는 HTTP Method로 표현한다.
+- 예: 템플릿으로 새 글을 만드는 API는 `POST /templates/{slug}/start`가 아니라 `POST /templates/{slug}/post`로 둔다.
+
 API를 추가하거나 변경할 때는 다음 순서를 따른다.
 
 1. 해당 영역의 API Spec(`be/apispec.yaml` 또는 `be/bookapispec.yaml`)을 먼저 수정한다.
