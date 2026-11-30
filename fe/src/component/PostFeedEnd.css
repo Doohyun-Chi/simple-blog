@@ -1,0 +1,8 @@
+/* The line under the last post: what is loading, 더 보기, or that the list ends here. */
+.post-feed-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 1.5em 0 2em;
+}

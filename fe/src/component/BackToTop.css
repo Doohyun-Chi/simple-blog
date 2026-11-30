@@ -1,0 +1,9 @@
+/* Floats at the lower right of the window, above the list and clear of the footer, while it is scrolled down. */
+.back-to-top {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 3.5rem;
+  z-index: 10;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
+}

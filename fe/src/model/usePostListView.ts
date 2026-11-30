@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { PostListView } from './Post.ts'
-import { LIST_POST_LIMIT } from './useListOfPosts.ts'
 
 const VIEW_STORAGE_KEY = 'post-list-view'
 
@@ -21,21 +20,14 @@ function keepView(view: PostListView) {
   }
 }
 
-/** Where the reader is in a list: the view and the offset of its page. The offset starts over when `key` (the search) changes. */
-export function usePostListPaging(key: string) {
+/** The view of the post list, rows or cards, kept in the browser for the next visit. */
+export function usePostListView() {
   const [view, updateView] = useState<PostListView>(storedView)
-  const [position, updatePosition] = useState({ key, offset: 0 })
-  const offset = position.key === key ? position.offset : 0
   return {
     view,
-    offset,
-    hasPrevious: offset > 0,
-    showNext: () => updatePosition({ key, offset: offset + LIST_POST_LIMIT }),
-    showPrevious: () => updatePosition({ key, offset: Math.max(0, offset - LIST_POST_LIMIT) }),
     chooseView: (next: PostListView) => {
       keepView(next)
       updateView(next)
-      updatePosition({ key, offset: 0 })
     },
   }
 }

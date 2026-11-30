@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { type PostListView, type PostSummary, PostListView as Views } from '../model/Post.ts'
-import { PostListPager } from './PostListPager.tsx'
+import { BackToTop } from './BackToTop.tsx'
 import { PostListViewToggle } from './PostListViewToggle.tsx'
 import { PostSummaryCards } from './PostSummaryCards.tsx'
 import { PostSummaryRows } from './PostSummaryRows.tsx'
@@ -15,16 +15,15 @@ interface PostSummaryListProps {
   filter?: ReactNode
   posts: PostSummary[]
   view: PostListView
-  hasPrevious: boolean
-  hasNext: boolean
   onChooseView: (view: PostListView) => void
-  onPrevious: () => void
-  onNext: () => void
+  /** The scrolling body of the list, for keeping and restoring its position. */
+  body: RefObject<HTMLDivElement | null>
+  /** What follows the last post: loading more, 더 보기, or the end. */
+  end: ReactNode
 }
 
-/** The list view: its title with the choice of the posts (when there is one) and of the view, the posts as rows or cards, and PREV and NEXT. */
-export function PostSummaryList(props: PostSummaryListProps) {
-  const { title, condition, filter, posts, view, hasPrevious, hasNext, onChooseView, onPrevious, onNext } = props
+/** The list view: its title with the choice of the posts (when there is one) and of the view, the posts as rows or cards, then its end. */
+export function PostSummaryList({ title, condition, filter, posts, view, onChooseView, body, end }: PostSummaryListProps) {
   return (
     <section className="post-summary-list">
       <div className="post-summary-list-bar">
@@ -35,10 +34,11 @@ export function PostSummaryList(props: PostSummaryListProps) {
         </div>
       </div>
       {condition !== undefined && <p className="post-summary-list-condition">{condition}</p>}
-      <div className="post-summary-list-body">
+      <div className="post-summary-list-body" ref={body}>
         {view === Views.CARD ? <PostSummaryCards posts={posts} /> : <PostSummaryRows posts={posts} />}
+        {end}
       </div>
-      <PostListPager hasPrevious={hasPrevious} hasNext={hasNext} onPrevious={onPrevious} onNext={onNext} />
+      <BackToTop body={body} />
     </section>
   )
 }

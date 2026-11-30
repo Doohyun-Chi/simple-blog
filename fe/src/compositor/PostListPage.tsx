@@ -1,10 +1,13 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, type RefObject, useRef, useState } from 'react'
 import { MinePostsToggle } from '../component/MinePostsToggle.tsx'
+import { PostFeedEnd } from '../component/PostFeedEnd.tsx'
 import { PostSummaryList } from '../component/PostSummaryList.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
-import { PostListScope, type PostQueryType } from '../model/Post.ts'
-import { useListOfPostPage } from '../model/useListOfPosts.ts'
-import { usePostListPaging } from '../model/usePostListPaging.ts'
+import { currentListPath, type ListPosition, rememberedListPosition } from '../model/listPosition.ts'
+import { PostListScope, type PostListView, type PostQueryType } from '../model/Post.ts'
+import { useListPosition } from '../model/useListPosition.ts'
+import { usePostFeed } from '../model/usePostFeed.ts'
+import { usePostListView } from '../model/usePostListView.ts'
 
 interface PostListPageProps {
   /** 글 목록 or 검색 목록. */
@@ -18,26 +21,48 @@ interface PostListPageProps {
   offersMine?: boolean
 }
 
+/** 내 글만 as it was when the reader left the list, unchecked otherwise. */
+function useMine(remembered: ListPosition | null) {
+  const [mine, updateMine] = useState(remembered?.mine ?? false)
+  return { mine, updateMine, scope: mine ? PostListScope.MINE : PostListScope.ALL }
+}
+
+interface LoadedListProps extends Pick<PostListPageProps, 'title' | 'condition'> {
+  feed: ReturnType<typeof usePostFeed>
+  view: PostListView
+  chooseView: (view: PostListView) => void
+  body: RefObject<HTMLDivElement | null>
+  /** 내 글만, when it is offered. */
+  filter?: ReactNode
+}
+
+/** The loaded list with what follows its last post. */
+function LoadedList({ title, condition, feed, view, chooseView, body, filter }: LoadedListProps) {
+  const end = <PostFeedEnd hasNext={feed.hasNext} more={feed.more} empty={feed.posts.length === 0} onMore={() => void feed.loadMore()} />
+  return (
+    <PostSummaryList title={title} condition={condition} filter={filter} posts={feed.posts} view={view} onChooseView={chooseView}
+      body={body} end={end} />
+  )
+}
+
 /**
- * One page of the list view, as rows or as cards, with PREV and NEXT; it starts over at the first page when the search or
- * 내 글만 changes.
+ * The list view, as rows or as cards, that loads more posts as the reader scrolls to its end; it starts over when the view or
+ * 내 글만 changes. Coming back to it with the back button shows the posts that were shown, scrolled to where the reader was.
  */
 export function PostListPage({ title, search, condition, loadingText, failedText, offersMine = false }: PostListPageProps) {
-  const [mine, updateMine] = useState(false)
-  const scope = mine ? PostListScope.MINE : PostListScope.ALL
-  const paging = usePostListPaging(JSON.stringify({ search: search ?? null, scope }))
-  const page = useListOfPostPage({ ...search, offset: paging.offset, view: paging.view, scope })
+  const [remembered] = useState(() => rememberedListPosition(currentListPath()))
+  const { mine, updateMine, scope } = useMine(remembered)
+  const { view, chooseView } = usePostListView()
+  const feed = usePostFeed({ ...search, view, scope }, remembered?.count ?? 0)
+  const body = useRef<HTMLDivElement>(null)
+  useListPosition({ body, remembered, mine, count: feed.posts.length, ready: feed.phase === 'ready' })
   const filter = offersMine ? <MinePostsToggle mine={mine} onToggle={updateMine} /> : undefined
-  switch (page.state) {
-    case 'loading':
+  switch (feed.phase) {
+    case 'starting':
       return <StatusMessage>{loadingText}</StatusMessage>
-    case 'failed':
+    case 'startFailed':
       return <StatusMessage>{failedText}</StatusMessage>
-    case 'loaded':
-      return (
-        <PostSummaryList title={title} condition={condition} filter={filter} posts={page.value.posts} view={paging.view}
-          hasPrevious={paging.hasPrevious}
-          hasNext={page.value.hasNext} onChooseView={paging.chooseView} onPrevious={paging.showPrevious} onNext={paging.showNext} />
-      )
+    case 'ready':
+      return <LoadedList title={title} condition={condition} feed={feed} view={view} chooseView={chooseView} body={body} filter={filter} />
   }
 }
