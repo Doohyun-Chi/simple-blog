@@ -5,9 +5,9 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import com.simpleblog.component.CacheRefresh;
+import com.simpleblog.component.PostFieldRules;
 import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostInput;
@@ -20,16 +20,11 @@ import com.simpleblog.exception.NotPostAuthorException;
 import com.simpleblog.exception.PostNotFoundException;
 import com.simpleblog.repository.PostRepository;
 import com.simpleblog.repository.UserSettingRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PostService {
-
-
-	/** English letters, digits and '-' only; no space. */
-	private static final Pattern SLUG = Pattern.compile("[A-Za-z0-9-]+");
 
 	private final PostRepository postRepository;
 
@@ -47,22 +42,16 @@ public class PostService {
 
 	private final UserSettingRepository settingRepository;
 
+	private final PostFieldRules fieldRules;
+
 	private final Clock clock;
 
 	/** The most slugs one save may name in PostInput.replacedMedia, as in be/apispec.yaml. */
 	private static final int REPLACED_MEDIA_MAX = 100;
 
-	/** The size of TB_POST.HASH_TAGS, VARCHAR(200) in be/db/TB_POST.sql. */
-	private static final int HASH_TAGS_MAX_LENGTH = 200;
-
-	private final int titleMaxLength;
-
-	private final int slugMaxLength;
-
 	public PostService(PostRepository postRepository, SlugEncoder slugEncoder, UserService userService,
 			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
-			UserSettingRepository settingRepository, Clock clock, @Value("${simpleblog.post.title.max-length}") int titleMaxLength,
-			@Value("${simpleblog.post.slug.max-length}") int slugMaxLength) {
+			UserSettingRepository settingRepository, PostFieldRules fieldRules, Clock clock) {
 		this.postRepository = postRepository;
 		this.slugEncoder = slugEncoder;
 		this.userService = userService;
@@ -71,9 +60,8 @@ public class PostService {
 		this.bookmarkService = bookmarkService;
 		this.socialService = socialService;
 		this.settingRepository = settingRepository;
+		this.fieldRules = fieldRules;
 		this.clock = clock;
-		this.titleMaxLength = titleMaxLength;
-		this.slugMaxLength = slugMaxLength;
 	}
 
 	/** A published post to anyone; a draft or private one only to its author, to anyone else it is as if it did not exist. */
@@ -190,18 +178,12 @@ public class PostService {
 	/** Checks the input against be/apispec.yaml and returns the slug in the stored form. */
 	private String storedSlugOf(PostInput input) {
 		requireValidFields(input);
-		if (input.slug() == null || !SLUG.matcher(input.slug()).matches()) {
-			throw new InvalidPostException("slug must be made of English letters, digits and '-' only");
-		}
-		if (input.slug().length() > this.slugMaxLength) {
-			throw new InvalidPostException("slug is too long: it is limited to " + this.slugMaxLength);
-		}
-		return input.slug();
+		return this.fieldRules.requireValidSlug(input.slug());
 	}
 
 	private void requireValidFields(PostInput input) {
-		requireValidTitle(input.title());
-		requireValidHashTags(input.hashTags());
+		this.fieldRules.requireValidTitle(input.title());
+		this.fieldRules.requireValidHashTags(input.hashTags());
 		requireValidStatus(input.status());
 		if (replacedMediaOf(input).size() > REPLACED_MEDIA_MAX) {
 			throw new InvalidPostException("replacedMedia names too many images: it is limited to " + REPLACED_MEDIA_MAX);
@@ -214,21 +196,6 @@ public class PostService {
 	private void requireValidStatus(PostStatus status) {
 		if (status != null && !status.settable()) {
 			throw new InvalidPostException("status must be draft or publish");
-		}
-	}
-
-	private void requireValidHashTags(String hashTags) {
-		if (hashTags != null && hashTags.codePointCount(0, hashTags.length()) > HASH_TAGS_MAX_LENGTH) {
-			throw new InvalidPostException("hashTags is too long: it is limited to " + HASH_TAGS_MAX_LENGTH);
-		}
-	}
-
-	private void requireValidTitle(String title) {
-		if (title == null || title.isBlank()) {
-			throw new InvalidPostException("title must contain a non-whitespace character");
-		}
-		if (title.codePointCount(0, title.length()) > this.titleMaxLength) {
-			throw new InvalidPostException("title is too long: it is limited to " + this.titleMaxLength);
 		}
 	}
 
