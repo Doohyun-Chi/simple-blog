@@ -36,6 +36,18 @@
   color: var(--ds-color-text-secondary);
 }
 
+/* The author's nick name, a little stronger than the date, as under a post's title. */
+.post-summary-row-author {
+  flex: 0 0 auto;
+  font-size: 0.8em;
+  color: var(--ds-color-text-secondary);
+}
+
+.post-summary-row-likes {
+  flex: 0 0 auto;
+  font-size: 0.8em;
+}
+
 .post-summary-row-date {
   flex: 0 0 auto;
   font-size: 0.8em;

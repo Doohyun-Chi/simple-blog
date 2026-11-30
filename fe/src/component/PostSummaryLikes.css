@@ -1,0 +1,7 @@
+/* The heart and the count on one line, as quiet as the date beside them. */
+.post-summary-likes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  color: var(--ds-color-text-tertiary);
+}

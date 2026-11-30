@@ -27,6 +27,10 @@ export interface PostSummary {
   date: string
   /** When the post was first published, in the same form as `date`; null when it never was. See shownDateOf. */
   published: string | null
+  /** The author's nick name as kept with the post when it was saved; null when there is none. */
+  author: string | null
+  /** The number of likes of the post, 0 before its first like. */
+  likes: number
   /** Only in the card view, and only when the post has an image: its absolute URL. */
   thumbnail?: string
   /** Only in the card view: the first 200 characters of the content as plain text. */

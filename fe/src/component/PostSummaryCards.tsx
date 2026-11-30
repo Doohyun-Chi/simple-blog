@@ -1,18 +1,20 @@
 import { IconArticle } from '@tabler/icons-react'
 import { Card, Icon } from 'design-system'
 import { dayOf, type PostSummary, PostType, readerSlug, shownDateOf, statusLabelOf } from '../model/Post.ts'
+import type { ReactNode } from 'react'
 import { contentPath } from '../model/route.ts'
+import { PostSummaryLikes } from './PostSummaryLikes.tsx'
 import './PostSummaryCards.css'
 
 const EXCERPT_LINES = 3
 
-function metaOf(post: PostSummary): string {
-  const status = statusLabelOf(post.status)
-  const day = dayOf(shownDateOf(post))
-  return status === null ? day : `${status} · ${day}`
+/** The meta line of a card: its status when it is not published, its author when there is one, its date, then its likes. */
+function metaOf(post: PostSummary): ReactNode {
+  const text = [statusLabelOf(post.status), post.author, dayOf(shownDateOf(post))].filter((part) => part !== null).join(' · ')
+  return <>{text} · <PostSummaryLikes likes={post.likes} /></>
 }
 
-/** The posts as cards, two to a row: the first image of the post, its title, its date and the start of its text. */
+/** The posts as cards, two to a row: the first image of the post, its title, its author, date and likes, and the start of its text. */
 export function PostSummaryCards({ posts }: { posts: PostSummary[] }) {
   return (
     <ol className="post-summary-cards">
