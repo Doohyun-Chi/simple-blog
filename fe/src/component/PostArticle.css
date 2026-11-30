@@ -129,3 +129,8 @@
 .post-article-content-classic p {
   white-space: pre-line;
 }
+
+/* A heading the table of contents scrolls to keeps a little space above it at the top of the view. */
+.post-article-content :is(h1, h2, h3, h4) {
+  scroll-margin-top: 1rem;
+}

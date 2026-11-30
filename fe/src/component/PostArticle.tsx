@@ -7,9 +7,11 @@ import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { mermaidSourceOf } from '../model/mermaid.ts'
 import { isClassicContent, type PostBody, shortDayOf, shownDateOf } from '../model/Post.ts'
+import { useTableOfContents } from '../model/useTableOfContents.ts'
 import { AdSlot } from './AdSlot.tsx'
 import { HashTagList } from './HashTagList.tsx'
 import { MermaidDiagram } from './MermaidDiagram.tsx'
+import { PostToc } from './PostToc.tsx'
 import { ShareLinks } from './ShareLinks.tsx'
 import { SlugCopyButton } from './SlugCopyButton.tsx'
 import './PostArticle.css'
@@ -53,9 +55,11 @@ const ARTICLE_COMPONENTS = { pre: ArticleCodeBlock }
  * A post or page body: the title as h1, the date, then the content. The content is Markdown with GitHub's extensions (tables, task lists,
  * strikethrough, bare links), as the editor writes it (images and YouTube thumbnails included). Posts migrated from WordPress still hold HTML, so raw HTML is kept, but
  * sanitized: scripts, event handlers and the like never reach the page. A ```mermaid block is drawn as a diagram after
- * sanitizing. Classic-editor content keeps its line breaks.
+ * sanitizing. Classic-editor content keeps its line breaks. A body with headings has its table of contents at its upper
+ * right.
  */
 export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, likeAtEnd, writeFromHref }: PostArticleProps) {
+  const { readBody, entries } = useTableOfContents()
   return (
     <article className="post-article">
       <h1 className="post-article-title">{post.title}</h1>
@@ -80,8 +84,10 @@ export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, l
         {like}
       </div>
       <div
+        ref={readBody}
         className={isClassicContent(post.content) ? 'post-article-content post-article-content-classic' : 'post-article-content'}
       >
+        <PostToc entries={entries} />
         <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, rehypeSanitize, [rehypeHighlight, HIGHLIGHT_OPTIONS]]}
           components={ARTICLE_COMPONENTS}>{post.content}</Markdown>
       </div>
