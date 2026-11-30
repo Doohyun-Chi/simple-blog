@@ -14,6 +14,8 @@ export interface PostPageRequest {
   query?: string
   offset: number
   view: PostListView
+  /** `mine` lists only the signed-in visitor's own posts; every post when left out. */
+  scope?: PostListScope
 }
 
 /** Loads one page of the list view, newest first. A query must not be blank; see the spec. */

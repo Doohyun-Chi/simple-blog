@@ -42,7 +42,7 @@ type RouteView<K extends Route['kind']> = (route: Extract<Route, { kind: K }>, c
 /** The content area for each kind of route; the mapped type makes sure every kind has one. A page and a post share the body endpoint. */
 const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
   home: (_route, { recent, siteName, session }) => <HomePost recent={recent} siteName={siteName} signedIn={session.status === 'signedIn'} />,
-  list: () => <PostList />,
+  list: (_route, { session }) => <PostList signedIn={session.status === 'signedIn'} />,
   write: (route, { session }) => <SignInGate session={session} need="글을 쓰려면"><PostWriter starter={route.starter ?? undefined}
     template={route.template ?? undefined} /></SignInGate>,
   books: (_route, { session }) => <BookShelf canWrite={session.status === 'signedIn'} />,

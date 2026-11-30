@@ -27,6 +27,13 @@
   margin: 0 2rem 1em 0;
 }
 
+/* The choice of the posts and of the view, together at the right end of the bar. */
+.post-summary-list-tools {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
 .post-summary-list-condition {
   flex: 0 0 auto;
   margin: 0 0 0.5em;
