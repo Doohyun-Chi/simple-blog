@@ -45,12 +45,13 @@ import type { RemoveResult, SaveState } from '../model/useSavePost.ts'
 import { FullScreenToggle } from './FullScreenToggle.tsx'
 import { HintedField, PostEditorField } from './PostEditorField.tsx'
 import { PostEditorActions } from './PostEditorActions.tsx'
-import { FieldHint, SessionExpiredNote, SlugNote, TemplateMadeNote, TitleNote } from './PostEditorNotes.tsx'
-import { TemplateDialog } from './TemplateDialog.tsx'
+import { FieldHint, SessionExpiredNote, SlugNote, TitleNote } from './PostEditorNotes.tsx'
+import { TemplateMaking } from './TemplateMaking.tsx'
 import { ViewModeToggle } from './ViewModeToggle.tsx'
 import { DrawioImageToolbar } from './DrawioImageToolbar.tsx'
 import { InsertDrawio } from './InsertDrawio.tsx'
 import { MediaPanel } from './MediaPanel.tsx'
+import { NewPostTemplates } from './NewPostTemplates.tsx'
 import { InsertMermaid, MermaidCodeBlockEditor } from './MermaidCodeBlockEditor.tsx'
 import './PostEditor.css'
 
@@ -145,6 +146,8 @@ interface PostEditorProps {
   contentType?: PostType
   /** For a new post: the title and slug it starts with, as for the review of a book. Ignored when `initial` is given. */
   starter?: PostStarter
+  /** For a new post: the slug of the template to start from at once. Ignored when `initial` is given. */
+  initialTemplate?: string
 }
 
 /**
@@ -154,7 +157,8 @@ interface PostEditorProps {
  * the post as published, 공개 취소 takes it back to draft and 삭제 deletes it, both after asking. The hashtags are typed
  * with or without # and sent as the comma separated stored text. What the post holds and what the buttons do lives in usePostDraft.
  */
-export function PostEditor({ saveState, onSave, onRemove, initial, contentType = PostType.POST, starter }: PostEditorProps) {
+export function PostEditor(props: PostEditorProps) {
+  const { saveState, onSave, onRemove, initial, contentType = PostType.POST, starter, initialTemplate } = props
   const draft = usePostDraft({ initial: initial ?? { ...EMPTY_POST, ...starter }, existing: initial !== undefined, saveState, onSave, onRemove })
   const [fullScreen, updateFullScreen] = useState(false)
   const [imageNote, updateImageNote] = useState<string | null>(null)
@@ -163,6 +167,10 @@ export function PostEditor({ saveState, onSave, onRemove, initial, contentType =
   return (
     <FullScreenContext value={{ on: fullScreen, toggle: () => updateFullScreen((on) => !on) }}>
       <form className={fullScreen ? 'post-editor post-editor-full-screen' : 'post-editor'} aria-label="글 작성" onSubmit={(event) => event.preventDefault()}>
+        {initial === undefined && (
+          <NewPostTemplates title={draft.title} slug={draft.slug} content={draft.content} saved={draft.exists} fill={draft.fill}
+            initialTemplate={initialTemplate} />
+        )}
         <div className="post-editor-title-line">
           <HintedField
             name="title"
@@ -185,11 +193,7 @@ export function PostEditor({ saveState, onSave, onRemove, initial, contentType =
             canMakeTemplate={draft.exists && draft.canSave}
           />
         </div>
-        {making.made !== null && <TemplateMadeNote template={making.made} />}
-        {making.asking !== null && (
-          <TemplateDialog label="템플릿으로 만들기" nameLabel="템플릿 이름" initial={making.asking} withPurpose
-            onSubmit={making.make} onClose={making.cancel} />
-        )}
+        <TemplateMaking making={making} />
         <HintedField
           name="slug"
           label="Slug"
@@ -200,6 +204,7 @@ export function PostEditor({ saveState, onSave, onRemove, initial, contentType =
         />
         <ReplacedMediaContext value={draft.replaceMedia}>
           <MDXEditor
+            key={draft.filled}
             className="post-editor-body mdxeditor-full-height"
             contentEditableClassName="post-editor-content"
             markdown={draft.content}

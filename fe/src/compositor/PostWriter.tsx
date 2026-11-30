@@ -13,14 +13,17 @@ interface PostWriterProps {
   contentType?: PostType
   /** For a new post: the title and slug to start from. Ignored when `initial` is given. */
   starter?: PostStarter
+  /** For a new post: the slug of the template to start from. Ignored when `initial` is given. */
+  template?: string
 }
 
 /** The content area for /write and /edit/{slug}: the editor, saving through the backend. */
-export function PostWriter({ initial, contentType, starter }: PostWriterProps) {
+export function PostWriter({ initial, contentType, starter, template }: PostWriterProps) {
   const { state, save, remove } = useSavePost(initial?.slug ?? null)
   return (
     <Suspense fallback={<StatusMessage>편집기를 불러오는 중…</StatusMessage>}>
-      <PostEditor saveState={state} onSave={save} onRemove={remove} initial={initial} contentType={contentType} starter={starter} />
+      <PostEditor saveState={state} onSave={save} onRemove={remove} initial={initial} contentType={contentType} starter={starter}
+        initialTemplate={template} />
     </Suspense>
   )
 }

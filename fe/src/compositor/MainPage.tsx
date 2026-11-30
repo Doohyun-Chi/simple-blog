@@ -43,7 +43,8 @@ type RouteView<K extends Route['kind']> = (route: Extract<Route, { kind: K }>, c
 const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
   home: (_route, { recent, siteName, session }) => <HomePost recent={recent} siteName={siteName} signedIn={session.status === 'signedIn'} />,
   list: () => <PostList />,
-  write: (route, { session }) => <SignInGate session={session} need="글을 쓰려면"><PostWriter starter={route.starter ?? undefined} /></SignInGate>,
+  write: (route, { session }) => <SignInGate session={session} need="글을 쓰려면"><PostWriter starter={route.starter ?? undefined}
+    template={route.template ?? undefined} /></SignInGate>,
   books: (_route, { session }) => <BookShelf canWrite={session.status === 'signedIn'} />,
   edit: (route, { session }) => <SignInGate session={session} need="글을 쓰려면"><PostReviser key={route.slug} slug={route.slug} /></SignInGate>,
   bookmark: (_route, { session }) => <SignInGate session={session} need="책갈피를 보려면"><BookmarkPage /></SignInGate>,

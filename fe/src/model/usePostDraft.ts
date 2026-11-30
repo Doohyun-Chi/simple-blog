@@ -25,6 +25,16 @@ function useDraftFields(initial: PostInput, touch: () => void) {
   const [slug, updateSlug] = useState(initial.slug)
   const [content, updateContent] = useState(initial.content)
   const [typedTags, updateTypedTags] = useState(typedHashTags(initial.hashTags ?? ''))
+  const [filled, updateFilled] = useState(0)
+  /** Replaces every field at once, as a template does; the body editor starts over with the new content. */
+  function fill(post: { title: string; slug: string; content: string; hashTags: string }) {
+    updateTitle(post.title)
+    updateSlug(post.slug)
+    updateContent(post.content)
+    updateTypedTags(typedHashTags(post.hashTags))
+    updateFilled((count) => count + 1)
+    touch()
+  }
   function touched(update: (value: string) => void): (value: string) => void {
     return (value) => {
       update(value)
@@ -32,7 +42,7 @@ function useDraftFields(initial: PostInput, touch: () => void) {
     }
   }
   return {
-    title, slug, content, typedTags,
+    title, slug, content, typedTags, filled, fill,
     editTitle: touched(updateTitle),
     editSlug: touched((value) => updateSlug(cleanSlug(value))),
     editContent: touched(updateContent),
