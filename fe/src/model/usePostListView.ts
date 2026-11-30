@@ -3,12 +3,15 @@ import { PostListView } from './Post.ts'
 
 const VIEW_STORAGE_KEY = 'post-list-view'
 
-/** The view the reader chose last; the list view when nothing is kept or the storage cannot be read. */
-function storedView(): PostListView {
+const VIEWS: readonly string[] = Object.values(PostListView)
+
+/** The view the reader chose last; the given default when nothing is kept or the storage cannot be read. */
+function storedView(defaultView: PostListView): PostListView {
   try {
-    return window.localStorage.getItem(VIEW_STORAGE_KEY) === PostListView.CARD ? PostListView.CARD : PostListView.LIST
+    const stored = window.localStorage.getItem(VIEW_STORAGE_KEY)
+    return stored !== null && VIEWS.includes(stored) ? (stored as PostListView) : defaultView
   } catch {
-    return PostListView.LIST
+    return defaultView
   }
 }
 
@@ -20,9 +23,9 @@ function keepView(view: PostListView) {
   }
 }
 
-/** The view of the post list, rows or cards, kept in the browser for the next visit. */
-export function usePostListView() {
-  const [view, updateView] = useState<PostListView>(storedView)
+/** The view of the post list, rows or cards, kept in the browser for the next visit; `defaultView` until the reader chooses one. */
+export function usePostListView(defaultView: PostListView = PostListView.LIST) {
+  const [view, updateView] = useState<PostListView>(() => storedView(defaultView))
   return {
     view,
     chooseView: (next: PostListView) => {

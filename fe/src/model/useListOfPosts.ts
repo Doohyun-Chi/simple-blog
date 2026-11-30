@@ -8,7 +8,7 @@ const RECENT_POST_LIMIT = 7
 /** How many posts the list view loads at a time as the reader scrolls (fe/DESIGN.md). */
 export const LIST_POST_LIMIT = 20
 
-/** Loads the newest published posts for the info area and the home page. */
+/** Loads the newest published posts for the info area. */
 export function useListOfRecentPosts(): Remote<PostSummary[]> {
   return useRemote('recent', (signal) => listOfPosts({ limit: RECENT_POST_LIMIT }, signal))
 }
