@@ -54,6 +54,7 @@ import { DrawioImageToolbar } from './DrawioImageToolbar.tsx'
 import { InsertDrawio } from './InsertDrawio.tsx'
 import { MediaPanel } from './MediaPanel.tsx'
 import { NewPostTemplates } from './NewPostTemplates.tsx'
+import { PostLinkDialog } from './PostLinkDialog.tsx'
 import { InsertMermaid, MermaidCodeBlockEditor } from './MermaidCodeBlockEditor.tsx'
 import './PostEditor.css'
 
@@ -100,7 +101,7 @@ function editorPlugins(onImageFailed: (error: unknown) => void) {
     thematicBreakPlugin(),
     tablePlugin(),
     linkPlugin(),
-    linkDialogPlugin(),
+    linkDialogPlugin({ LinkDialog: PostLinkDialog }),
     // imagePlugin types EditImageToolbar as taking no props, yet renders it with the image's props, as its own
     // editImageToolbarComponent$ cell (FC<EditImageToolbarProps>) says; hence the cast.
     imagePlugin({ imageUploadHandler: uploadedImageUrl, EditImageToolbar: DrawioImageToolbar as FC }),
