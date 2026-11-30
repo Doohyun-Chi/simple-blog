@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import './ModalDialog.css'
 
 interface ModalDialogProps {
@@ -13,7 +14,8 @@ interface ModalDialogProps {
 
 /**
  * A native modal dialog that is open while it is mounted, so what it holds starts fresh each time. It sits above the page
- * and Esc asks `onClose`.
+ * and Esc asks `onClose`. It is rendered at the end of the body, so a dialog opened from within a form, such as the editor's,
+ * never puts its own form inside that one: a nested form's submit never reaches the page's handlers.
  */
 export function ModalDialog({ label, onClose, wide = false, children }: ModalDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -24,7 +26,7 @@ export function ModalDialog({ label, onClose, wide = false, children }: ModalDia
     return () => element?.close()
   }, [])
 
-  return (
+  return createPortal(
     <dialog
       ref={dialog}
       className={wide ? 'modal-dialog modal-dialog-wide' : 'modal-dialog'}
@@ -35,6 +37,7 @@ export function ModalDialog({ label, onClose, wide = false, children }: ModalDia
       }}
     >
       {children}
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }
