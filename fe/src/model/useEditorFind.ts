@@ -40,7 +40,8 @@ export function useEditorFind(): EditorFind {
     query,
     changeQuery: (typed) => {
       updateQuery(typed)
-      search.setSearch(typed)
+      // The plugin searches the body decomposed to NFKD (한 as ᄒ ᅡ ᆫ) but takes the query as it is; decomposed alike, they match.
+      search.setSearch(typed.normalize('NFKD'))
     },
     position: search.cursor,
     total,
