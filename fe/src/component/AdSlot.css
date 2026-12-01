@@ -12,3 +12,25 @@
 .ad-slot .adsbygoogle[data-ad-status='unfilled'] {
   display: none !important;
 }
+
+/* PC: a 160x600 skyscraper in its own column left of the reading area. It is not rendered on narrower screens. */
+.ad-slot-side {
+  flex: 0 0 160px;
+  min-height: 0;
+  margin: 0 2rem 0 0;
+  padding-top: 1.5rem;
+}
+
+/* An unfilled side ad gives its column back to the reading area. */
+.ad-slot-side:has(.adsbygoogle[data-ad-status='unfilled']) {
+  display: none;
+}
+
+/* Mobile: an In-feed ad above the post cards, as wide as they are. It is not rendered on wider screens. */
+.ad-slot-top {
+  margin: 1rem 0 0;
+}
+
+.ad-slot-top:has(.adsbygoogle[data-ad-status='unfilled']) {
+  display: none;
+}

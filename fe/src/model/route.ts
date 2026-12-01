@@ -140,6 +140,16 @@ export function showsAsideAd(route: Route): boolean {
   return route.kind === 'home' || route.kind === 'content'
 }
 
+/** Whether the side column left of the reading area shows its ad: on home and the list of posts, never where a post is read. */
+export function showsSideAd(route: Route): boolean {
+  return route.kind === 'home' || route.kind === 'list'
+}
+
+/** Whether an In-feed ad shows above the reading area: only on home, and only on mobile (see TOP_AD_MEDIA). */
+export function showsTopAd(route: Route): boolean {
+  return route.kind === 'home'
+}
+
 /** The slug of the post or page being shown, or null when the route is not one (home, a list, or not found). */
 export function currentContentSlug(route: Route): string | null {
   return route.kind === 'content' ? route.slug : null

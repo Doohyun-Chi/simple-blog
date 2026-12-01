@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { AdSlot } from '../component/AdSlot.tsx'
 import { Contents } from '../component/Contents.tsx'
 import { Footer } from '../component/Footer.tsx'
 import { Header } from '../component/Header.tsx'
@@ -8,7 +9,9 @@ import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { SessionState } from '../model/Identity.ts'
 import type { Bookmark } from '../model/Bookmark.ts'
 import { PostListView, type PostSummary } from '../model/Post.ts'
-import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd } from '../model/route.ts'
+import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd, showsSideAd, showsTopAd } from '../model/route.ts'
+import { SIDE_AD_MEDIA, TOP_AD_MEDIA } from '../model/adsense.ts'
+import { useMatchesMedia } from '../model/useMatchesMedia.ts'
 import { useBlogTheme } from '../model/useBlogTheme.ts'
 import { useListOfRecentBookmarks } from '../model/useBookmarks.ts'
 import { useListOfAsidePosts, useListOfRecentPosts } from '../model/useListOfPosts.ts'
@@ -71,6 +74,16 @@ function asideOf(route: Route, { bookmarks, session }: RouteContext, posts: Remo
   return <RecentPostsAside recent={posts} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)} />
 }
 
+/** The ads around the reading area: the side column on a wide screen (PC), the top banner on a phone-sized one. */
+function useAdsOf(route: Route): { side: ReactNode; top: ReactNode } {
+  const sideAdFits = useMatchesMedia(SIDE_AD_MEDIA)
+  const topAdFits = useMatchesMedia(TOP_AD_MEDIA)
+  return {
+    side: sideAdFits && showsSideAd(route) && <AdSlot position="side" />,
+    top: topAdFits && showsTopAd(route) && <AdSlot position="top" />,
+  }
+}
+
 /** Whether the web page title is just the site name: not where a post is read, whose reader sets it. */
 function showsSiteTitle(route: Route): boolean {
   return route.kind !== 'content'
@@ -97,7 +110,7 @@ export function MainPage() {
         bookmarkShown={route.kind === 'bookmark'}
         session={context.session}
       />
-      <Contents aside={asideOf(route, context, asidePosts)}>
+      <Contents aside={asideOf(route, context, asidePosts)} {...useAdsOf(route)}>
         <RouteContent route={route} {...context} />
       </Contents>
       <Footer />
