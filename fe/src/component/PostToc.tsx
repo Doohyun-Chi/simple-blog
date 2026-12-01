@@ -29,10 +29,19 @@ export function PostToc({ entries, open, onToggle, docked }: PostTocProps) {
   )
 }
 
+interface TocPanelProps {
+  entries: TocEntry[]
+  onClose: () => void
+  /** Scrolls the body to the heading of an entry; by default the page scrolls it to the top of the view. */
+  onPick?: (entry: TocEntry) => void
+  /** Another class for the panel, to place it elsewhere than below the icon. */
+  className?: string
+}
+
 /** The open table of contents: each heading, indented by its level, scrolls the body to it. */
-function TocPanel({ entries, onClose }: { entries: TocEntry[]; onClose: () => void }) {
+export function TocPanel({ entries, onClose, onPick = scrollToEntry, className }: TocPanelProps) {
   return (
-    <nav className="post-toc-panel" aria-label="목차">
+    <nav className={className === undefined ? 'post-toc-panel' : `post-toc-panel ${className}`} aria-label="목차">
       <div className="post-toc-header">
         <Text variant="label">목차</Text>
         <IconButton icon={IconX} label="목차 닫기" variant="ghost" size="sm" onClick={onClose} />
@@ -40,7 +49,7 @@ function TocPanel({ entries, onClose }: { entries: TocEntry[]; onClose: () => vo
       <ol className="post-toc-list">
         {entries.map((entry, index) => (
           <li key={index} className={`post-toc-depth-${entry.depth}`}>
-            <button type="button" className="post-toc-link" title={entry.text} onClick={() => scrollToEntry(entry)}>{entry.text}</button>
+            <button type="button" className="post-toc-link" title={entry.text} onClick={() => onPick(entry)}>{entry.text}</button>
           </li>
         ))}
       </ol>

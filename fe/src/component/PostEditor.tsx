@@ -50,6 +50,7 @@ import { FieldHint, SessionExpiredNote, SlugNote, TitleNote } from './PostEditor
 import { TemplateInfoFields } from './TemplateInfoFields.tsx'
 import { TemplateMaking } from './TemplateMaking.tsx'
 import { ViewModeToggle } from './ViewModeToggle.tsx'
+import { EditorToc } from './EditorToc.tsx'
 import { DrawioImageToolbar } from './DrawioImageToolbar.tsx'
 import { InsertDrawio } from './InsertDrawio.tsx'
 import { MediaPanel } from './MediaPanel.tsx'
@@ -125,6 +126,7 @@ function editorPlugins(onImageFailed: (error: unknown) => void) {
             <InsertMermaid />
             <InsertDrawio />
           </ViewModeToggle>
+          <EditorToc />
           <FullScreenToggle />
         </>
       ),

@@ -1,0 +1,18 @@
+.editor-toc-toggle {
+  flex: 0 0 auto;
+}
+
+/* The editor's box holds the open panel. */
+.post-editor-body {
+  position: relative;
+}
+
+/*
+ * In the editor the panel does not hang from its button, which sits in the toolbar that clips what overflows it: it floats
+ * at the upper right of the body, just under the toolbar, and never gets taller than the body.
+ */
+.post-toc-panel.editor-toc-panel {
+  top: 3rem;
+  right: 1rem;
+  max-height: calc(100% - 4rem);
+}

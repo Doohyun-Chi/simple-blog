@@ -1,0 +1,34 @@
+import { IconListDetails } from '@tabler/icons-react'
+import { editorWrapperElementRef$, useCellValues, viewMode$ } from '@mdxeditor/editor'
+import { IconButton } from 'design-system'
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
+import { scrollEditorToEntry, useEditorToc } from '../model/useEditorToc.ts'
+import { TocPanel } from './PostToc.tsx'
+import './EditorToc.css'
+
+/**
+ * The 목차 button of the editor's toolbar, per fe/DESIGN.md. Its panel lists the headings of the body as it is written and
+ * scrolls the editor to the one picked. The toolbar clips what overflows it, so the panel is put in the editor's box, at
+ * its upper right under the toolbar. Not shown while the Markdown source is; disabled while the body has no headings.
+ */
+export function EditorToc() {
+  const [viewMode, wrapper] = useCellValues(viewMode$, editorWrapperElementRef$)
+  const entries = useEditorToc()
+  const [open, updateOpen] = useState(false)
+  const box = wrapper?.current ?? null
+  if (viewMode === 'source') {
+    return null
+  }
+  const shown = open && entries.length > 0 && box !== null
+  return (
+    <>
+      <IconButton className="editor-toc-toggle" icon={IconListDetails} label="목차" size="sm" aria-expanded={shown}
+        disabled={entries.length === 0} onClick={() => updateOpen(!open)} />
+      {shown && createPortal(
+        <TocPanel className="editor-toc-panel" entries={entries} onPick={scrollEditorToEntry} onClose={() => updateOpen(false)} />,
+        box,
+      )}
+    </>
+  )
+}
