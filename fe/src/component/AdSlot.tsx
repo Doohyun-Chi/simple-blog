@@ -6,7 +6,10 @@ interface AdSlotProps {
   position: AdPosition
 }
 
-/** One AdSense display ad. It renders nothing, and loads nothing, when ads are off for the position. */
+/**
+ * One AdSense display ad. It renders nothing, and loads nothing, when ads are off for the position. A fixed-sized unit takes its
+ * size inline, as in the code AdSense generates for it.
+ */
 export function AdSlot({ position }: AdSlotProps) {
   const unit = adUnitOf(position)
   const element = useRef<HTMLModElement>(null)
@@ -28,11 +31,11 @@ export function AdSlot({ position }: AdSlotProps) {
       <ins
         ref={element}
         className="adsbygoogle"
-        style={{ display: 'block' }}
+        style={unit.size === null ? { display: 'block' } : { display: 'inline-block', ...unit.size }}
         data-ad-client={unit.client}
         data-ad-slot={unit.slot}
-        data-ad-format="auto"
-        data-full-width-responsive="false"
+        data-ad-format={unit.size === null ? 'auto' : undefined}
+        data-full-width-responsive={unit.size === null ? 'false' : undefined}
       />
     </div>
   )

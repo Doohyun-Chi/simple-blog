@@ -12,3 +12,26 @@
 .ad-slot .adsbygoogle[data-ad-status='unfilled'] {
   display: none !important;
 }
+
+/* PC: a 160x600 skyscraper in its own column left of the reading area. It is not rendered on narrower screens. */
+.ad-slot-side {
+  flex: 0 0 160px;
+  min-height: 0;
+  margin: 0 2rem 0 0;
+  padding-top: 1.5rem;
+}
+
+/* An unfilled side ad gives its column back to the reading area. */
+.ad-slot-side:has(.adsbygoogle[data-ad-status='unfilled']) {
+  display: none;
+}
+
+/*
+ * Mobile: a 320x50 banner above the reading area, not rendered on wider screens. It spans the side padding of the content
+ * area so the full 320px fits even on a 320px-wide phone.
+ */
+.ad-slot-top {
+  min-height: 0;
+  margin: 1rem -2rem 0;
+  text-align: center;
+}
