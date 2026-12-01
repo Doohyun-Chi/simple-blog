@@ -8,7 +8,7 @@ interface ContentsProps {
   aside?: ReactNode
   /** A column left of the reading area, such as the side ad. It brings its own width. */
   side?: ReactNode
-  /** Shown above the reading area and scrolling with it, such as the top ad on mobile. It may span the side padding. */
+  /** Shown above the reading area and scrolling with it, such as the top ad on mobile. */
   top?: ReactNode
 }
 

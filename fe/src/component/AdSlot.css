@@ -26,12 +26,11 @@
   display: none;
 }
 
-/*
- * Mobile: a 320x50 banner above the reading area, not rendered on wider screens. It spans the side padding of the content
- * area so the full 320px fits even on a 320px-wide phone.
- */
+/* Mobile: an In-feed ad above the post cards, as wide as they are. It is not rendered on wider screens. */
 .ad-slot-top {
-  min-height: 0;
-  margin: 1rem -2rem 0;
-  text-align: center;
+  margin: 1rem 0 0;
+}
+
+.ad-slot-top:has(.adsbygoogle[data-ad-status='unfilled']) {
+  display: none;
 }

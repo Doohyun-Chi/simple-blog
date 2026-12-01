@@ -145,7 +145,7 @@ export function showsSideAd(route: Route): boolean {
   return route.kind === 'home' || route.kind === 'list'
 }
 
-/** Whether a small banner ad shows above the reading area: only on home, and only on mobile (see TOP_AD_MEDIA). */
+/** Whether an In-feed ad shows above the reading area: only on home, and only on mobile (see TOP_AD_MEDIA). */
 export function showsTopAd(route: Route): boolean {
   return route.kind === 'home'
 }
