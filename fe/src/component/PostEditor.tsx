@@ -8,6 +8,7 @@ import {
   InsertTable,
   ListsToggle,
   MDXEditor,
+  addTopAreaChild$,
   UndoRedo,
   codeBlockPlugin,
   codeMirrorPlugin,
@@ -19,6 +20,8 @@ import {
   listsPlugin,
   markdownShortcutPlugin,
   quotePlugin,
+  realmPlugin,
+  searchPlugin,
   tablePlugin,
   thematicBreakPlugin,
   toolbarPlugin,
@@ -50,6 +53,8 @@ import { FieldHint, SessionExpiredNote, SlugNote, TitleNote } from './PostEditor
 import { TemplateInfoFields } from './TemplateInfoFields.tsx'
 import { TemplateMaking } from './TemplateMaking.tsx'
 import { ViewModeToggle } from './ViewModeToggle.tsx'
+import { EditorSearchBar } from './EditorSearchBar.tsx'
+import { EditorSearchToggle } from './EditorSearchToggle.tsx'
 import { EditorToc } from './EditorToc.tsx'
 import { DrawioImageToolbar } from './DrawioImageToolbar.tsx'
 import { InsertDrawio } from './InsertDrawio.tsx'
@@ -78,6 +83,11 @@ const MERMAID_CODE_BLOCK: CodeBlockEditorDescriptor = {
   match: (language) => language === 'mermaid',
   Editor: MermaidCodeBlockEditor,
 }
+
+/** The search bar under the toolbar; the searchPlugin finds and replaces, but has no bar of its own. */
+const searchBarPlugin = realmPlugin({
+  init: (realm) => realm.pub(addTopAreaChild$, EditorSearchBar),
+})
 
 /**
  * Plugins for the body editor: Markdown formatting, links, images and code blocks, and a toolbar for them. An image
@@ -126,11 +136,14 @@ function editorPlugins(onImageFailed: (error: unknown) => void) {
             <InsertMermaid />
             <InsertDrawio />
           </ViewModeToggle>
+          <EditorSearchToggle />
           <EditorToc />
           <FullScreenToggle />
         </>
       ),
     }),
+    searchPlugin(),
+    searchBarPlugin(),
   ]
 }
 
