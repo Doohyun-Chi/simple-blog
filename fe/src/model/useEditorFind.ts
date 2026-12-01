@@ -21,6 +21,15 @@ export interface EditorFind {
   close: () => void
 }
 
+/**
+ * The query as the searchPlugin needs it to find the text typed. The plugin searches the body decomposed to NFKD (한 as
+ * ᄒ ᅡ ᆫ) but takes the query as it is, so it is decomposed alike. The plugin reads the query as a regular expression, so
+ * it is escaped after that, as NFKD can turn a full-width （ into a ( that would otherwise open a group.
+ */
+function pluginQueryOf(typed: string): string {
+  return RegExp.escape(typed.normalize('NFKD'))
+}
+
 /** The find and replace of the body being written. The query and the replacement stay while the bar is closed. */
 export function useEditorFind(): EditorFind {
   const search = useEditorSearch()
@@ -40,8 +49,7 @@ export function useEditorFind(): EditorFind {
     query,
     changeQuery: (typed) => {
       updateQuery(typed)
-      // The plugin searches the body decomposed to NFKD (한 as ᄒ ᅡ ᆫ) but takes the query as it is; decomposed alike, they match.
-      search.setSearch(typed.normalize('NFKD'))
+      search.setSearch(pluginQueryOf(typed))
     },
     position: search.cursor,
     total,
