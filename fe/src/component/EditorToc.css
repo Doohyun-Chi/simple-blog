@@ -16,3 +16,9 @@
   right: 1rem;
   max-height: calc(100% - 4rem);
 }
+
+/* The search bar, open under the toolbar, pushes the panel down by its own height. */
+.post-toc-panel.editor-toc-panel-below-search {
+  top: 5.5rem;
+  max-height: calc(100% - 6.5rem);
+}

@@ -1,9 +1,7 @@
 import { contentEditableRef$, markdown$, useCellValues } from '@mdxeditor/editor'
 import { useMemo } from 'react'
+import { scrollEditorTo } from './editorScroll.ts'
 import { entriesOf, type TocEntry } from './useTableOfContents.ts'
-
-/** The element the rich editor scrolls its body in (mdxeditor-full-height makes it the scrolling box). */
-const EDITOR_SCROLLER = '.mdxeditor-root-contenteditable'
 
 /**
  * The table of contents of the body being written, read from the headings the rich editor shows. It is read again on
@@ -19,10 +17,5 @@ export function useEditorToc(): TocEntry[] {
 
 /** Scrolls the editor, and only the editor, so the heading of the entry shows at the top of its body. */
 export function scrollEditorToEntry(entry: TocEntry) {
-  const scroller = entry.element.closest(EDITOR_SCROLLER)
-  if (scroller === null) {
-    return
-  }
-  const offset = entry.element.getBoundingClientRect().top - scroller.getBoundingClientRect().top
-  scroller.scrollTo({ top: scroller.scrollTop + offset, behavior: 'smooth' })
+  scrollEditorTo(entry.element, entry.element.getBoundingClientRect())
 }

@@ -1,0 +1,42 @@
+/* One line under the toolbar; on a narrow screen the replace group wraps under the find group. */
+.editor-search-bar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--ds-color-border-default);
+  background: var(--ds-color-bg-canvas);
+
+  & > :last-child {
+    margin-left: auto;
+  }
+}
+
+.editor-search-group {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.editor-search-input {
+  width: 12rem;
+}
+
+/* Wide enough for 999/999, so the arrows do not move as the count changes. */
+.editor-search-count {
+  min-width: 4.5em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The searchPlugin marks every match with the MdxSearch highlight and the one in focus with MdxFocusSearch. */
+::highlight(MdxSearch) {
+  background-color: var(--ds-color-warning-subtle);
+}
+
+::highlight(MdxFocusSearch) {
+  background-color: var(--ds-color-warning-default);
+  color: var(--ds-color-text-primary);
+}
