@@ -21,6 +21,8 @@ interface PostListPageProps {
   offersMine?: boolean
   /** The view shown until the reader chooses one. */
   defaultView?: PostListView
+  /** The In-feed ad, repeated as an item before every FEED_AD_INTERVAL posts starting with the first; none shows no ad. */
+  feedAd?: ReactNode
 }
 
 /** 내 글만 as it was when the reader left the list, unchecked otherwise. */
@@ -29,7 +31,7 @@ function useMine(remembered: ListPosition | null) {
   return { mine, updateMine, scope: mine ? PostListScope.MINE : PostListScope.ALL }
 }
 
-interface LoadedListProps extends Pick<PostListPageProps, 'title' | 'condition'> {
+interface LoadedListProps extends Pick<PostListPageProps, 'title' | 'condition' | 'feedAd'> {
   feed: ReturnType<typeof usePostFeed>
   view: PostListView
   chooseView: (view: PostListView) => void
@@ -39,11 +41,11 @@ interface LoadedListProps extends Pick<PostListPageProps, 'title' | 'condition'>
 }
 
 /** The loaded list with what follows its last post. */
-function LoadedList({ title, condition, feed, view, chooseView, body, filter }: LoadedListProps) {
+function LoadedList({ title, condition, feed, view, chooseView, body, filter, feedAd }: LoadedListProps) {
   const end = <PostFeedEnd hasNext={feed.hasNext} more={feed.more} empty={feed.posts.length === 0} onMore={() => void feed.loadMore()} />
   return (
     <PostSummaryList title={title} condition={condition} filter={filter} posts={feed.posts} view={view} onChooseView={chooseView}
-      body={body} end={end} />
+      body={body} end={end} feedAd={feedAd} />
   )
 }
 
@@ -51,7 +53,8 @@ function LoadedList({ title, condition, feed, view, chooseView, body, filter }: 
  * The list view, as rows or as cards, that loads more posts as the reader scrolls to its end; it starts over when the view or
  * 내 글만 changes. Coming back to it with the back button shows the posts that were shown, scrolled to where the reader was.
  */
-export function PostListPage({ title, search, condition, loadingText, failedText, offersMine = false, defaultView }: PostListPageProps) {
+export function PostListPage({ title, search, condition, loadingText, failedText, offersMine = false, defaultView, feedAd }:
+  PostListPageProps) {
   const [remembered] = useState(() => rememberedListPosition(currentListPath()))
   const { mine, updateMine, scope } = useMine(remembered)
   const { view, chooseView } = usePostListView(defaultView)
@@ -65,6 +68,7 @@ export function PostListPage({ title, search, condition, loadingText, failedText
     case 'startFailed':
       return <StatusMessage>{failedText}</StatusMessage>
     case 'ready':
-      return <LoadedList title={title} condition={condition} feed={feed} view={view} chooseView={chooseView} body={body} filter={filter} />
+      return <LoadedList title={title} condition={condition} feed={feed} view={view} chooseView={chooseView} body={body} filter={filter}
+        feedAd={feedAd} />
   }
 }

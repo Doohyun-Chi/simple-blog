@@ -49,3 +49,13 @@
   overflow-y: auto;
 }
 
+
+/* The In-feed ad as an item of the list: a whole row of it, gone when it holds nothing to show. */
+.post-summary-ad {
+  grid-column: 1 / -1;
+}
+
+.post-summary-ad:empty,
+.post-summary-ad:has(.adsbygoogle[data-ad-status='unfilled']) {
+  display: none;
+}

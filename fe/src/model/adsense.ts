@@ -2,15 +2,23 @@ import type { CSSProperties } from 'react'
 
 /**
  * Where an ad unit sits: below a post body, in the info area, in the side column left of the reading area (PC), or as an In-feed
- * ad above the reading area (mobile). Each has its own AdSense ad unit.
+ * ad in the list of posts on home (mobile). Each has its own AdSense ad unit.
  */
-export type AdPosition = 'post' | 'aside' | 'side' | 'top'
+export type AdPosition = 'post' | 'aside' | 'side' | 'feed'
 
 /** Screens wide enough for the side column; on narrower ones the side ad is not rendered at all. */
 export const SIDE_AD_MEDIA = '(min-width: 64em)'
 
-/** Phone-sized screens, the only ones that show the top ad; on wider ones it is not rendered at all. */
-export const TOP_AD_MEDIA = '(max-width: 45em)'
+/** Phone-sized screens, the only ones that show the In-feed ad; on wider ones it is not rendered at all. */
+export const FEED_AD_MEDIA = '(max-width: 45em)'
+
+/** How many posts the list of posts shows between two In-feed ads. */
+export const FEED_AD_INTERVAL = 30
+
+/** Whether the In-feed ad comes before the post at this index of the list: the first post, then every FEED_AD_INTERVAL. */
+export function isFeedAdIndex(index: number): boolean {
+  return index % FEED_AD_INTERVAL === 0
+}
 
 /** The publisher ID (`ca-pub-…`, the `data-ad-client`). It is public, not a secret; empty means ads are off. */
 const CLIENT = (import.meta.env.VITE_ADSENSE_CLIENT ?? '').trim()
@@ -20,11 +28,11 @@ const SLOTS: Record<AdPosition, string> = {
   post: (import.meta.env.VITE_ADSENSE_SLOT_POST ?? '').trim(),
   aside: (import.meta.env.VITE_ADSENSE_SLOT_ASIDE ?? '').trim(),
   side: (import.meta.env.VITE_ADSENSE_SLOT_SIDE ?? '').trim(),
-  top: (import.meta.env.VITE_ADSENSE_SLOT_TOP ?? '').trim(),
+  feed: (import.meta.env.VITE_ADSENSE_SLOT_FEED ?? '').trim(),
 }
 
-/** The layout key (`data-ad-layout-key`) of the In-feed unit at the top, from its code in the AdSense console. */
-const TOP_LAYOUT_KEY = (import.meta.env.VITE_ADSENSE_LAYOUT_KEY_TOP ?? '').trim()
+/** The layout key (`data-ad-layout-key`) of the In-feed unit, from its code in the AdSense console. */
+const FEED_LAYOUT_KEY = (import.meta.env.VITE_ADSENSE_LAYOUT_KEY_FEED ?? '').trim()
 
 /** The attributes of the `<ins>` element, as in the code AdSense generates for the kind of unit. */
 export interface AdAttributes {
@@ -55,7 +63,7 @@ const ATTRIBUTES: Record<AdPosition, AdAttributes> = {
   post: RESPONSIVE,
   aside: RESPONSIVE,
   side: exactSized(160, 600),
-  top: inFeed(TOP_LAYOUT_KEY),
+  feed: inFeed(FEED_LAYOUT_KEY),
 }
 
 /** Whether a position has all it needs from the AdSense console: an In-feed unit also needs its layout key. */
