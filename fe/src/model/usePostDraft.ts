@@ -126,7 +126,8 @@ function sessionExpiredOf(keepAliveExpired: boolean, saveState: SaveState): bool
 
 /**
  * The post being written in the editor: its fields, what the buttons may do, and the actions behind them. Leaving the
- * page with unsaved changes asks first, unless the post was deleted. 공개 saves with status publish, and 공개 취소, once
+ * page with unsaved changes asks first, unless the post was deleted. While a save is in flight the buttons stay as they are
+ * and the actions do nothing, so a quick save does not make every button blink. 공개 saves with status publish, and 공개 취소, once
  * `confirmed` says yes, with status draft; a plain save sends no status, so an updated post keeps its own. Images
  * replaced in the editor go with the next save, which has the backend delete those nothing shows any more.
  */
@@ -141,6 +142,9 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
   const unsaved = isUnsaved(input, record.saved)
   useLeaveGuard(unsaved && !removal.removed)
   async function saveWith(status?: SettablePostStatus): Promise<boolean> {
+    if (saving) {
+      return false
+    }
     const sent = replacedMedia.toSend
     const saved = await onSave(inputToSend(input, status, sent))
     if (saved) {
@@ -154,19 +158,19 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
     savedSlug: record.saved.slug,
     published: record.published,
     unsaved,
-    canSave: isSavable(input, record.saved.slug) && !saving,
-    canRemove: record.exists && !removal.removed && !saving,
+    canSave: isSavable(input, record.saved.slug),
+    canRemove: record.exists && !removal.removed,
     exists: record.exists,
     sessionExpired: sessionExpiredOf(keepAlive.expired, saveState),
     removeFailure: removal.removeFailure,
     save: () => saveWith(),
     publish: () => saveWith(PostStatus.PUBLISH),
     unpublish: async (confirmed: () => Promise<boolean>) => {
-      if (await confirmed()) {
+      if (!saving && await confirmed()) {
         await saveWith(PostStatus.DRAFT)
       }
     },
-    remove: removal.remove,
+    remove: (confirmed: () => Promise<boolean>) => saving ? Promise.resolve() : removal.remove(confirmed),
     replaceMedia: replacedMedia.replace,
   }
 }
