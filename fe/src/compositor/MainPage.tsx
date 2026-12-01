@@ -9,8 +9,8 @@ import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { SessionState } from '../model/Identity.ts'
 import type { Bookmark } from '../model/Bookmark.ts'
 import { PostListView, type PostSummary } from '../model/Post.ts'
-import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd, showsSideAd, showsTopAd } from '../model/route.ts'
-import { SIDE_AD_MEDIA, TOP_AD_MEDIA } from '../model/adsense.ts'
+import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd, showsSideAd } from '../model/route.ts'
+import { FEED_AD_MEDIA, SIDE_AD_MEDIA } from '../model/adsense.ts'
 import { useMatchesMedia } from '../model/useMatchesMedia.ts'
 import { useBlogTheme } from '../model/useBlogTheme.ts'
 import { useListOfRecentBookmarks } from '../model/useBookmarks.ts'
@@ -35,6 +35,8 @@ interface RouteContext {
   session: SessionState
   /** The user's main title: the web page title where no post is open, and what a post's title is followed by. */
   siteName: string
+  /** The In-feed ad for the first item of the list of posts on home, where the screen is phone-sized; else none. */
+  feedAd: ReactNode
 }
 
 /** Renders the content area for one kind of route, given that route. */
@@ -42,7 +44,8 @@ type RouteView<K extends Route['kind']> = (route: Extract<Route, { kind: K }>, c
 
 /** The content area for each kind of route; the mapped type makes sure every kind has one. A page and a post share the body endpoint. */
 const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
-  home: (_route, { session }) => <PostList signedIn={session.status === 'signedIn'} defaultView={PostListView.CARD} />,
+  home: (_route, { session, feedAd }) => <PostList signedIn={session.status === 'signedIn'} defaultView={PostListView.CARD}
+    feedAd={feedAd} />,
   list: (_route, { session }) => <PostList signedIn={session.status === 'signedIn'} />,
   write: (route, { session }) => <SignInGate session={session} need="글을 쓰려면"><PostWriter starter={route.starter ?? undefined}
     template={route.template ?? undefined} /></SignInGate>,
@@ -74,14 +77,15 @@ function asideOf(route: Route, { bookmarks, session }: RouteContext, posts: Remo
   return <RecentPostsAside recent={posts} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)} />
 }
 
-/** The ads around the reading area: the side column on a wide screen (PC), the top banner on a phone-sized one. */
-function useAdsOf(route: Route): { side: ReactNode; top: ReactNode } {
-  const sideAdFits = useMatchesMedia(SIDE_AD_MEDIA)
-  const topAdFits = useMatchesMedia(TOP_AD_MEDIA)
-  return {
-    side: sideAdFits && showsSideAd(route) && <AdSlot position="side" />,
-    top: topAdFits && showsTopAd(route) && <AdSlot position="top" />,
-  }
+/** The side column ad, on a screen wide enough for it (PC) and a route that shows it. */
+function useSideAdOf(route: Route): ReactNode {
+  const fits = useMatchesMedia(SIDE_AD_MEDIA)
+  return fits && showsSideAd(route) ? <AdSlot position="side" /> : undefined
+}
+
+/** The In-feed ad, on a phone-sized screen only. */
+function useFeedAd(): ReactNode {
+  return useMatchesMedia(FEED_AD_MEDIA) ? <AdSlot position="feed" /> : undefined
 }
 
 /** Whether the web page title is just the site name: not where a post is read, whose reader sets it. */
@@ -97,7 +101,7 @@ export function MainPage() {
   const asidePosts = useListOfAsidePosts(recent, session.status === 'signedIn')
   const route = routeOf(window.location.pathname, window.location.search)
   const { theme } = useBlogTheme(session, route.kind === 'user')
-  const context = { bookmarks, session, siteName: theme.mainTheme }
+  const context = { bookmarks, session, siteName: theme.mainTheme, feedAd: useFeedAd() }
   return (
     <div className="main-page">
       {showsSiteTitle(route) && <SiteTitle name={theme.mainTheme} />}
@@ -110,7 +114,7 @@ export function MainPage() {
         bookmarkShown={route.kind === 'bookmark'}
         session={context.session}
       />
-      <Contents aside={asideOf(route, context, asidePosts)} {...useAdsOf(route)}>
+      <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)}>
         <RouteContent route={route} {...context} />
       </Contents>
       <Footer />

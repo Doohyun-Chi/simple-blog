@@ -26,11 +26,7 @@
   display: none;
 }
 
-/* Mobile: an In-feed ad above the post cards, as wide as they are. It is not rendered on wider screens. */
-.ad-slot-top {
-  margin: 1rem 0 0;
-}
-
-.ad-slot-top:has(.adsbygoogle[data-ad-status='unfilled']) {
-  display: none;
+/* Mobile: an In-feed ad as an item of the list of posts, which gives it its room. It is not rendered on wider screens. */
+.ad-slot-feed {
+  margin: 0;
 }
