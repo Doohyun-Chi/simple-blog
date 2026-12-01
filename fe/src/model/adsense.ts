@@ -37,9 +37,12 @@ export interface AdAttributes {
 /** A responsive display unit, sized by AdSense from the width it gets. */
 const RESPONSIVE: AdAttributes = { style: { display: 'block' }, 'data-ad-format': 'auto', 'data-full-width-responsive': 'false' }
 
-/** A display unit created with a Fixed size, within the fixed-size guidelines (min 120x50, one side over 450 at most). */
-function fixedSized(width: number, height: number): AdAttributes {
-  return { style: { display: 'inline-block', width, height } }
+/**
+ * A responsive display unit given an exact size inline, without data-ad-format and data-full-width-responsive, as AdSense's
+ * "How to modify your responsive ad code" allows. The size keeps to the fixed-size guidelines (min 120x50, one side over 450).
+ */
+function exactSized(width: number, height: number): AdAttributes {
+  return { style: { display: 'block', width, height } }
 }
 
 /** An In-feed unit, styled by AdSense to sit among the post cards; its height follows the ad. */
@@ -51,7 +54,7 @@ function inFeed(layoutKey: string): AdAttributes {
 const ATTRIBUTES: Record<AdPosition, AdAttributes> = {
   post: RESPONSIVE,
   aside: RESPONSIVE,
-  side: fixedSized(160, 600),
+  side: exactSized(160, 600),
   top: inFeed(TOP_LAYOUT_KEY),
 }
 
