@@ -14,7 +14,7 @@ const TOC_HEADINGS = 'h1, h2, h3, h4'
 const HEADING_LEVELS: Record<string, number> = { H1: 1, H2: 2, H3: 3, H4: 4 }
 
 /** The headings of the rendered body, in the order they appear; those without text are left out. */
-function entriesOf(body: HTMLElement): TocEntry[] {
+export function entriesOf(body: HTMLElement): TocEntry[] {
   const headings = Array.from(body.querySelectorAll<HTMLElement>(TOC_HEADINGS)).filter((heading) => heading.textContent.trim() !== '')
   const top = Math.min(...headings.map((heading) => HEADING_LEVELS[heading.tagName]))
   return headings.map((heading) => ({ text: heading.textContent.trim(), depth: HEADING_LEVELS[heading.tagName] - top, element: heading }))
