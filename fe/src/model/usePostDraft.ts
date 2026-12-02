@@ -11,6 +11,7 @@ import {
   typedHashTags,
 } from './Post.ts'
 import { mediaSlugOf } from './mediaApi.ts'
+import type { PostBase } from './postMerge.ts'
 import { LIST_PATH } from './route.ts'
 import { useLeaveGuard } from './useLeaveGuard.ts'
 import type { RemoveResult, SaveState } from './useSavePost.ts'
@@ -153,9 +154,12 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
     }
     return saved
   }
-  /** Replaces title, body and tags with the post as it is now elsewhere and counts them as saved; the typed slug stays. */
-  function adopt(latest: { title: string; content: string; hashTags: string }) {
-    fields.fill({ ...latest, slug: fields.slug })
+  /**
+   * Puts `shown` in the editor (the latest post when it is not given) and counts `latest`, the post as it is now elsewhere,
+   * as what was saved, so a merged body still counts as unsaved. The typed slug stays.
+   */
+  function adopt(latest: PostBase, shown: PostBase = latest) {
+    fields.fill({ ...shown, slug: fields.slug })
     record.updateSaved({ ...latest, slug: record.saved.slug })
   }
   return {

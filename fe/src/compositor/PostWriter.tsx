@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { PostInput, PostStarter, PostType } from '../model/Post.ts'
 import { useIdleInterval } from '../model/useIdleInterval.ts'
-import { usePostVersion } from '../model/usePostVersion.ts'
+import { type PostStart, usePostVersion } from '../model/usePostVersion.ts'
 import { useSavePost } from '../model/useSavePost.ts'
 import { useTemplateSave } from '../model/useTemplateSave.ts'
 
@@ -22,9 +22,14 @@ interface PostWriterProps {
   templatePurpose?: string | null
 }
 
+/** What the editor of a post that exists starts from: its version and the body it was read with. */
+function startOf(initial: PostInput): PostStart {
+  return { version: initial.version ?? 0, base: { title: initial.title, content: initial.content, hashTags: initial.hashTags ?? '' } }
+}
+
 /** The content area for /write and /edit/{slug}: the editor, saving through the backend; a template keeps its purpose too. */
 export function PostWriter({ initial, contentType, starter, template, templatePurpose }: PostWriterProps) {
-  const postVersion = usePostVersion(initial?.version ?? null)
+  const postVersion = usePostVersion(initial === undefined ? null : startOf(initial))
   const idleMinutes = useIdleInterval()
   const { state, save, remove } = useSavePost(initial?.slug ?? null, postVersion)
   const templateSave = useTemplateSave(save, templatePurpose)

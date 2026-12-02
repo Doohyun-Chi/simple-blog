@@ -67,7 +67,7 @@ export function useSavePost(existingSlug: string | null, postVersion: PostVersio
     try {
       const existing = savedSlug.current
       const body = await (existing === null ? createPost(input) : updatePost(existing, { ...input, version: postVersion.current() }))
-      postVersion.adopt(body.version)
+      postVersion.adopt(body.version, { title: body.title, content: body.content, hashTags: body.hashTags })
       savedSlug.current = input.slug
       updateState({ status: 'saved', slug: input.slug })
       return true

@@ -10,11 +10,11 @@ interface EditConflictProps {
 
 /** What the editor shows about a post that changed elsewhere: the notice above it, and the dialog with the choices. */
 export function EditConflict({ conflict, mine }: EditConflictProps) {
-  const { latest, stale } = conflict
+  const { latest, stale, merge } = conflict
   return (
     <>
       {stale !== null && <StaleNotice stale={stale} onReadLatest={() => void conflict.readLatest()} />}
-      {latest !== null && <ConflictDialog latest={latest} mine={mine} onApply={conflict.apply} onClose={conflict.close} />}
+      {latest !== null && <ConflictDialog latest={latest} mine={mine} merge={merge} onApply={conflict.apply} onClose={conflict.close} />}
     </>
   )
 }
