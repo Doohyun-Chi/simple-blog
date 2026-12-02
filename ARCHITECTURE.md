@@ -4,4 +4,4 @@
 
 | 주제 | 설계 문서 | 상태 | 회고 |
 | --- | --- | --- | --- |
-| 덮어쓰기 방지 - 편집 충돌 감지 | [architecture-for-post-overwrite-protection](https://www.chidoo.me/post/architecture-for-post-overwrite-protection) | 초안 | |
+| 덮어쓰기 방지 - 편집 충돌 감지 | [architecture-for-post-overwrite-protection](https://www.chidoo.me/post/architecture-for-post-overwrite-protection) | 구현 완료 (main) | [retro-post-overwrite-protection](https://www.chidoo.me/post/retro-post-overwrite-protection) |
