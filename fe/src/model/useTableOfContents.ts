@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { headingOfLink } from './postLink.ts'
 
 /** A heading of the body as the table of contents lists it. `depth` is 0 for the highest level the body uses. */
 export interface TocEntry {
@@ -41,7 +42,67 @@ export function useTableOfContents(): TableOfContents {
   return { readBody, entries }
 }
 
-/** Scrolls the body so the heading of the entry shows at the top of the view. */
-export function scrollToEntry(entry: TocEntry) {
-  entry.element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+/** Scrolls the body so the heading of the entry shows at the top of the view; smoothly unless told otherwise. */
+export function scrollToEntry(entry: TocEntry, behavior: ScrollBehavior = 'smooth') {
+  entry.element.scrollIntoView({ behavior, block: 'start' })
+}
+
+/** The first entry whose heading reads `text`, which a link to a heading of the body names; null when the body has none. */
+export function entryOfHeading(entries: TocEntry[], text: string): TocEntry | null {
+  return entries.find((entry) => entry.text === text) ?? null
+}
+
+/** Scrolls to the heading the address's `#…` names, if the body has it. */
+function revealHashedHeading(entries: TocEntry[], behavior: ScrollBehavior) {
+  const heading = headingOfLink(window.location.hash)
+  const entry = heading === null ? null : entryOfHeading(entries, heading)
+  if (entry !== null) {
+    scrollToEntry(entry, behavior)
+  }
+}
+
+/** How long after opening the page the heading is held in place while the content above it settles. */
+const SETTLE_MS = 3000
+
+/** The events that show the reader has taken over the scrolling. */
+const READER_INPUTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+
+/**
+ * Holds the page at the heading its address names as the content above it loads: images and the like push the heading
+ * down, and a jump made before that would leave it below the view. It re-aligns whenever the body changes size, until the
+ * reader scrolls or SETTLE_MS has passed. Returns what ends it.
+ */
+function holdAtHashedHeading(entries: TocEntry[]): () => void {
+  const body = entries[0]?.element.parentElement
+  if (body === null || body === undefined || headingOfLink(window.location.hash) === null) {
+    return () => {}
+  }
+  const align = () => revealHashedHeading(entries, 'instant')
+  const observer = new ResizeObserver(align)
+  const timer = window.setTimeout(() => observer.disconnect(), SETTLE_MS)
+  const stop = () => {
+    observer.disconnect()
+    window.clearTimeout(timer)
+    READER_INPUTS.forEach((type) => window.removeEventListener(type, stop))
+  }
+  READER_INPUTS.forEach((type) => window.addEventListener(type, stop, { once: true }))
+  observer.observe(body)
+  align()
+  return stop
+}
+
+/**
+ * Brings the body to the heading the address names: once the headings are read, for a page opened with a `#…`, and again
+ * whenever the fragment changes, as with Back after following a link to a heading.
+ */
+export function useHashedHeading(entries: TocEntry[]) {
+  useEffect(() => {
+    const reveal = () => revealHashedHeading(entries, 'smooth')
+    const release = holdAtHashedHeading(entries)
+    window.addEventListener('hashchange', reveal)
+    return () => {
+      release()
+      window.removeEventListener('hashchange', reveal)
+    }
+  }, [entries])
 }

@@ -24,3 +24,17 @@
   text-overflow: ellipsis;
   color: var(--ds-color-accent-default);
 }
+
+/* The address of a link to a heading of the body is a button that scrolls the editor, drawn like the address of other links. */
+button.link-preview-url {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:enabled {
+    text-decoration: underline;
+  }
+}
