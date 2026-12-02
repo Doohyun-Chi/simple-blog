@@ -22,7 +22,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * The tools of the MCP server over posts (be/mcpapispec.yaml): three that read and two that write drafts, and one that reads
+ * The tools of the MCP server over posts (be/mcpapispec.yaml): four that read and two that write drafts, and one that reads
  * the source of an image a post shows, such as a draw.io diagram. They run as the
  * user of the current request, which the MCP access key filter has put in place, so they go through {@link PostService}
  * like the editor does and follow its rules. A tool that cannot do what was asked answers a result with {@code isError}.
@@ -38,14 +38,17 @@ public class McpPostTools {
 
 	private final MediaService mediaService;
 
+	private final TemplateService templateService;
+
 	private final ObjectMapper mapper;
 
 	public McpPostTools(PostService postService, PostListService postListService, UserService userService, MediaService mediaService,
-			ObjectMapper mapper) {
+			TemplateService templateService, ObjectMapper mapper) {
 		this.postService = postService;
 		this.postListService = postListService;
 		this.userService = userService;
 		this.mediaService = mediaService;
+		this.templateService = templateService;
 		this.mapper = mapper;
 	}
 
@@ -65,6 +68,7 @@ public class McpPostTools {
 		return switch (name) {
 			case "list_posts" -> summaries(null, args);
 			case "search_posts" -> summaries(args.requiredText("query"), args);
+			case "list_templates" -> this.templateService.listOfTemplates();
 			case "read_post" -> contentOf(visible(args.requiredText("slug")));
 			case "read_media_source" -> this.mediaService.sourceText(args.requiredText("slug"));
 			case "create_post" -> contentOf(create(args));

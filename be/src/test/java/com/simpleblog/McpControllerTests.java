@@ -13,7 +13,9 @@ import com.simpleblog.dto.ImageUpload;
 import com.simpleblog.entity.BlogUser;
 import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostStatus;
+import com.simpleblog.entity.PostTemplate;
 import com.simpleblog.repository.PostRepository;
+import com.simpleblog.repository.PostTemplateRepository;
 import com.simpleblog.service.MediaService;
 import com.simpleblog.service.UserService;
 import com.simpleblog.service.UserSettingService;
@@ -70,6 +72,9 @@ class McpControllerTests {
 
 	@Autowired
 	private PostRepository postRepository;
+
+	@Autowired
+	private PostTemplateRepository templateRepository;
 
 	private BlogUser owner;
 
@@ -132,11 +137,13 @@ class McpControllerTests {
 		rpc(this.key, "{\"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"ping\"}").andExpect(status().isOk())
 			.andExpect(jsonPath("$.result").isEmpty());
 		rpc(this.key, "{\"jsonrpc\": \"2.0\", \"id\": 3, \"method\": \"tools/list\"}").andExpect(status().isOk())
-			.andExpect(jsonPath("$.result.tools.length()").value(6))
+			.andExpect(jsonPath("$.result.tools.length()").value(7))
 			.andExpect(jsonPath("$.result.tools[0].name").value("list_posts"))
 			.andExpect(jsonPath("$.result.tools[3].name").value("read_media_source"))
 			.andExpect(jsonPath("$.result.tools[3].annotations.readOnlyHint").value(true))
-			.andExpect(jsonPath("$.result.tools[5].name").value("update_post"));
+			.andExpect(jsonPath("$.result.tools[5].name").value("update_post"))
+			.andExpect(jsonPath("$.result.tools[6].name").value("list_templates"))
+			.andExpect(jsonPath("$.result.tools[6].annotations.readOnlyHint").value(true));
 	}
 
 	@Test
@@ -269,6 +276,29 @@ class McpControllerTests {
 				.value(org.hamcrest.Matchers.containsString("<edge from=\"2\" id=\"4\" to=\"3\">HTTPS</edge>")));
 		savePost(this.owner.id(), "plain", PostStatus.DRAFT);
 		call("read_post", "{\"slug\": \"plain\"}").andExpect(jsonPath("$.result.structuredContent.diagrams.length()").value(0));
+	}
+
+	private void saveTemplate(long authorId, String slug, PostStatus status) {
+		Post post = Post.templateOf(authorId, "Name " + slug, slug, "body of " + slug, "a", LocalDateTime.of(2026, 11, 1, 0, 0));
+		post.moveTo(status, LocalDateTime.of(2026, 11, 1, 0, 0));
+		this.templateRepository.save(PostTemplate.of(this.postRepository.save(post), "Name " + slug, "for " + slug));
+	}
+
+	@Test
+	void listsTheTemplatesTheUserMayWriteFromAndReadsOneLikeAPost() throws Exception {
+		BlogUser other = this.userService.registration("other@example.com", "google");
+		saveTemplate(this.owner.id(), "template-mine", PostStatus.DRAFT);
+		saveTemplate(other.id(), "template-open", PostStatus.PUBLISH);
+		saveTemplate(other.id(), "template-secret", PostStatus.DRAFT);
+		call("list_templates", "{}").andExpect(jsonPath("$.result.isError").value(false))
+			.andExpect(jsonPath("$.result.structuredContent.templates.length()").value(2))
+			.andExpect(jsonPath("$.result.structuredContent.templates[0].slug").value("template-mine"))
+			.andExpect(jsonPath("$.result.structuredContent.templates[0].mine").value(true))
+			.andExpect(jsonPath("$.result.structuredContent.templates[1].slug").value("template-open"))
+			.andExpect(jsonPath("$.result.structuredContent.templates[1].purpose").value("for template-open"));
+		call("read_post", "{\"slug\": \"template-open\"}").andExpect(jsonPath("$.result.structuredContent.type").value("template"))
+			.andExpect(jsonPath("$.result.structuredContent.content").value("body of template-open"));
+		call("read_post", "{\"slug\": \"template-secret\"}").andExpect(jsonPath("$.result.isError").value(true));
 	}
 
 }
