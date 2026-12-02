@@ -245,7 +245,11 @@ export function PostEditor(props: PostEditorProps) {
             className="post-editor-body mdxeditor-full-height"
             contentEditableClassName="post-editor-content"
             markdown={draft.content}
-            onChange={(value) => {
+            onChange={(value, normalized) => {
+              if (normalized) {
+                draft.normalize(value)
+                return
+              }
               draft.editContent(value)
               updateImageNote(null)
             }}

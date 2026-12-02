@@ -47,6 +47,8 @@ function useDraftFields(initial: PostInput, touch: () => void) {
     editTitle: touched(updateTitle),
     editSlug: touched((value) => updateSlug(cleanSlug(value))),
     editContent: touched(updateContent),
+    /** The body as the editor first writes it back; nothing was typed, so the keep-alive is not touched. */
+    normalizeContent: updateContent,
     editTags: touched(updateTypedTags),
   }
 }
@@ -162,9 +164,18 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
     fields.fill({ ...shown, slug: fields.slug })
     record.updateSaved({ ...latest, slug: record.saved.slug })
   }
+  /**
+   * The editor writes the body it opened with back in its own Markdown style (bullets, spacing, escapes). That is the same post,
+   * so it becomes what counts as saved too, and the post is not unsaved before anything was typed.
+   */
+  function normalize(content: string) {
+    fields.normalizeContent(content)
+    record.updateSaved((saved) => ({ ...saved, content }))
+  }
   return {
     ...fields,
     adopt,
+    normalize,
     savedSlug: record.saved.slug,
     published: record.published,
     unsaved,
