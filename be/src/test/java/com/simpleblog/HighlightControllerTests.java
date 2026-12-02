@@ -92,17 +92,17 @@ class HighlightControllerTests {
 			.andExpect(jsonPath("$.posts[0].thumbnail").value((Object) null))
 			.andExpect(jsonPath("$.posts[0].excerpt").value("b"))
 			.andExpect(jsonPath("$.posts[0].liked").doesNotExist());
-		highlights("12").andExpect(jsonPath("$.posts[3].thumbnail").value("http://localhost/m/a.png"));
+		highlights("30").andExpect(jsonPath("$.posts[3].thumbnail").value("http://localhost/m/a.png"));
 	}
 
 	@Test
 	void givesEachOriginItsOwnThumbnails() throws Exception {
-		highlights("12").andExpect(jsonPath("$.posts[3].thumbnail").value("http://localhost/m/a.png"));
-		this.mockMvc.perform(get(HIGHLIGHTS).param("limit", "12").with((request) -> {
+		highlights("30").andExpect(jsonPath("$.posts[3].thumbnail").value("http://localhost/m/a.png"));
+		this.mockMvc.perform(get(HIGHLIGHTS).param("limit", "30").with((request) -> {
 			request.setServerName("blog.example.com");
 			return request;
 		})).andExpect(jsonPath("$.posts[3].thumbnail").value("http://blog.example.com/m/a.png"));
-		highlights("12").andExpect(jsonPath("$.posts[3].thumbnail").value("http://localhost/m/a.png"));
+		highlights("30").andExpect(jsonPath("$.posts[3].thumbnail").value("http://localhost/m/a.png"));
 	}
 
 	@Test
@@ -114,8 +114,13 @@ class HighlightControllerTests {
 	}
 
 	@Test
-	void refusesALimitOutsideOneToTwelveOrNotAnInteger() throws Exception {
-		for (String limit : new String[] { "0", "13", "-1", "six", "1.5" }) {
+	void acceptsALimitUpToThirty() throws Exception {
+		highlights("30").andExpect(status().isOk()).andExpect(jsonPath("$.posts", hasSize(4)));
+	}
+
+	@Test
+	void refusesALimitOutsideOneToThirtyOrNotAnInteger() throws Exception {
+		for (String limit : new String[] { "0", "31", "-1", "six", "1.5" }) {
 			highlights(limit).andExpect(status().isBadRequest());
 		}
 	}

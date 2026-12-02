@@ -21,7 +21,7 @@ public class HighlightService {
 
 	public static final int MIN_LIMIT = 1;
 
-	public static final int MAX_LIMIT = 12;
+	public static final int MAX_LIMIT = 30;
 
 	private final PostRepository postRepository;
 
