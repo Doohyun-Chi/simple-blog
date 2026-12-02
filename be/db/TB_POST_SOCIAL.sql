@@ -16,11 +16,16 @@ CREATE TABLE IF NOT EXISTS TB_POST_SOCIAL (
   INDEX IDX_TB_POST_SOCIAL_POST_VALID (POST_ID, IS_VALID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
--- The number of valid likes of a post, one row per post once it is first liked.
+-- The number of valid likes of a post, one row per post once it is first liked. The SOCIAL_COUNT index serves the highlights
+-- (GET /public/api/v1/highlights), which read the most liked posts.
 CREATE TABLE IF NOT EXISTS TB_POST_SOCIAL_STAT (
   ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   POST_ID BIGINT UNSIGNED NOT NULL,
   SOCIAL_COUNT INT NOT NULL DEFAULT 0,
   PRIMARY KEY (ID),
-  UNIQUE INDEX IDX_TB_POST_SOCIAL_STAT_POST (POST_ID)
+  UNIQUE INDEX IDX_TB_POST_SOCIAL_STAT_POST (POST_ID),
+  INDEX IDX_TB_POST_SOCIAL_STAT_COUNT (SOCIAL_COUNT)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- A database that already has the table: CREATE TABLE IF NOT EXISTS does not change it, so add the index once.
+-- CREATE INDEX IDX_TB_POST_SOCIAL_STAT_COUNT ON TB_POST_SOCIAL_STAT (SOCIAL_COUNT);
