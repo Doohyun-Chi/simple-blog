@@ -1,0 +1,62 @@
+/* The choices of the conflict dialog, one under another, like the template popup's. */
+.conflict-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.conflict-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.conflict-choice-checked {
+  border-color: var(--ds-color-accent-default);
+  background: var(--ds-color-bg-surface);
+}
+
+.conflict-choice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.conflict-choice-name {
+  color: var(--ds-color-text-primary);
+}
+
+.conflict-choice-hint {
+  font-size: 0.85em;
+  color: var(--ds-color-text-tertiary);
+}
+
+/* The difference: collapsed under its summary; opened, it scrolls inside the dialog. */
+.conflict-diff summary {
+  cursor: pointer;
+}
+
+.conflict-diff-body {
+  max-height: 40vh;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  overflow: auto;
+  border: 1px solid var(--ds-color-border-default);
+  border-radius: 6px;
+}
+
+.conflict-diff ins {
+  color: var(--ds-color-text-primary);
+  background: rgb(46 160 67 / 0.25);
+  text-decoration: none;
+}
+
+.conflict-diff del {
+  color: var(--ds-color-text-primary);
+  background: rgb(248 81 73 / 0.25);
+}

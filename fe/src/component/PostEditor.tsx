@@ -38,7 +38,6 @@ import {
   type PostStarter,
   PostType,
 } from '../model/Post.ts'
-import { EditorDiffContext } from '../model/EditorDiff.ts'
 import { FullScreenContext } from '../model/FullScreen.ts'
 import { ReplacedMediaContext } from '../model/ReplacedMedia.ts'
 import { uploadFailureText } from '../model/Media.ts'
@@ -49,7 +48,6 @@ import type { PostVersionHandle } from '../model/usePostVersion.ts'
 import { useTemplateMaking } from '../model/useTemplateMaking.ts'
 import type { RemoveResult, SaveState } from '../model/useSavePost.ts'
 import type { TemplateInfo } from '../model/useTemplateSave.ts'
-import { DiffViewSwitch } from './DiffViewSwitch.tsx'
 import { EditConflict } from './EditConflict.tsx'
 import { FullScreenToggle } from './FullScreenToggle.tsx'
 import { HintedField, PostEditorField } from './PostEditorField.tsx'
@@ -97,9 +95,9 @@ const searchBarPlugin = realmPlugin({
 /**
  * Plugins for the body editor: Markdown formatting, links, images and code blocks, and a toolbar for them. An image
  * picked in the toolbar, dropped on the editor or pasted is sent to the backend as it is, which gives it a unique slug
- * from its file name; `onImageFailed` hears why one was not sent. `diffMarkdown` is the latest post's body the diff mode compares with.
+ * from its file name; `onImageFailed` hears why one was not sent.
  */
-function editorPlugins(onImageFailed: (error: unknown) => void, diffMarkdown: string) {
+function editorPlugins(onImageFailed: (error: unknown) => void) {
   async function uploadedImageUrl(file: File): Promise<string> {
     try {
       return mediaFileUrl(await uploadImage(file))
@@ -123,12 +121,11 @@ function editorPlugins(onImageFailed: (error: unknown) => void, diffMarkdown: st
     imagePlugin({ imageUploadHandler: uploadedImageUrl, EditImageToolbar: DrawioImageToolbar as FC }),
     codeBlockPlugin({ defaultCodeBlockLanguage: '', codeBlockEditorDescriptors: [MERMAID_CODE_BLOCK] }),
     codeMirrorPlugin({ codeBlockLanguages: CODE_LANGUAGES }),
-    diffSourcePlugin({ viewMode: 'rich-text', diffMarkdown }),
+    diffSourcePlugin({ viewMode: 'rich-text' }),
     markdownShortcutPlugin(),
     toolbarPlugin({
       toolbarContents: () => (
         <>
-          <DiffViewSwitch />
           <ViewModeToggle>
             <UndoRedo />
             <BlockTypeSelect />
@@ -199,13 +196,13 @@ export function PostEditor(props: PostEditorProps) {
   const [fullScreen, updateFullScreen] = useState(false)
   const [imageNote, updateImageNote] = useState<string | null>(null)
   const conflict = useEditConflict({ saveState, draft, postVersion, idleMinutes })
-  const plugins = useMemo(() => editorPlugins((error) => updateImageNote(uploadFailureText(error)), conflict.diffMarkdown), [conflict.diffMarkdown])
+  const plugins = useMemo(() => editorPlugins((error) => updateImageNote(uploadFailureText(error))), [])
   const making = useTemplateMaking({ title: draft.title, savedSlug: draft.savedSlug, unsaved: draft.unsaved, save: draft.save })
   return (
     <FullScreenContext value={{ on: fullScreen, toggle: () => updateFullScreen((on) => !on) }}>
       <form className={fullScreen ? 'post-editor post-editor-full-screen' : 'post-editor'} aria-label="글 작성"
         onSubmit={(event) => event.preventDefault()} onKeyDown={conflict.activity}>
-        <EditConflict conflict={conflict} />
+        <EditConflict conflict={conflict} mine={draft.content} />
         <TemplateInfoFields info={templateInfo} />
         <div className="post-editor-title-line">
           <HintedField
@@ -243,20 +240,18 @@ export function PostEditor(props: PostEditorProps) {
           note={<SlugNote slug={draft.slug} savedSlug={draft.savedSlug} />}
         />
         <ReplacedMediaContext value={draft.replaceMedia}>
-          <EditorDiffContext value={conflict.diffRequests}>
-            <MDXEditor
-              key={draft.filled}
-              className="post-editor-body mdxeditor-full-height"
-              contentEditableClassName="post-editor-content"
-              markdown={draft.content}
-              onChange={(value) => {
-                draft.editContent(value)
-                updateImageNote(null)
-              }}
-              placeholder="본문"
-              plugins={plugins}
-            />
-          </EditorDiffContext>
+          <MDXEditor
+            key={draft.filled}
+            className="post-editor-body mdxeditor-full-height"
+            contentEditableClassName="post-editor-content"
+            markdown={draft.content}
+            onChange={(value) => {
+              draft.editContent(value)
+              updateImageNote(null)
+            }}
+            placeholder="본문"
+            plugins={plugins}
+          />
         </ReplacedMediaContext>
         {imageNote !== null && <FieldHint note={imageNote} />}
         {draft.sessionExpired && <SessionExpiredNote />}

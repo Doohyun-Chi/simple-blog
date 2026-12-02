@@ -11,18 +11,18 @@ interface ViewModeToggleProps {
 
 /**
  * Toolbar contents that depend on the mode, and the one button that flips between the rich editor and the Markdown
- * source (from the diff against the latest post it goes back to the rich editor). Its icon, title and label show the mode it switches to, using Tabler icons. Needs the diffSourcePlugin.
+ * source. Its icon, title and label show the mode it switches to, using Tabler icons. Needs the diffSourcePlugin.
  */
 export function ViewModeToggle({ children }: ViewModeToggleProps) {
   const [viewMode] = useCellValues(viewMode$)
   const changeViewMode = usePublisher(viewMode$)
-  const rich = viewMode === 'rich-text'
-  const label = rich ? 'Markdown으로 보기' : '편집기로 보기'
+  const source = viewMode === 'source'
+  const label = source ? '편집기로 보기' : 'Markdown으로 보기'
   return (
     <>
-      {rich ? children : <Text variant="small" tone="tertiary">{viewMode === 'diff' ? '최신 글과의 차이' : 'Markdown 소스'}</Text>}
-      <IconButton className="view-mode-toggle" icon={rich ? IconMarkdown : IconEdit} label={label} size="sm"
-        onClick={() => changeViewMode(rich ? 'source' : 'rich-text')} />
+      {source ? <Text variant="small" tone="tertiary">Markdown 소스</Text> : children}
+      <IconButton className="view-mode-toggle" icon={source ? IconEdit : IconMarkdown} label={label} size="sm"
+        onClick={() => changeViewMode(source ? 'rich-text' : 'source')} />
     </>
   )
 }
