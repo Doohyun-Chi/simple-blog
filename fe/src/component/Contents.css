@@ -39,9 +39,11 @@
     overflow-y: auto;
   }
 
+  /* Clipped, not hidden: hidden would make the body a scroll container, and a sticky element in it (the front page tabs) would stick to it, not to the scrolling area. */
   .contents-body {
     flex: 0 0 auto;
     padding-right: 0;
+    overflow-x: clip;
     overflow-y: visible;
   }
 

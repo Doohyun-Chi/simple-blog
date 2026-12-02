@@ -568,11 +568,11 @@ paths:
         - name: limit
           in: query
           required: false
-          description: How many highlights at most, 1 to 12.
+          description: How many highlights at most, 1 to 30.
           schema:
             type: integer
             minimum: 1
-            maximum: 12
+            maximum: 30
             default: 6
       responses:
         '200':
@@ -592,7 +592,7 @@ paths:
                     thumbnail: null
                     excerpt: KPI는 ...
         '400':
-          description: limit is not an integer from 1 to 12. The response body is not part of the contract.
+          description: limit is not an integer from 1 to 30. The response body is not part of the contract.
   /public/api/v1/post:
     post:
       summary: Create a post

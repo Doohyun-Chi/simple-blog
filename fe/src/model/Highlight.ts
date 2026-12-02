@@ -21,8 +21,11 @@ export interface HighlightList {
   posts: PostHighlight[]
 }
 
-/** How many highlights the front page asks for, which is also the backend's default limit. */
-export const HIGHLIGHT_COUNT = 6
+/** How many highlights the front page asks for at most: the backend's largest limit, all in one list. */
+export const HIGHLIGHT_LIMIT = 30
+
+/** How many places of cards the front page holds while the highlights load. */
+export const HIGHLIGHT_SKELETON_COUNT = 6
 
 /** Whether the front page offers the highlights: while they load, and when there is a post to show. Not when there is none or they failed. */
 export function offersHighlights(highlights: Remote<PostHighlight[]>): boolean {
