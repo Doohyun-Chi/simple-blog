@@ -13,7 +13,7 @@
     "@lexical/react": "^0.48.0",
     "@mdxeditor/editor": "^4.5.0",
     "@tabler/icons-react": "^3.52.0",
-    "design-system": "github:Doohyun-Chi/design-system#v0.5.0",
+    "design-system": "github:Doohyun-Chi/design-system#v0.5.1",
     "htmldiff-js": "^1.0.5",
     "lexical": "^0.48.0",
     "mermaid": "^12.3.0",
