@@ -1,8 +1,13 @@
 package com.simpleblog.service;
 
 import com.simpleblog.component.McpArguments;
+import com.simpleblog.component.PostSections;
+import com.simpleblog.component.SectionMode;
 import com.simpleblog.dto.McpPostContent;
+import com.simpleblog.dto.McpPostSection;
+import com.simpleblog.dto.McpPostSectionStructure;
 import com.simpleblog.dto.McpPostSummaries;
+import com.simpleblog.dto.McpPostVersion;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostInput;
 import com.simpleblog.dto.PostListRequest;
@@ -25,7 +30,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * The tools of the MCP server over posts (be/mcpapispec.yaml): four that read and two that write drafts, and one that reads
+ * The tools of the MCP server over posts (be/mcpapispec.yaml): six that read, three that write drafts, and one that reads
  * the source of an image a post shows, such as a draw.io diagram. They run as the
  * user of the current request, which the MCP access key filter has put in place, so they go through {@link PostService}
  * like the editor does and follow its rules. A tool that cannot do what was asked answers a result with {@code isError}.
@@ -79,6 +84,9 @@ public class McpPostTools {
 			case "read_media_source" -> this.mediaService.sourceText(args.requiredText("slug"));
 			case "create_post" -> contentOf(create(args));
 			case "update_post" -> contentOf(update(args));
+			case "read_post_section_structure" -> structureOf(args.requiredText("slug"));
+			case "read_post_section" -> sectionOf(args.requiredText("slug"), args.requiredText("heading"));
+			case "update_post_section" -> updateSection(args);
 			default -> throw McpException.invalidParams("Unknown tool: " + name);
 		};
 	}
@@ -120,6 +128,40 @@ public class McpPostTools {
 				given(args.optionalText("content"), current.content()), null, args.optionalText("hashTags"), null,
 				baseVersion);
 		return this.postService.updatePost(slug, input, PostSource.MCP);
+	}
+
+	private McpPostSectionStructure structureOf(String slug) {
+		PostBody body = visible(slug);
+		return McpPostSectionStructure.of(body.slug(), body.version(), new PostSections(body.content()));
+	}
+
+	/** One section of the post with the simplified sources of the diagrams that section shows. */
+	private McpPostSection sectionOf(String slug, String heading) {
+		PostBody body = visible(slug);
+		PostSections sections = new PostSections(body.content());
+		String text = sections.textOf(sections.named(heading));
+		return new McpPostSection(body.slug(), body.version(), heading, text, this.mediaService.listOfDiagrams(text));
+	}
+
+	/** Changes one section of a draft of the user, by the rules of {@link #update}; only the version of the saved post is answered. */
+	private McpPostVersion updateSection(McpArguments args) {
+		String heading = args.requiredText("heading");
+		SectionMode mode = SectionMode.of(args.requiredText("mode"));
+		String content = args.requiredText("content");
+		PostBody saved = this.postService.reviseContent(args.requiredText("slug"), args.requiredLong("baseVersion"),
+				(current) -> edited(current, heading, mode, content), PostSource.MCP);
+		return new McpPostVersion(saved.slug(), saved.version());
+	}
+
+	/** The content with the section changed, which must leave the headings of the post as they are: they change with update_post. */
+	private String edited(String current, String heading, SectionMode mode, String content) {
+		PostSections sections = new PostSections(current);
+		String result = mode.apply(sections, sections.named(heading), content);
+		if (!new PostSections(result).listOfHeadings().equals(sections.listOfHeadings())) {
+			throw new McpToolException("The content would change the headings of the post. Change the structure with update_post: "
+					+ "replace may only hold the subsection headings of the section as they are, and append no heading");
+		}
+		return result;
 	}
 
 	/** The answer of an update that lost a race with another save between its read and its write. */

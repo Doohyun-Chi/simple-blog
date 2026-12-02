@@ -1,5 +1,6 @@
 package com.simpleblog;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -139,13 +140,17 @@ class McpControllerTests {
 		rpc(this.key, "{\"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"ping\"}").andExpect(status().isOk())
 			.andExpect(jsonPath("$.result").isEmpty());
 		rpc(this.key, "{\"jsonrpc\": \"2.0\", \"id\": 3, \"method\": \"tools/list\"}").andExpect(status().isOk())
-			.andExpect(jsonPath("$.result.tools.length()").value(7))
+			.andExpect(jsonPath("$.result.tools.length()").value(10))
 			.andExpect(jsonPath("$.result.tools[0].name").value("list_posts"))
 			.andExpect(jsonPath("$.result.tools[3].name").value("read_media_source"))
 			.andExpect(jsonPath("$.result.tools[3].annotations.readOnlyHint").value(true))
 			.andExpect(jsonPath("$.result.tools[5].name").value("update_post"))
 			.andExpect(jsonPath("$.result.tools[6].name").value("list_templates"))
-			.andExpect(jsonPath("$.result.tools[6].annotations.readOnlyHint").value(true));
+			.andExpect(jsonPath("$.result.tools[6].annotations.readOnlyHint").value(true))
+			.andExpect(jsonPath("$.result.tools[7].name").value("read_post_section_structure"))
+			.andExpect(jsonPath("$.result.tools[8].annotations.readOnlyHint").value(true))
+			.andExpect(jsonPath("$.result.tools[9].name").value("update_post_section"))
+			.andExpect(jsonPath("$.result.tools[9].annotations.readOnlyHint").value(false));
 	}
 
 	@Test
@@ -327,6 +332,130 @@ class McpControllerTests {
 		call("read_post", "{\"slug\": \"template-open\"}").andExpect(jsonPath("$.result.structuredContent.type").value("template"))
 			.andExpect(jsonPath("$.result.structuredContent.content").value("body of template-open"));
 		call("read_post", "{\"slug\": \"template-secret\"}").andExpect(jsonPath("$.result.isError").value(true));
+	}
+
+	private static final String SECTIONED = "# Doc\n\n## Log\n\n| a |\n| - |\n| 1 |\n\n## Other\n\ntext\n\n### Deep\n\nx\n";
+
+	private void saveSectioned(String slug, PostStatus status) {
+		Post post = Post.draftOf(this.owner.id(), "T", slug, SECTIONED, "a", PostSource.EDITOR, LocalDateTime.of(2026, 11, 1, 0, 0));
+		post.moveTo(status, LocalDateTime.of(2026, 11, 1, 0, 0));
+		this.postRepository.save(post);
+	}
+
+	@Test
+	void listsTheSectionsOfAPostWithoutItsContent() throws Exception {
+		saveSectioned("sectioned", PostStatus.DRAFT);
+		call("read_post_section_structure", "{\"slug\": \"sectioned\"}")
+			.andExpect(jsonPath("$.result.isError").value(false))
+			.andExpect(jsonPath("$.result.structuredContent.version").value(0))
+			.andExpect(jsonPath("$.result.structuredContent.content").doesNotExist())
+			.andExpect(jsonPath("$.result.structuredContent.sections.length()").value(4))
+			.andExpect(jsonPath("$.result.structuredContent.sections[1].heading").value("## Log"))
+			.andExpect(jsonPath("$.result.structuredContent.sections[1].level").value(2))
+			.andExpect(jsonPath("$.result.structuredContent.sections[1].length").value(27))
+			.andExpect(jsonPath("$.result.structuredContent.sections[3].heading").value("### Deep"));
+		call("read_post_section_structure", "{\"slug\": \"missing\"}").andExpect(jsonPath("$.result.isError").value(true));
+		call("read_post_section_structure", "{}").andExpect(jsonPath("$.error.code").value(-32602));
+	}
+
+	@Test
+	void readsOneSectionWithItsSubsections() throws Exception {
+		saveSectioned("sectioned", PostStatus.DRAFT);
+		call("read_post_section", "{\"slug\": \"sectioned\", \"heading\": \"## Other\"}")
+			.andExpect(jsonPath("$.result.isError").value(false))
+			.andExpect(jsonPath("$.result.structuredContent.version").value(0))
+			.andExpect(jsonPath("$.result.structuredContent.heading").value("## Other"))
+			.andExpect(jsonPath("$.result.structuredContent.content").value("## Other\n\ntext\n\n### Deep\n\nx\n"))
+			.andExpect(jsonPath("$.result.structuredContent.diagrams.length()").value(0));
+		call("read_post_section", "{\"slug\": \"sectioned\", \"heading\": \"## Nope\"}")
+			.andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("'## Log', '## Other'")));
+		call("read_post_section", "{\"slug\": \"sectioned\"}").andExpect(jsonPath("$.error.code").value(-32602));
+	}
+
+	@Test
+	void readsTheDiagramsOfTheSectionOnly() throws Exception {
+		this.mediaService.uploadImage(this.owner.id(), new ImageUpload("a.png", PNG, "content", "flow", false, DIAGRAM, "drawio"));
+		Post post = Post.draftOf(this.owner.id(), "T", "two-parts", "## One\n![d](/public/api/v1/media/flow)\n## Two\ntext\n", "",
+				PostSource.EDITOR, LocalDateTime.of(2026, 11, 1, 0, 0));
+		this.postRepository.save(post);
+		call("read_post_section", "{\"slug\": \"two-parts\", \"heading\": \"## One\"}")
+			.andExpect(jsonPath("$.result.structuredContent.diagrams.length()").value(1));
+		call("read_post_section", "{\"slug\": \"two-parts\", \"heading\": \"## Two\"}")
+			.andExpect(jsonPath("$.result.structuredContent.diagrams.length()").value(0));
+	}
+
+	@Test
+	void appendsToASectionAndRaisesTheVersion() throws Exception {
+		saveSectioned("sectioned", PostStatus.DRAFT);
+		call("update_post_section", "{\"slug\": \"sectioned\", \"baseVersion\": 0, \"heading\": \"## Log\", \"mode\": \"append\", "
+				+ "\"content\": \"| 2 |\"}")
+			.andExpect(jsonPath("$.result.isError").value(false))
+			.andExpect(jsonPath("$.result.structuredContent.slug").value("sectioned"))
+			.andExpect(jsonPath("$.result.structuredContent.version").value(1))
+			.andExpect(jsonPath("$.result.structuredContent.content").doesNotExist());
+		call("read_post", "{\"slug\": \"sectioned\"}")
+			.andExpect(jsonPath("$.result.structuredContent.content")
+				.value("# Doc\n\n## Log\n\n| a |\n| - |\n| 1 |\n| 2 |\n\n## Other\n\ntext\n\n### Deep\n\nx\n"))
+			.andExpect(jsonPath("$.result.structuredContent.title").value("T"))
+			.andExpect(jsonPath("$.result.structuredContent.hashTags").value("a"));
+		assertThat(this.postRepository.post("sectioned").orElseThrow().modifiedSource()).isEqualTo(PostSource.MCP);
+	}
+
+	@Test
+	void replacesASectionKeepingItsSubsectionHeadings() throws Exception {
+		saveSectioned("sectioned", PostStatus.DRAFT);
+		call("update_post_section", "{\"slug\": \"sectioned\", \"baseVersion\": 0, \"heading\": \"## Other\", \"mode\": \"replace\", "
+				+ "\"content\": \"\\nnew\\n\\n### Deep\\n\\ny\"}")
+			.andExpect(jsonPath("$.result.isError").value(false));
+		call("read_post_section", "{\"slug\": \"sectioned\", \"heading\": \"## Other\"}")
+			.andExpect(jsonPath("$.result.structuredContent.content").value("## Other\n\nnew\n\n### Deep\n\ny\n"))
+			.andExpect(jsonPath("$.result.structuredContent.version").value(1));
+	}
+
+	@Test
+	void refusesAnEditThatChangesTheStructure() throws Exception {
+		saveSectioned("sectioned", PostStatus.DRAFT);
+		String head = "{\"slug\": \"sectioned\", \"baseVersion\": 0, \"heading\": \"## Other\", ";
+		call("update_post_section", head + "\"mode\": \"replace\", \"content\": \"text\"}").andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("update_post")));
+		call("update_post_section", head + "\"mode\": \"replace\", \"content\": \"a\\n## New\\n### Deep\"}")
+			.andExpect(jsonPath("$.result.isError").value(true));
+		call("update_post_section", head + "\"mode\": \"replace\", \"content\": \"a\\n#### Deep\"}")
+			.andExpect(jsonPath("$.result.isError").value(true));
+		call("update_post_section", head + "\"mode\": \"append\", \"content\": \"### More\"}").andExpect(jsonPath("$.result.isError").value(true));
+		call("update_post_section", head.replace("## Other", "## Log") + "\"mode\": \"append\", \"content\": \"```\\nunclosed\"}")
+			.andExpect(jsonPath("$.result.isError").value(true));
+		call("read_post", "{\"slug\": \"sectioned\"}").andExpect(jsonPath("$.result.structuredContent.version").value(0))
+			.andExpect(jsonPath("$.result.structuredContent.content").value(SECTIONED));
+	}
+
+	@Test
+	void refusesASectionEditOfAPublishedPostAnAnotherUsersOrAStaleVersion() throws Exception {
+		saveSectioned("mine-published", PostStatus.PUBLISH);
+		saveSectioned("fresh", PostStatus.DRAFT);
+		String edit = "\"heading\": \"## Log\", \"mode\": \"append\", \"content\": \"x\"}";
+		call("update_post_section", "{\"slug\": \"mine-published\", \"baseVersion\": 0, " + edit)
+			.andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("draft")));
+		call("update_post_section", "{\"slug\": \"fresh\", \"baseVersion\": 0, " + edit).andExpect(jsonPath("$.result.isError").value(false));
+		call("update_post_section", "{\"slug\": \"fresh\", \"baseVersion\": 0, " + edit).andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("version 1")));
+		savePost(102, "theirs-draft", PostStatus.DRAFT);
+		call("update_post_section", "{\"slug\": \"theirs-draft\", \"baseVersion\": 0, " + edit).andExpect(jsonPath("$.result.isError").value(true));
+	}
+
+	@Test
+	void refusesAnUnknownNameAndAContentWithoutHeadings() throws Exception {
+		savePost(this.owner.id(), "plain", PostStatus.DRAFT);
+		String tail = "\"mode\": \"append\", \"content\": \"x\"}";
+		call("update_post_section", "{\"slug\": \"plain\", \"baseVersion\": 0, \"heading\": \"## A\", " + tail)
+			.andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("update_post")));
+		call("read_post_section_structure", "{\"slug\": \"plain\"}").andExpect(jsonPath("$.result.structuredContent.sections.length()").value(0));
+		call("update_post_section", "{\"slug\": \"plain\", \"baseVersion\": 0, \"heading\": \"## A\", \"mode\": \"insert\", \"content\": \"x\"}")
+			.andExpect(jsonPath("$.error.code").value(-32602));
+		call("update_post_section", "{\"slug\": \"plain\", \"heading\": \"## A\", " + tail).andExpect(jsonPath("$.error.code").value(-32602));
 	}
 
 }

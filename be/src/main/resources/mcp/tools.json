@@ -91,5 +91,49 @@
     "description": "Lists the templates the key's user may write from: their own, then the published ones of others. Read one with read_post by its slug.",
     "inputSchema": { "type": "object", "properties": {} },
     "annotations": { "readOnlyHint": true }
+  },
+  {
+    "name": "read_post_section_structure",
+    "title": "Read the sections of a post",
+    "description": "Lists the sections of a post, page or template in order with the level and the size of each and the version of the post, without its content. Use it to learn the shape of a long post before reading or editing a part.",
+    "inputSchema": {
+      "type": "object",
+      "required": ["slug"],
+      "properties": {
+        "slug": { "type": "string", "description": "The slug of the post, page or template, as read_post takes it." }
+      }
+    },
+    "annotations": { "readOnlyHint": true }
+  },
+  {
+    "name": "read_post_section",
+    "title": "Read one section of a post",
+    "description": "Reads one section of a post, page or template, from its heading line to its end with its subsections, with the version of the post and the diagrams the section shows.",
+    "inputSchema": {
+      "type": "object",
+      "required": ["slug", "heading"],
+      "properties": {
+        "slug": { "type": "string", "description": "The slug of the post, page or template, as read_post takes it." },
+        "heading": { "type": "string", "minLength": 1, "description": "The name of the section: its heading line as read_post_section_structure lists it, such as '## Decision Log'." }
+      }
+    },
+    "annotations": { "readOnlyHint": true }
+  },
+  {
+    "name": "update_post_section",
+    "title": "Update one section of a draft post",
+    "description": "Changes one section of a draft the key's user wrote, by the rules of update_post. Only the content changes and only in that section; the headings of the post stay as they are, so a change of structure is made with update_post. Answers the new version.",
+    "inputSchema": {
+      "type": "object",
+      "required": ["slug", "baseVersion", "heading", "mode", "content"],
+      "properties": {
+        "slug": { "type": "string", "description": "The current slug of the draft." },
+        "baseVersion": { "type": "integer", "minimum": 0, "description": "The version of the post as read_post or read_post_section gave it. A post saved since is refused: read the section again and redo the edit." },
+        "heading": { "type": "string", "minLength": 1, "description": "The name of the section: its heading line as read_post_section_structure lists it." },
+        "mode": { "type": "string", "enum": ["replace", "append"], "description": "replace: the lines after the heading line, up to the end of the section, become content. append: content is put on new lines after the last non-blank line of the section, subsections included." },
+        "content": { "type": "string", "description": "Markdown. For replace the new body of the section without its heading line, in which any headings must be the section's subsection headings as they are; for append the lines to add, without a heading." }
+      }
+    },
+    "annotations": { "readOnlyHint": false, "destructiveHint": true }
   }
 ]
