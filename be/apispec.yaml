@@ -551,6 +551,48 @@ paths:
             not an integer from 1 to 100, offset is negative or not an integer, or view is not one of the allowed values. The response body is not part of the contract.
         '501':
           description: queryType is tag, which is not implemented yet. The response body is not part of the contract.
+  /public/api/v1/highlights:
+    get:
+      summary: List the posts readers like most
+      description: >
+        Returns the published posts (tb_post.type 'post', tb_post.status 'publish') with the most likes, the highlights of the
+        front page. Only a post with at least one like (tb_post_social_stat.social_count >= 1) is a highlight, so the list is empty
+        when nothing is liked. Order: social_count descending, then the publish date (tb_post.published_datetime) descending, then
+        id descending. Post content is not included; each post comes with the card data of `GET /public/api/v1/posts?view=card`.
+        The answer is the same for every requester, so it carries no `liked`. The server keeps it for 10 minutes per `limit`: likes
+        do not renew it, but creating, updating or deleting a post does, so a post made private or deleted is gone at once.
+      operationId: listOfHighlights
+      tags:
+        - Highlights
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: How many highlights at most, 1 to 12.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 12
+            default: 6
+      responses:
+        '200':
+          description: The highlights, an empty list when no published post has a like
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HighlightList'
+              example:
+                posts:
+                  - id: 7061
+                    title: 큰기업의 배움 - KPI, 조직을 움직이는 힘
+                    slug: '%ed%81%b0%ea%b8%b0%ec%97%85%ec%9d%98-%eb%b0%b0%ec%9b%80-kpi'
+                    published: '2026-11-05T09:45:11'
+                    author: Chi
+                    likes: 12
+                    thumbnail: null
+                    excerpt: KPI는 ...
+        '400':
+          description: limit is not an integer from 1 to 12. The response body is not part of the contract.
   /public/api/v1/post:
     post:
       summary: Create a post
@@ -1803,6 +1845,59 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PostSummary'
+    HighlightList:
+      type: object
+      required:
+        - posts
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostHighlight'
+    PostHighlight:
+      type: object
+      required:
+        - id
+        - title
+        - slug
+        - published
+        - author
+        - likes
+        - thumbnail
+        - excerpt
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+          description: tb_post.title
+        slug:
+          type: string
+          description: tb_post.slug as stored, encoded as PostSummary.slug.
+        published:
+          type: string
+          description: tb_post.published_datetime in the same local format as PostBody.date.
+          examples:
+            - '2026-11-05T09:45:11'
+        author:
+          type:
+            - string
+            - 'null'
+          description: tb_post.author_nick, as PostSummary.author; null when there was none.
+        likes:
+          type: integer
+          minimum: 1
+          description: >
+            tb_post_social_stat.social_count when the answer was cached, so up to 10 minutes older than the likes the post shows.
+        thumbnail:
+          type:
+            - string
+            - 'null'
+          description: The absolute URL of the first image in the content, as PostSummary.thumbnail; null when there is none.
+        excerpt:
+          type: string
+          description: The first 200 characters of the content as plain text, as PostSummary.excerpt.
     PostSummary:
       type: object
       required:

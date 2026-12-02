@@ -58,7 +58,8 @@ public class PostListRows {
 		return this.postRepository.listOfPostsContaining(pattern, viewerId, mine, page);
 	}
 
-	private PostSummary cardOf(Post post, String origin) {
+	/** The card of a post: its summary with the thumbnail and the excerpt, and no likes. */
+	public PostSummary cardOf(Post post, String origin) {
 		return new PostSummary(post.id(), post.title(), post.slug(), post.status(), post.createdAt(), post.publishedAt(),
 				post.authorNick(), 0, false, this.excerpt.firstImageOf(post.content(), origin).orElse(null),
 				this.excerpt.descriptionOf(post.content()));

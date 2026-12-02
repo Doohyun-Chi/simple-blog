@@ -171,5 +171,6 @@ columns
 indexes
 - unique index for id
 - unique index for post_id
+- index for social_count: reads the posts with the most likes without sorting every row (GET /public/api/v1/highlights). The DDL is applied to production by hand.
 
 Deleting a post removes its rows of both tables; no foreign key holds post_id.

@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** The feed, the sitemap and the post list are dropped when a post is created, updated or deleted, and only once that change is committed. */
+/** The feed, the sitemap, the post list and the highlights are dropped when a post is created, updated or deleted, and only once that change is committed. */
 @SpringBootTest(properties = "simpleblog.post-list.cache-timeout=1h")
 @AutoConfigureMockMvc
 @Sql(statements = """
@@ -65,6 +65,7 @@ class CacheRefreshTests {
 		this.cacheManager.getCache("feed").put("key", "cached");
 		this.cacheManager.getCache("sitemap").put("key", "cached");
 		this.cacheManager.getCache("postList").put("key", "cached");
+		this.cacheManager.getCache("highlights").put("key", "cached");
 	}
 
 	/** Whether the feed, the sitemap and the post list are still cached; false when any is gone (they are dropped together). */
@@ -72,7 +73,9 @@ class CacheRefreshTests {
 		Cache feed = this.cacheManager.getCache("feed");
 		Cache sitemap = this.cacheManager.getCache("sitemap");
 		Cache postList = this.cacheManager.getCache("postList");
+		Cache highlights = this.cacheManager.getCache("highlights");
 		boolean feedKept = feed.get("key") != null;
+		assertThat(highlights.get("key") != null).isEqualTo(feedKept);
 		assertThat(sitemap.get("key") != null).isEqualTo(feedKept);
 		assertThat(postList.get("key") != null).isEqualTo(feedKept);
 		return feedKept;
