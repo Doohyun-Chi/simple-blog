@@ -2,7 +2,6 @@ package com.simpleblog.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -91,7 +90,7 @@ public class PostSocialService {
 		if (!this.postRepository.existsById(request.postId()) || this.socialRepository.existsByIssuedKey(request.issuedKey())) {
 			return;
 		}
-		LocalDateTime requestedAt = LocalDateTime.ofInstant(request.requestedAt(), ZoneOffset.UTC);
+		LocalDateTime requestedAt = LocalDateTime.ofInstant(request.requestedAt(), this.clock.getZone());
 		PostSocial social = this.socialRepository.findByPostIdAndUserId(request.postId(), request.userId())
 			.orElseGet(() -> PostSocial.of(request.postId(), request.userId()));
 		if (!social.precededBy(requestedAt)) {

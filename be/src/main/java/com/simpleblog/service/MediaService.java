@@ -5,7 +5,6 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
@@ -344,7 +343,7 @@ public class MediaService {
 	}
 
 	private LocalDateTime now() {
-		return LocalDateTime.now(this.clock.withZone(ZoneOffset.UTC));
+		return LocalDateTime.now(this.clock);
 	}
 
 	/** The outcome of registering a video: the item and whether this call created it. */

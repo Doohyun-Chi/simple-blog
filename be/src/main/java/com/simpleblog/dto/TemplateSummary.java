@@ -1,8 +1,6 @@
 package com.simpleblog.dto;
 
 import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 
 import com.simpleblog.entity.PostStatus;
 import com.simpleblog.entity.PostTemplate;
@@ -14,10 +12,9 @@ import com.simpleblog.entity.PostTemplate;
 public record TemplateSummary(String slug, String name, String purpose, PostStatus status, boolean mine, String author,
 		LocalDateTime modified) {
 
-	public static TemplateSummary from(PostTemplate template, long viewerId, String author, ZoneId siteZone) {
-		LocalDateTime modified = template.modifiedAt().atOffset(ZoneOffset.UTC).atZoneSameInstant(siteZone).toLocalDateTime();
+	public static TemplateSummary from(PostTemplate template, long viewerId, String author) {
 		return new TemplateSummary(template.slug(), template.name(), template.purpose(), template.status(),
-				template.authorId() == viewerId, author, modified);
+				template.authorId() == viewerId, author, template.modifiedAt());
 	}
 
 }

@@ -151,7 +151,7 @@ columns
 - user_id: user ID from tb_user who liked it
 - issued_key: random UUID the backend issued for the request last applied to the row; the frontend polls with it
 - is_valid: whether the like stands, default is true; a cancelled like is false until the hourly cleanup removes it
-- requested_datetime: when the request last applied to the row was made (UTC); an older request that arrives late is ignored
+- requested_datetime: when the request last applied to the row was made (KST); an older request that arrives late is ignored
 
 indexes
 - unique index for id

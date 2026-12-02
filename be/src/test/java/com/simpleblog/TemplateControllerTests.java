@@ -102,7 +102,7 @@ class TemplateControllerTests {
 			.andExpect(jsonPath("$.templates[1].mine").value(false))
 			.andExpect(jsonPath("$.templates[1].purpose").value("books"))
 			.andExpect(jsonPath("$.templates[1].author").value("Writer"))
-			.andExpect(jsonPath("$.templates[1].modified").value("2026-11-02T09:00:00"));
+			.andExpect(jsonPath("$.templates[1].modified").value("2026-11-02T00:00:00"));
 		this.mockMvc.perform(get(TEMPLATES)).andExpect(status().isUnauthorized());
 	}
 

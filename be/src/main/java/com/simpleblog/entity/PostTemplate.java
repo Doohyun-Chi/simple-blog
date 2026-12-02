@@ -11,7 +11,7 @@ import jakarta.persistence.UniqueConstraint;
 /**
  * The {@code TB_POST_TEMPLATE} table, see be/DBSCHEMA.md: what the template list shows of a row of TB_POST whose type is
  * {@link PostType#TEMPLATE}, so the list never reads TB_POST. Slug, status, author and modification time are copies of that
- * row's, taken by {@link #follow} whenever it is saved. The modification time is UTC.
+ * row's, taken by {@link #follow} whenever it is saved. The modification time is KST.
  */
 @Entity
 @Table(name = "TB_POST_TEMPLATE", uniqueConstraints = @UniqueConstraint(name = "UK_TB_POST_TEMPLATE_SLUG", columnNames = "SLUG"))
@@ -91,7 +91,7 @@ public class PostTemplate {
 		return this.purpose;
 	}
 
-	/** UTC. */
+	/** KST. */
 	public LocalDateTime modifiedAt() {
 		return this.modifiedAt;
 	}

@@ -2,7 +2,6 @@ package com.simpleblog.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -95,7 +94,7 @@ public class UserService {
 	private BlogUser register(String email, String provider) {
 		BlogUser saved;
 		try {
-			saved = this.userRepository.save(new BlogUser(email, provider, LocalDateTime.now(this.clock.withZone(ZoneOffset.UTC))));
+			saved = this.userRepository.save(new BlogUser(email, provider, LocalDateTime.now(this.clock)));
 		}
 		catch (DataIntegrityViolationException ex) {
 			return this.userRepository.findByEmail(email).orElseThrow(() -> ex);

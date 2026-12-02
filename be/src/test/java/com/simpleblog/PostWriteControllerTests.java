@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * POST /public/api/v1/post and PUT /public/api/v1/post/{slug} against H2, with the write guard on (see the test
- * config) and a fixed clock: 2026-11-17 01:30:00.987654 UTC is 10:30:00 in Asia/Seoul, and times are cut to whole
+ * config) and a fixed clock: the instant 2026-11-17 01:30:00.987654 UTC is 10:30:00 KST, the stored time, and times are cut to whole
  * seconds. Fixture IDs start at 1001 so they never meet the IDs the database generates. Each test runs in a
  * transaction that is rolled back.
  */
@@ -130,7 +130,7 @@ class PostWriteControllerTests {
 		this.mockMvc.perform(updated("a-draft", jsonWithStatus("A draft", "a-draft", "body", "publish")))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.status").value("publish"))
-			.andExpect(jsonPath("$.date").value("2021-01-01T09:00:00"))
+			.andExpect(jsonPath("$.date").value("2021-01-01T00:00:00"))
 			.andExpect(jsonPath("$.published").value("2026-11-17T10:30:00"));
 	}
 
@@ -139,7 +139,7 @@ class PostWriteControllerTests {
 		this.mockMvc.perform(updated("released", jsonWithStatus("Released", "released", "body", "draft")))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.status").value("draft"))
-			.andExpect(jsonPath("$.published").value("2023-02-01T09:00:00"));
+			.andExpect(jsonPath("$.published").value("2023-02-01T00:00:00"));
 		this.mockMvc.perform(get(POST + "/released")).andExpect(status().isNotFound());
 	}
 
@@ -148,7 +148,7 @@ class PostWriteControllerTests {
 		this.mockMvc.perform(updated("released", jsonWithStatus("Released", "released", "body", "draft")));
 		this.mockMvc.perform(updated("released", jsonWithStatus("Released", "released", "body", "publish")))
 			.andExpect(jsonPath("$.status").value("publish"))
-			.andExpect(jsonPath("$.published").value("2023-02-01T09:00:00"));
+			.andExpect(jsonPath("$.published").value("2023-02-01T00:00:00"));
 	}
 
 	@Test
@@ -203,7 +203,7 @@ class PostWriteControllerTests {
 			.containsEntry("TYPE", "post")
 			.containsEntry("STATUS", "draft")
 			.containsEntry("AUTHOR_ID", this.jdbcTemplate.queryForObject("select id from tb_user where email = ?", Long.class, TestUsers.OWNER));
-		org.assertj.core.api.Assertions.assertThat(row.get("CREATED_DATETIME").toString()).startsWith("2026-11-17 01:30:00");
+		org.assertj.core.api.Assertions.assertThat(row.get("CREATED_DATETIME").toString()).startsWith("2026-11-17 10:30:00");
 	}
 
 	@Test
@@ -252,11 +252,11 @@ class PostWriteControllerTests {
 			.andExpect(jsonPath("$.title").value("KPI 2"))
 			.andExpect(jsonPath("$.content").value("<p>new</p>"))
 			.andExpect(jsonPath("$.status").value("publish"))
-			.andExpect(jsonPath("$.date").value("2020-01-01T09:00:00"))
+			.andExpect(jsonPath("$.date").value("2020-01-01T00:00:00"))
 			.andExpect(jsonPath("$.modified").value("2026-11-17T10:30:00"))
 			.andExpect(jsonPath("$.canEdit").value(true));
 		org.assertj.core.api.Assertions.assertThat(row("kpi").get("MODIFIED_DATETIME").toString())
-			.startsWith("2026-11-17 01:30:00");
+			.startsWith("2026-11-17 10:30:00");
 	}
 
 	@Test

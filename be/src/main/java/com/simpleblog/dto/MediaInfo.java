@@ -1,8 +1,8 @@
 package com.simpleblog.dto;
 
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 
+import com.simpleblog.config.ClockConfig;
 import com.simpleblog.entity.Media;
 import com.simpleblog.entity.MediaProvider;
 import com.simpleblog.entity.SourceType;
@@ -16,7 +16,7 @@ public record MediaInfo(String slug, MediaProvider provider, String mimeType, St
 	public static MediaInfo from(Media media) {
 		String url = media.storesFile() ? FILE_PATH + media.slug() : media.location();
 		return new MediaInfo(media.slug(), media.provider(), media.mimeType(), url, media.thumbnail(), media.sourceType(),
-				media.date().atOffset(ZoneOffset.UTC));
+				media.date().atZone(ClockConfig.SITE_ZONE).toOffsetDateTime());
 	}
 
 }

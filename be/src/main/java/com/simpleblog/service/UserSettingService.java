@@ -2,7 +2,6 @@ package com.simpleblog.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.regex.Pattern;
 
 import com.simpleblog.component.AccessKeyGenerator;
@@ -106,7 +105,7 @@ public class UserSettingService {
 	}
 
 	private LocalDateTime now() {
-		return LocalDateTime.now(this.clock.withZone(ZoneOffset.UTC));
+		return LocalDateTime.now(this.clock);
 	}
 
 }

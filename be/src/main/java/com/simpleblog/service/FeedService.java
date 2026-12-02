@@ -3,7 +3,6 @@ package com.simpleblog.service;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 
 import com.simpleblog.component.ViewLinks;
@@ -51,9 +50,9 @@ public class FeedService {
 		return new FeedEntry(row.title(), this.viewLinks.pathOf(PostType.POST, row.slug()), localTime(row.publishedAt()), localTime(row.modifiedAt()));
 	}
 
-	/** The table keeps UTC; readers see the site's zone. */
-	private OffsetDateTime localTime(LocalDateTime utc) {
-		return utc.atOffset(ZoneOffset.UTC).atZoneSameInstant(this.clock.getZone()).toOffsetDateTime();
+	/** The table keeps the site's zone; the feed shows it with its offset. */
+	private OffsetDateTime localTime(LocalDateTime stored) {
+		return stored.atZone(this.clock.getZone()).toOffsetDateTime();
 	}
 
 }

@@ -2,7 +2,6 @@ package com.simpleblog.component;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -60,7 +59,7 @@ public class MediaCopier {
 	private String copyOf(Media image, long ownerId, String slug) {
 		String free = this.mediaRepository.findBySlug(slug).isPresent() ? this.mediaSlug.suffixed(slug) : slug;
 		String stored = copyFiles(image.location(), image.sourceType());
-		LocalDateTime now = LocalDateTime.now(this.clock.withZone(ZoneOffset.UTC));
+		LocalDateTime now = LocalDateTime.now(this.clock);
 		this.mediaRepository.save(Media.storedImage(free, MediaProvider.CONTENT, image.mimeType(), stored, image.sourceType(), now, ownerId));
 		return free;
 	}

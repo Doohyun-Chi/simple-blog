@@ -298,7 +298,7 @@ paths:
         - `loc` is the frontend's origin (`simpleblog.auth.frontend-url`) with `/` for the home page, and with the post view path
         `/post/{slug}` for a post (the slug as readers see it, URL-encoded once).
 
-        - `lastmod` of a post is its modification date as a UTC W3C datetime (for example `2026-11-06T01:00:00Z`); the home page has none.
+        - `lastmod` of a post is its modification date as a W3C datetime with the KST offset (for example `2026-11-06T10:00:00+09:00`); the home page has none.
 
         `robots.txt` of the frontend points search engines to this URL.
       operationId: sitemap
@@ -1496,7 +1496,7 @@ components:
             - string
             - 'null'
           format: date-time
-          description: tb_user_setting.modified_date in UTC, when the row was created or last changed. null while there is no row.
+          description: tb_user_setting.modified_date in KST (offset +09:00), when the row was created or last changed. null while there is no row.
     UserSettingInput:
       type: object
       required:
@@ -1676,7 +1676,7 @@ components:
         date:
           type: string
           format: date-time
-          description: tb_media.date, when it was registered, in UTC (for example 2026-11-18T01:30:00Z)
+          description: tb_media.date, when it was registered, in KST (for example 2026-11-18T10:30:00+09:00)
     PostInput:
       type: object
       required:
@@ -1907,7 +1907,7 @@ components:
         date:
           type: string
           description: >
-            tb_post.created_datetime (UTC), shown in the site's local time zone (Asia/Seoul),
+            tb_post.created_datetime (KST, Asia/Seoul),
             formatted as yyyy-MM-ddTHH:mm:ss with no offset
           examples:
             - '2026-11-05T09:45:11'
@@ -1916,14 +1916,14 @@ components:
             - string
             - 'null'
           description: >
-            tb_post.published_datetime (UTC), shown in the same local format as date: when the post was first published.
+            tb_post.published_datetime (KST), in the same local format as date: when the post was first published.
             It is kept when the post goes back to draft, and null for a row never published. Readers see it as the post's
             date; a row never published shows its creation date.
           examples:
             - '2026-11-05T09:45:11'
         modified:
           type: string
-          description: tb_post.modified_datetime (UTC), shown in the same local format as date
+          description: tb_post.modified_datetime (KST), in the same local format as date
           examples:
             - '2026-11-05T09:45:11'
         hashTags:
@@ -2007,7 +2007,7 @@ components:
             them; null when the author has set none.
         modified:
           type: string
-          description: tb_post_template.modified_datetime (UTC) in the site's local time, formatted like PostBody.modified
+          description: tb_post_template.modified_datetime (KST), formatted like PostBody.modified
     TemplateInput:
       type: object
       required:

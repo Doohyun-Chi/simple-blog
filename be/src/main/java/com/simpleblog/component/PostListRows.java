@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * The rows of the post list, read from the table: one row more than the limit, to tell whether another one follows, with
- * the times in UTC and no likes yet. For the card view each row also has a thumbnail and an excerpt.
+ * the times in KST and no likes yet. For the card view each row also has a thumbnail and an excerpt.
  */
 @Component
 public class PostListRows {

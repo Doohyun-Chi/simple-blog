@@ -82,8 +82,8 @@ class FeedControllerTests {
 			.contains("<title>A &lt;b&gt;&quot;quoted&quot;&lt;/b&gt; &amp; title</title>")
 			.contains("<title>큰기업</title>")
 			.contains("<link rel=\"alternate\" href=\"https://www.chidoo.me/post/%ED%81%B0%EA%B8%B0%EC%97%85-kpi\" />")
-			.contains("<published>2026-11-05T09:45:11+09:00</published>")
-			.contains("<updated>2026-11-06T10:00:00+09:00</updated>")
+			.contains("<published>2026-11-05T00:45:11+09:00</published>")
+			.contains("<updated>2026-11-06T01:00:00+09:00</updated>")
 			.doesNotContain("Draft", "Private", "About", "secret body", "<summary", "<content");
 		assertThat(feed.split("<entry>").length - 1).isEqualTo(2);
 		assertThat(feed.indexOf("/post/kpi")).isLessThan(feed.indexOf("%ED%81%B0"));
@@ -93,14 +93,14 @@ class FeedControllerTests {
 	void ordersAndDatesTheEntriesByThePublishDate() throws Exception {
 		this.jdbcTemplate.update("update tb_post set PUBLISHED_DATETIME = '2026-11-10 00:00:00' where ID = 5");
 		String feed = feed();
-		assertThat(feed).contains("<published>2026-11-10T09:00:00+09:00</published>")
-			.contains("<published>2026-11-05T09:45:11+09:00</published>");
+		assertThat(feed).contains("<published>2026-11-10T00:00:00+09:00</published>")
+			.contains("<published>2026-11-05T00:45:11+09:00</published>");
 		assertThat(feed.indexOf("%ED%81%B0")).isLessThan(feed.indexOf("/post/kpi"));
 	}
 
 	@Test
 	void takesTheFeedUpdatedFromTheFirstEntry() throws Exception {
-		assertThat(feed()).contains("<link rel=\"self\" href=\"http://localhost/public/feed\" />\n  <updated>2026-11-06T10:00:00+09:00</updated>\n  <entry>");
+		assertThat(feed()).contains("<link rel=\"self\" href=\"http://localhost/public/feed\" />\n  <updated>2026-11-06T01:00:00+09:00</updated>\n  <entry>");
 	}
 
 	@Test

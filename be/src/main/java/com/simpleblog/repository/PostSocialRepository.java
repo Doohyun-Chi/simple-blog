@@ -24,7 +24,7 @@ public interface PostSocialRepository extends Repository<PostSocial, Long> {
 	/** Whether a request with this key has been applied: the key of the request last applied to a row. */
 	boolean existsByIssuedKey(String issuedKey);
 
-	/** Removes the cancelled likes last asked about before this time (UTC); answers how many were removed. */
+	/** Removes the cancelled likes last asked about before this time (KST); answers how many were removed. */
 	@Modifying
 	@Query("delete from PostSocial s where s.valid = false and s.requestedAt < :before")
 	int deleteCancelledBefore(LocalDateTime before);

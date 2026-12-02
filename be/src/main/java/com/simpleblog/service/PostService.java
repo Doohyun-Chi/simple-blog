@@ -2,7 +2,6 @@ package com.simpleblog.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -75,7 +74,7 @@ public class PostService {
 		long viewerId = this.userService.currentViewerId();
 		return this.postRepository.post(this.slugEncoder.encode(slug))
 			.filter((post) -> post.status() == PostStatus.PUBLISH || post.editableBy(viewerId))
-			.map((post) -> PostBody.from(post, this.clock.getZone(), viewerId, bookmarkIdOf(viewerId, post)))
+			.map((post) -> PostBody.from(post, viewerId, bookmarkIdOf(viewerId, post)))
 			.orElseThrow(() -> new PostNotFoundException(slug));
 	}
 
@@ -94,7 +93,7 @@ public class PostService {
 		Post saved = this.postRepository.save(post);
 		this.mediaService.discardUnused(authorId, replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
-		return PostBody.from(saved, this.clock.getZone(), authorId, null);
+		return PostBody.from(saved, authorId, null);
 	}
 
 	/**
@@ -123,7 +122,7 @@ public class PostService {
 		followTemplate(post);
 		this.mediaService.discardUnused(viewerId, replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
-		return PostBody.from(post, this.clock.getZone(), viewerId, bookmarkIdOf(viewerId, post));
+		return PostBody.from(post, viewerId, bookmarkIdOf(viewerId, post));
 	}
 
 	/**
@@ -173,9 +172,9 @@ public class PostService {
 		}
 	}
 
-	/** Now in UTC, in whole seconds like the spec's date format. */
+	/** Now in KST, in whole seconds like the spec's date format. */
 	private LocalDateTime utcNow() {
-		return LocalDateTime.now(this.clock.withZone(ZoneOffset.UTC)).truncatedTo(ChronoUnit.SECONDS);
+		return LocalDateTime.now(this.clock).truncatedTo(ChronoUnit.SECONDS);
 	}
 
 	/**

@@ -61,8 +61,8 @@ class PostListControllerTests {
 		insertPostsOfTwoUsers();
 		this.mockMvc.perform(get(POSTS).param("query", "kpi").with(TestUsers.signedIn()))
 			.andExpect(jsonPath("$.posts[*].id", contains(1, 22, 21, 2)))
-			.andExpect(jsonPath("$.posts[0].date").value("2020-01-01T00:00:00"))
-			.andExpect(jsonPath("$.posts[0].published").value("2026-11-20T09:00:00"))
+			.andExpect(jsonPath("$.posts[0].date").value("2019-12-31T15:00:00"))
+			.andExpect(jsonPath("$.posts[0].published").value("2026-11-20T00:00:00"))
 			.andExpect(jsonPath("$.posts[1].published").value((Object) null));
 	}
 
@@ -90,7 +90,7 @@ class PostListControllerTests {
 			.andExpect(jsonPath("$.posts[0].id").value(2))
 			.andExpect(jsonPath("$.posts[0].title").value("New one"))
 			.andExpect(jsonPath("$.posts[0].slug").value("new-one"))
-			.andExpect(jsonPath("$.posts[0].date").value("2026-11-05T09:45:11"))
+			.andExpect(jsonPath("$.posts[0].date").value("2026-11-05T00:45:11"))
 			.andExpect(jsonPath("$.posts[1].id").value(1));
 	}
 
