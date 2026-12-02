@@ -10,6 +10,7 @@ import { headingOfLink } from '../model/postLink.ts'
 import { isClassicContent, type PostBody, shortDayOf, shownDateOf } from '../model/Post.ts'
 import { useInView } from '../model/useInView.ts'
 import { entryOfHeading, scrollToEntry, type TocEntry, useHashedHeading, useTableOfContents } from '../model/useTableOfContents.ts'
+import { ArticleH1, ArticleH2, ArticleH3, ArticleH4 } from './ArticleHeading.tsx'
 import { AdSlot } from './AdSlot.tsx'
 import { HashTagList } from './HashTagList.tsx'
 import { MermaidDiagram } from './MermaidDiagram.tsx'
@@ -50,6 +51,9 @@ function ArticleCodeBlock({ node, ...props }: ComponentProps<'pre'> & ExtraProps
  */
 const HIGHLIGHT_OPTIONS = { aliases: { typescript: ['ts', 'tsx'], bash: ['sh'] }, plainText: ['mermaid'], ignoreMissing: true }
 
+/** The renderer's elements this article replaces; the headings carry the icon that copies a link to them. */
+const ARTICLE_COMPONENTS = { pre: ArticleCodeBlock, h1: ArticleH1, h2: ArticleH2, h3: ArticleH3, h4: ArticleH4 }
+
 /**
  * A link of the body. One to a heading of the same body scrolls to the heading instead of following the address; the
  * browser could not, as the headings carry no ids. The heading is looked up in the table of contents when it is followed, and the address takes its `#…` so Back returns.
@@ -81,7 +85,7 @@ export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, l
   useHashedHeading(entries)
   const { watch, inView } = useInView()
   const [tocOpen, updateTocOpen] = useState(false)
-  const components = useMemo(() => ({ pre: ArticleCodeBlock, a: articleLinkOf(entries) }), [entries])
+  const components = useMemo(() => ({ ...ARTICLE_COMPONENTS, a: articleLinkOf(entries) }), [entries])
   const toc = (docked: boolean) => <PostToc entries={entries} open={tocOpen} onToggle={updateTocOpen} docked={docked} />
   return (
     <article className="post-article">
