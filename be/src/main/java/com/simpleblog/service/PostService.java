@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 import com.simpleblog.component.CacheRefresh;
 import com.simpleblog.component.PostFieldRules;
@@ -125,7 +126,7 @@ public class PostService {
 	public PostBody updatePost(String slug, PostInput input, PostSource source) {
 		requireVersion(input);
 		String newSlug = storedSlugOfUpdate(slug, input);
-		Post post = editablePost(slug, input);
+		Post post = editablePost(slug, input.version());
 		if (this.postRepository.slugInUseExcept(newSlug, post.id())) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
@@ -139,13 +140,28 @@ public class PostService {
 		return PostBody.from(post, viewerId, bookmarkIdOf(viewerId, post));
 	}
 
+	/**
+	 * Changes the content of a draft post the current user wrote to what {@code edit} makes of the content it has now. The content
+	 * is read here, after the version check and in the transaction of the save, so the edit never works on an older copy.
+	 * Everything else of the post stays; the rules are those of {@link #updatePost}.
+	 */
+	@Transactional
+	public PostBody reviseContent(String slug, long baseVersion, UnaryOperator<String> edit, PostSource source) {
+		Post post = editablePost(slug, baseVersion);
+		if (post.type() != PostType.POST || post.status() != PostStatus.DRAFT) {
+			throw new InvalidPostException("Only a draft post can be changed: " + slug);
+		}
+		PostInput input = new PostInput(post.title(), slug, edit.apply(post.content()), null, null, null, baseVersion);
+		return updatePost(slug, input, source);
+	}
+
 	/** The post with this slug when the current user wrote it and the version the save carries is its current one. */
-	private Post editablePost(String slug, PostInput input) {
+	private Post editablePost(String slug, Long version) {
 		Post post = this.postRepository.post(this.slugEncoder.encode(slug)).orElseThrow(() -> new PostNotFoundException(slug));
 		if (!post.editableBy(this.userService.currentViewerId())) {
 			throw new NotPostAuthorException(slug);
 		}
-		if (!post.version().equals(input.version())) {
+		if (!post.version().equals(version)) {
 			throw new PostConflictException(PostConflict.from(post));
 		}
 		return post;
