@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.simpleblog.dto.FeedRow;
+import com.simpleblog.dto.HighlightRow;
 import com.simpleblog.dto.SitemapRow;
 import com.simpleblog.dto.PostSummary;
 import com.simpleblog.entity.Post;
@@ -43,6 +44,19 @@ public interface PostRepository extends Repository<Post, Long> {
 			  and (lower(p.title) like :pattern escape '\\' or lower(p.content) like :pattern escape '\\')
 			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
 	List<Post> listOfPostCardsContaining(String pattern, long viewerId, boolean mine, Pageable pageable);
+
+	/**
+	 * The published posts with at least one like, most liked first, then the latest published, then the highest id. The pageable only
+	 * limits the count. Reads whole posts, as the cards need their content.
+	 */
+	@Query("""
+			select new com.simpleblog.dto.HighlightRow(p, s.socialCount)
+			from Post p join PostSocialStat s on s.postId = p.id
+			where p.type = com.simpleblog.entity.PostType.POST
+			  and p.status = com.simpleblog.entity.PostStatus.PUBLISH
+			  and s.socialCount >= 1
+			order by s.socialCount desc, p.publishedAt desc, p.id desc""")
+	List<HighlightRow> listOfHighlightRows(Pageable pageable);
 
 	/**
 	 * The newest published posts for the feed by publish time, whoever asks: never a draft, a private post or a page. A row

@@ -1,0 +1,41 @@
+/* Plain text tabs on a hairline; the chosen one is underlined in the accent colour with a soft shadow under the line. */
+.home-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 1.5em;
+  margin: 0 2rem 1em 0;
+  border-bottom: 1px solid var(--ds-color-border-default);
+}
+
+.home-tabs > button {
+  margin-bottom: -1px;
+  padding: 0.4em 0.2em;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-weight: 600;
+  color: var(--ds-color-text-tertiary);
+}
+
+.home-tabs > button[aria-pressed='true'] {
+  color: var(--ds-color-accent-text);
+  border-bottom-color: var(--ds-color-accent-default);
+  box-shadow: 0 3px 5px -2px color-mix(in srgb, var(--ds-color-accent-default) 55%, transparent);
+}
+
+/* On a phone the two tabs share the width and stay under the header while the page scrolls; each is at least 44px tall. */
+@media (max-width: 45em) {
+  .home-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    gap: 0;
+    margin: 0 0 1em;
+    background-color: var(--ds-color-bg-canvas);
+  }
+
+  .home-tabs > button {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+}

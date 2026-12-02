@@ -1,0 +1,11 @@
+.highlight-card-none {
+  color: var(--ds-color-text-tertiary);
+}
+
+/* The rank before the title, quieter than the title itself. */
+.highlight-card-rank {
+  margin-right: 0.5em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-color-text-tertiary);
+}
