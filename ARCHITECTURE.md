@@ -1,0 +1,7 @@
+# Architecture
+
+설계 주제와 설계 문서(블로그 글)의 링크. 설계의 내용은 각 글에 있다.
+
+| 주제 | 설계 문서 | 상태 | 회고 |
+| --- | --- | --- | --- |
+| 덮어쓰기 방지 - 편집 충돌 감지 | [architecture-for-post-overwrite-protection](https://www.chidoo.me/post/architecture-for-post-overwrite-protection) | 초안 | |
