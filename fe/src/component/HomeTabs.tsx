@@ -9,12 +9,12 @@ interface HomeTabsProps {
   onChoose: (tab: HomeTab) => void
 }
 
-/** The two lists of the front page as a group of text buttons, like the view toggle of the post list; the chosen one is highlighted. */
+/** The two lists of the front page as a group of text buttons, like the view toggle of the post list; the chosen one has a shadowed underline. */
 export function HomeTabs({ tab, onChoose }: HomeTabsProps) {
   return (
     <div className="home-tabs" role="group" aria-label="첫 화면">
       {Object.values(HomeTab).map((value) => (
-        <Button key={value} variant={tab === value ? 'primary' : 'ghost'} aria-pressed={tab === value} onClick={() => onChoose(value)}>
+        <Button key={value} variant="ghost" aria-pressed={tab === value} onClick={() => onChoose(value)}>
           {TAB_LABELS[value]}
         </Button>
       ))}
