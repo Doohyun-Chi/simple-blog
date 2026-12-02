@@ -12,8 +12,25 @@ import { IconButton } from 'design-system'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { linkShowsInEditor } from '../model/linkBox.ts'
+import { headingOfLink } from '../model/postLink.ts'
+import { scrollEditorToEntry, useEditorToc } from '../model/useEditorToc.ts'
 import { useLinkBoxTracking } from '../model/useLinkBoxTracking.ts'
+import { entryOfHeading } from '../model/useTableOfContents.ts'
 import './LinkPreviewBox.css'
+
+/** The address of the link: opens in a new tab; for a link to a heading of the body it scrolls the editor to the heading. */
+function LinkPreviewAddress({ preview }: { preview: PreviewLinkDialog }) {
+  const entries = useEditorToc()
+  const heading = headingOfLink(preview.url)
+  if (heading === null) {
+    return <a className="link-preview-url" href={preview.href ?? 'about:blank'} target="_blank" rel="noreferrer" title={preview.url}>{preview.url}</a>
+  }
+  const entry = entryOfHeading(entries, heading)
+  return (
+    <button type="button" className="link-preview-url" title={heading} disabled={entry === null}
+      onClick={() => entry !== null && scrollEditorToEntry(entry)}>{heading}</button>
+  )
+}
 
 /**
  * The small box under the link at the cursor, per fe/DESIGN.md: its address, which opens in a new tab so the post being
@@ -32,7 +49,7 @@ export function LinkPreviewBox({ preview }: { preview: PreviewLinkDialog }) {
   const place = { '--link-box-top': `${top + height}px`, '--link-box-left': `${left}px` } as CSSProperties
   return createPortal(
     <div className="link-preview-box" style={place} onPointerDown={(event) => event.preventDefault()}>
-      <a className="link-preview-url" href={preview.href ?? 'about:blank'} target="_blank" rel="noreferrer" title={preview.url}>{preview.url}</a>
+      <LinkPreviewAddress preview={preview} />
       <IconButton icon={IconPencil} label="링크 편집" variant="ghost" size="sm" onClick={() => edit()} />
       <IconButton icon={IconUnlink} label="링크 해제" variant="ghost" size="sm" onClick={() => removeLink()} />
     </div>,

@@ -9,10 +9,11 @@ interface LinkTargetToggleProps {
 
 const TARGET_LABELS: Record<LinkTarget, string> = {
   [LinkTarget.INTERNAL]: '블로그 글',
+  [LinkTarget.HEADING]: '문서 내 제목',
   [LinkTarget.EXTERNAL]: '외부 링크',
 }
 
-/** Two buttons choosing what the link points to; the chosen one is highlighted. */
+/** Three buttons choosing what the link points to; the chosen one is highlighted. */
 export function LinkTargetToggle({ target, onChoose }: LinkTargetToggleProps) {
   return (
     <div className="link-target-toggle" role="group" aria-label="링크 대상">

@@ -1,0 +1,54 @@
+/* As high as the post list of the link dialog, so the dialog keeps its size across the kinds of link. */
+.heading-picker-list {
+  height: 15rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--ds-color-border-default);
+  border-radius: var(--ds-radius-sm);
+}
+
+.heading-picker-item {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5em 0.75em;
+  border: 0;
+  border-bottom: 1px solid var(--ds-color-border-default);
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ds-color-text-body);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--ds-color-bg-subtle);
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--ds-color-bg-surface);
+    color: var(--ds-color-accent-default);
+    font-weight: 600;
+  }
+}
+
+li:last-child > .heading-picker-item {
+  border-bottom: 0;
+}
+
+.heading-picker-depth-1 > .heading-picker-item {
+  padding-left: 1.75em;
+}
+
+.heading-picker-depth-2 > .heading-picker-item {
+  padding-left: 2.75em;
+}
+
+.heading-picker-depth-3 > .heading-picker-item {
+  padding-left: 3.75em;
+}

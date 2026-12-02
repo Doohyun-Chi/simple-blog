@@ -1,4 +1,5 @@
 import { activeEditor$, cancelLinkEdit$, type EditLinkDialog, removeLink$, updateLink$, useCellValues, usePublisher } from '@mdxeditor/editor'
+import { useEditorToc } from '../model/useEditorToc.ts'
 import { useLinkEditing } from '../model/useLinkEditing.ts'
 import { LinkEditForm } from './LinkEditForm.tsx'
 import { LinkPreviewBox } from './LinkPreviewBox.tsx'
@@ -38,6 +39,7 @@ function LinkEditModal({ state, stillEditing, onDone }: LinkEditModalProps) {
     action()
     onDone()
   }
+  const headings = useEditorToc()
   const cancel = finish(() => (stillEditing ? cancelEdit() : activeEditor?.focus()))
   return (
     <ModalDialog label="링크" onClose={cancel}>
@@ -45,6 +47,7 @@ function LinkEditModal({ state, stillEditing, onDone }: LinkEditModalProps) {
         initialUrl={state.initialUrl}
         initialText={state.text}
         withText={state.withAnchorText}
+        headings={headings}
         onSave={(url, text) => finish(() => updateLink({ url, text, title: state.title }))()}
         onRemove={finish(() => (stillEditing ? updateLink({ url: '', text: '', title: '' }) : removeLink()))}
         onCancel={cancel}

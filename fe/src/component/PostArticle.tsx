@@ -1,14 +1,15 @@
 import { IconEdit, IconTemplate } from '@tabler/icons-react'
-import { type ComponentProps, type ReactNode, useState } from 'react'
+import { type ComponentProps, type MouseEvent, type ReactNode, useMemo, useState } from 'react'
 import Markdown, { type ExtraProps } from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeRaw from 'rehype-raw'
 import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import { mermaidSourceOf } from '../model/mermaid.ts'
+import { headingOfLink } from '../model/postLink.ts'
 import { isClassicContent, type PostBody, shortDayOf, shownDateOf } from '../model/Post.ts'
 import { useInView } from '../model/useInView.ts'
-import { useTableOfContents } from '../model/useTableOfContents.ts'
+import { entryOfHeading, scrollToEntry, type TocEntry, useHashedHeading, useTableOfContents } from '../model/useTableOfContents.ts'
 import { AdSlot } from './AdSlot.tsx'
 import { HashTagList } from './HashTagList.tsx'
 import { MermaidDiagram } from './MermaidDiagram.tsx'
@@ -49,8 +50,24 @@ function ArticleCodeBlock({ node, ...props }: ComponentProps<'pre'> & ExtraProps
  */
 const HIGHLIGHT_OPTIONS = { aliases: { typescript: ['ts', 'tsx'], bash: ['sh'] }, plainText: ['mermaid'], ignoreMissing: true }
 
-/** The renderer's elements this article replaces. */
-const ARTICLE_COMPONENTS = { pre: ArticleCodeBlock }
+/**
+ * A link of the body. One to a heading of the same body scrolls to the heading instead of following the address; the
+ * browser could not, as the headings carry no ids. The heading is looked up in the table of contents when it is followed, and the address takes its `#…` so Back returns.
+ */
+function articleLinkOf(entries: TocEntry[]) {
+  return function ArticleLink({ node: _node, href, ...props }: ComponentProps<'a'> & ExtraProps) {
+    const heading = headingOfLink(href ?? '')
+    const follow = (event: MouseEvent<HTMLAnchorElement>) => {
+      const entry = heading === null ? null : entryOfHeading(entries, heading)
+      event.preventDefault()
+      if (entry !== null) {
+        window.history.pushState(null, '', href)
+        scrollToEntry(entry)
+      }
+    }
+    return heading === null ? <a href={href} {...props} /> : <a href={href} {...props} onClick={follow} />
+  }
+}
 
 /**
  * A post or page body: the title as h1, the date, then the content. The content is Markdown with GitHub's extensions (tables, task lists,
@@ -61,8 +78,10 @@ const ARTICLE_COMPONENTS = { pre: ArticleCodeBlock }
  */
 export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, likeAtEnd, writeFromHref }: PostArticleProps) {
   const { readBody, entries } = useTableOfContents()
+  useHashedHeading(entries)
   const { watch, inView } = useInView()
   const [tocOpen, updateTocOpen] = useState(false)
+  const components = useMemo(() => ({ pre: ArticleCodeBlock, a: articleLinkOf(entries) }), [entries])
   const toc = (docked: boolean) => <PostToc entries={entries} open={tocOpen} onToggle={updateTocOpen} docked={docked} />
   return (
     <article className="post-article">
@@ -94,7 +113,7 @@ export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, l
       >
         {!inView && toc(false)}
         <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw, rehypeSanitize, [rehypeHighlight, HIGHLIGHT_OPTIONS]]}
-          components={ARTICLE_COMPONENTS}>{post.content}</Markdown>
+          components={components}>{post.content}</Markdown>
       </div>
       {likeAtEnd}
       <HashTagList hashTags={post.hashTags} />

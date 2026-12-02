@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { headingOfLink } from './postLink.ts'
 
 /** A heading of the body as the table of contents lists it. `depth` is 0 for the highest level the body uses. */
 export interface TocEntry {
@@ -44,4 +45,31 @@ export function useTableOfContents(): TableOfContents {
 /** Scrolls the body so the heading of the entry shows at the top of the view. */
 export function scrollToEntry(entry: TocEntry) {
   entry.element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+/** The first entry whose heading reads `text`, which a link to a heading of the body names; null when the body has none. */
+export function entryOfHeading(entries: TocEntry[], text: string): TocEntry | null {
+  return entries.find((entry) => entry.text === text) ?? null
+}
+
+/** Scrolls to the heading the address's `#…` names, if the body has it. */
+function revealHashedHeading(entries: TocEntry[]) {
+  const heading = headingOfLink(window.location.hash)
+  const entry = heading === null ? null : entryOfHeading(entries, heading)
+  if (entry !== null) {
+    scrollToEntry(entry)
+  }
+}
+
+/**
+ * Brings the body to the heading the address names: once the headings are read, for a page opened with a `#…`, and again
+ * whenever the fragment changes, as with Back after following a link to a heading.
+ */
+export function useHashedHeading(entries: TocEntry[]) {
+  useEffect(() => {
+    revealHashedHeading(entries)
+    const reveal = () => revealHashedHeading(entries)
+    window.addEventListener('hashchange', reveal)
+    return () => window.removeEventListener('hashchange', reveal)
+  }, [entries])
 }
