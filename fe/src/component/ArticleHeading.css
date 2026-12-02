@@ -1,0 +1,30 @@
+/* The copy icon sits close after the heading's text and shows while the pointer is over the heading or the icon has focus. */
+.article-heading-copy {
+  display: inline-flex;
+  margin-left: 0.4em;
+  padding: 0.1em;
+  border: 0;
+  border-radius: var(--ds-radius-sm);
+  background: none;
+  vertical-align: middle;
+  color: var(--ds-color-text-tertiary);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.15s;
+
+  &:hover {
+    color: var(--ds-color-accent-default);
+  }
+}
+
+.article-heading:hover .article-heading-copy,
+.article-heading-copy:focus-visible {
+  opacity: 1;
+}
+
+/* Without a pointer to hover with, the icon stays, faintly. */
+@media (hover: none) {
+  .article-heading-copy {
+    opacity: 0.5;
+  }
+}
