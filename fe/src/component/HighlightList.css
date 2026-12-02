@@ -17,3 +17,10 @@
   padding: 0;
   list-style: none;
 }
+
+/* Tighter spacing between the tiles on a phone. */
+@media (max-width: 45em) {
+  .highlight-list-body > ol {
+    --ds-card-grid-gap: 1rem;
+  }
+}
