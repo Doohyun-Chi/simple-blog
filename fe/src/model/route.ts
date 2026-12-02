@@ -1,7 +1,8 @@
+import { HOME_TAB_PARAM, HomeTab, homeTabOf } from './HomeTab.ts'
 import { DEFAULT_POST_QUERY_TYPE, type PostQueryType, postQueryTypeOf, type PostStarter, PostType } from './Post.ts'
 
 export type Route =
-  | { kind: 'home' }
+  | { kind: 'home'; tab: HomeTab }
   | { kind: 'content'; type: PostType; slug: string }
   | { kind: 'list' }
   | { kind: 'write'; starter: PostStarter | null; template: string | null }
@@ -46,8 +47,10 @@ function trimmedPath(pathname: string): string {
   return pathname.replace(/\/$/, '')
 }
 
-function homeRoute(pathname: string): Route | null {
-  return pathname === '' || pathname === '/' ? { kind: 'home' } : null
+/** The front page, with the tab `?tab=` names. */
+function homeRoute(pathname: string, search: string): Route | null {
+  const tab = homeTabOf(new URLSearchParams(search).get(HOME_TAB_PARAM))
+  return pathname === '' || pathname === '/' ? { kind: 'home', tab } : null
 }
 
 /** A route at a fixed path, with or without a trailing slash. */
@@ -187,7 +190,7 @@ export function currentQuery(route: Route): string {
 function searchRouteOf(params: URLSearchParams): Route {
   const query = params.get('query') ?? ''
   if (query.trim() === '') {
-    return { kind: 'home' }
+    return { kind: 'home', tab: HomeTab.HIGHLIGHTS }
   }
   return { kind: 'search', queryType: postQueryTypeOf(params.get('queryType')), query }
 }

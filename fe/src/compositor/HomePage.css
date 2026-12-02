@@ -1,0 +1,11 @@
+/* The tabs keep their height and the list takes the rest, as the post list does when it is alone. */
+.home-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.home-page-view {
+  flex: 1 1 auto;
+  min-height: 0;
+}

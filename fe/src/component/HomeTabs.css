@@ -1,0 +1,22 @@
+.home-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.5em;
+  margin: 0 2rem 1em 0;
+}
+
+/* On a phone the two buttons share the width and stay under the header while the page scrolls; each is at least 44px tall. */
+@media (max-width: 45em) {
+  .home-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0 0 1em;
+    background-color: var(--ds-color-bg-canvas);
+  }
+
+  .home-tabs > button {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+}

@@ -8,7 +8,7 @@ import { SearchNavigation } from '../component/SearchNavigation.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { SessionState } from '../model/Identity.ts'
 import type { Bookmark } from '../model/Bookmark.ts'
-import { PostListView, type PostSummary } from '../model/Post.ts'
+import type { PostSummary } from '../model/Post.ts'
 import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd, showsSideAd } from '../model/route.ts'
 import { FEED_AD_MEDIA, SIDE_AD_MEDIA } from '../model/adsense.ts'
 import { useMatchesMedia } from '../model/useMatchesMedia.ts'
@@ -18,6 +18,7 @@ import { useListOfAsidePosts, useListOfRecentPosts } from '../model/useListOfPos
 import { useSession } from '../model/useSession.ts'
 import { BookmarkPage } from './BookmarkPage.tsx'
 import { BookShelf } from './BookShelf.tsx'
+import { HomePage } from './HomePage.tsx'
 import { PostList } from './PostList.tsx'
 import { PostReader } from './PostReader.tsx'
 import { PostReviser } from './PostReviser.tsx'
@@ -44,8 +45,7 @@ type RouteView<K extends Route['kind']> = (route: Extract<Route, { kind: K }>, c
 
 /** The content area for each kind of route; the mapped type makes sure every kind has one. A page and a post share the body endpoint. */
 const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
-  home: (_route, { session, feedAd }) => <PostList signedIn={session.status === 'signedIn'} defaultView={PostListView.CARD}
-    feedAd={feedAd} />,
+  home: (route, { session, feedAd }) => <HomePage signedIn={session.status === 'signedIn'} initialTab={route.tab} feedAd={feedAd} />,
   list: (_route, { session }) => <PostList signedIn={session.status === 'signedIn'} />,
   write: (route, { session }) => <SignInGate session={session} need="글을 쓰려면"><PostWriter starter={route.starter ?? undefined}
     template={route.template ?? undefined} /></SignInGate>,

@@ -1,0 +1,12 @@
+.highlight-skeleton {
+  margin: 0 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.highlight-skeleton-card {
+  min-height: 6em;
+  border-radius: 0.5em;
+  background-color: var(--ds-color-border-default);
+  opacity: 0.4;
+}
