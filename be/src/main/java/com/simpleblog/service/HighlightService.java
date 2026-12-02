@@ -32,8 +32,8 @@ public class HighlightService {
 		this.rows = rows;
 	}
 
-	/** The {@code limit} most liked published posts; {@code origin} completes a relative image source. The origin is not part of the cache key. */
-	@Cacheable(cacheNames = CacheConfig.HIGHLIGHT_CACHE, key = "#limit")
+	/** The {@code limit} most liked published posts; {@code origin} completes a relative image source, so each origin has its own cached answer. */
+	@Cacheable(cacheNames = CacheConfig.HIGHLIGHT_CACHE, key = "{#limit, #origin}")
 	@Transactional(readOnly = true)
 	public HighlightList listOfHighlights(int limit, String origin) {
 		if (limit < MIN_LIMIT || limit > MAX_LIMIT) {

@@ -96,6 +96,16 @@ class HighlightControllerTests {
 	}
 
 	@Test
+	void givesEachOriginItsOwnThumbnails() throws Exception {
+		highlights("12").andExpect(jsonPath("$.posts[3].thumbnail").value("http://localhost/m/a.png"));
+		this.mockMvc.perform(get(HIGHLIGHTS).param("limit", "12").with((request) -> {
+			request.setServerName("blog.example.com");
+			return request;
+		})).andExpect(jsonPath("$.posts[3].thumbnail").value("http://blog.example.com/m/a.png"));
+		highlights("12").andExpect(jsonPath("$.posts[3].thumbnail").value("http://localhost/m/a.png"));
+	}
+
+	@Test
 	void limitsTheCountAndAnswersAnEmptyListWithoutLikes() throws Exception {
 		highlights("2").andExpect(jsonPath("$.posts[*].id", contains(2, 4)));
 		this.jdbcTemplate.update("delete from tb_post_social_stat");

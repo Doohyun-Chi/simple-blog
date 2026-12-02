@@ -29,8 +29,8 @@ public class CacheConfig {
 
 	private static final int POST_LIST_MAX_ENTRIES = 1000;
 
-	/** One entry for each limit of the highlights, 1 to 12. */
-	private static final int HIGHLIGHT_MAX_ENTRIES = 12;
+	/** The 12 limits of the highlights, for each of a few origins (the frontend and backend hosts, and local ones). */
+	private static final int HIGHLIGHT_MAX_ENTRIES = 48;
 
 	@Bean
 	public CacheManager cacheManager(@Value("${simpleblog.feed.cache-timeout:24h}") Duration cacheTimeout,
