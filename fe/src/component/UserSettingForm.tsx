@@ -3,7 +3,8 @@ import { Button, confirm, Field, FieldRow, Text, TextInput } from 'design-system
 import { PostType } from '../model/Post.ts'
 import { contentPath } from '../model/route.ts'
 import {
-  cleanSettingSlug, LINK_NAME_MAX_LENGTH, NICK_MAX_LENGTH, SETTING_SLUG_MAX_LENGTH, THEME_MAX_LENGTH, type UserSetting,
+  cleanSettingSlug, IDLE_INTERVAL_MAX, IDLE_INTERVAL_MIN, LINK_NAME_MAX_LENGTH, NICK_MAX_LENGTH, SETTING_SLUG_MAX_LENGTH,
+  THEME_MAX_LENGTH, type UserSetting,
 } from '../model/UserSetting.ts'
 import { useCopyToClipboard } from '../model/useCopyToClipboard.ts'
 import { useUserSettingForm } from '../model/useUserSettingForm.ts'
@@ -60,6 +61,19 @@ function LinkFields({ name, label, text, slug, onText, onSlug }: LinkFieldsProps
   )
 }
 
+/** How long the editor may sit without a key before it checks that the post was not saved elsewhere, in minutes. */
+function IdleIntervalField({ value, onEdit }: { value: string; onEdit: (value: string) => void }) {
+  return (
+    <Field
+      label="편집 대기 시간 (분)"
+      hint={`입력 없이 이 시간이 지나면, 다음 키 입력에서 글이 다른 곳에서 수정되었는지 확인합니다. ${IDLE_INTERVAL_MIN}~${IDLE_INTERVAL_MAX}분.`}
+    >
+      <TextInput name="idle-interval" type="number" inputMode="numeric" min={IDLE_INTERVAL_MIN} max={IDLE_INTERVAL_MAX} value={value}
+        onChange={(event) => onEdit(event.target.value)} />
+    </Field>
+  )
+}
+
 /** The MCP access key, read only, with copying it and replacing it (Revoke). The replaced key is kept by the server. */
 function AccessKeyField({ accessKey, busy, onRevoke }: { accessKey: string | null; busy: boolean; onRevoke: () => void }) {
   const { copied, copy } = useCopyToClipboard(accessKey ?? '')
@@ -90,6 +104,7 @@ export function UserSettingForm({ setting, onSaved, onBack, onSignedOut }: UserS
         onText={(aboutName) => edit({ aboutName })} onSlug={(aboutSlug) => edit({ aboutSlug: cleanSettingSlug(aboutSlug) })} />
       <LinkFields name="working" label="이력 설명 페이지 (working)" text={fields.workingName} slug={fields.workingSlug}
         onText={(workingName) => edit({ workingName })} onSlug={(workingSlug) => edit({ workingSlug: cleanSettingSlug(workingSlug) })} />
+      <IdleIntervalField value={fields.idleInterval} onEdit={(idleInterval) => edit({ idleInterval })} />
       <AccessKeyField accessKey={form.accessKey} busy={form.busy} onRevoke={() => void form.renewKey(() => confirm(REVOKE_QUESTION, { danger: true }))} />
       {form.failure !== null && <Text variant="small" tone="danger" role="alert">{form.failure}</Text>}
       <div className="user-setting-actions">

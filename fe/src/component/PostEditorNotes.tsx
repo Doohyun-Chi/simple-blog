@@ -14,6 +14,7 @@ const REMOVE_FAILURE_TEXT: Record<RemoveFailure, string> = {
 const SAVE_FAILURE_TEXT: Record<SaveFailure, string> = {
   invalid: '제목, Slug, 해시태그를 확인해 주세요.',
   duplicate: '이미 사용 중인 Slug입니다.',
+  conflict: '다른 곳에서 글이 수정되어 저장하지 않았습니다.',
   expired: '로그인이 만료되어 저장하지 못했습니다.',
   forbidden: '저장할 권한이 없습니다.',
   missing: '저장된 글을 찾을 수 없습니다. 다시 저장하면 새 글로 저장합니다.',

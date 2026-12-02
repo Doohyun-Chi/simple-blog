@@ -23,6 +23,7 @@ import com.simpleblog.dto.TemplatePostInput;
 import com.simpleblog.dto.TemplateSummary;
 import com.simpleblog.dto.TemplateUpdate;
 import com.simpleblog.entity.Post;
+import com.simpleblog.entity.PostSource;
 import com.simpleblog.entity.PostStatus;
 import com.simpleblog.entity.PostTemplate;
 import com.simpleblog.entity.PostType;
@@ -117,7 +118,8 @@ public class TemplateService {
 		Post source = input.sourceSlug() == null ? null : ownPostOf(input.sourceSlug(), authorId);
 		CopiedContent copied = source == null ? new CopiedContent("", List.of())
 				: this.mediaCopier.copy(source.content(), authorId, (image) -> this.mediaSlug.copiedForTemplate(image, slug));
-		Post template = Post.templateOf(authorId, input.name(), slug, copied.content(), source == null ? null : source.hashTags(), utcNow());
+		Post template = Post.templateOf(authorId, input.name(), slug, copied.content(), source == null ? null : source.hashTags(), PostSource.EDITOR,
+				utcNow());
 		template.signedAs(nickOf(authorId));
 		Post saved = this.postRepository.save(template);
 		PostTemplate row = this.templateRepository.save(PostTemplate.of(saved, input.name(), purposeOf(input.purpose())));
@@ -134,7 +136,9 @@ public class TemplateService {
 			.flatMap((found) -> this.templateRepository.findById(found.id()))
 			.orElseThrow(() -> new PostNotFoundException(slug));
 		requireValidName(update.name(), update.purpose());
-		template.revise(update.name(), template.slug(), template.content(), null, utcNow());
+		if (!update.name().equals(template.title())) {
+			template.revise(update.name(), template.slug(), template.content(), null, PostSource.EDITOR, utcNow());
+		}
 		row.rename(update.name(), purposeOf(update.purpose()));
 		row.follow(template);
 		return TemplateSummary.from(row, authorId, nickOf(authorId));

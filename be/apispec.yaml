@@ -376,14 +376,15 @@ paths:
                 workingSlug: my-working-places
                 mcpAccessKey: eyJhbGciOiJIUzI1NiJ9.example
                 modifiedDate: '2026-11-27T01:30:00Z'
+                idleInterval: 5
         '401':
           description: Not signed in. The response body is not part of the contract.
     put:
       summary: Update the personalization of the signed-in user
       description: >
-        Saves the nick name, the main and sub theme of the blog, and the display text and slug of the about and the
-        working place links, in tb_user_setting for the signed-in user; the row is created by the first save. All
-        seven fields are sent every time and replace what was stored. The MCP access key is not changed here: a field
+        Saves the nick name, the main and sub theme of the blog, the display text and slug of the about and the
+        working place links, and the idle interval in minutes, in tb_user_setting for the signed-in user; the row is created by the first save. All
+        eight fields are sent every time and replace what was stored. The MCP access key is not changed here: a field
         of the body that is not in `UserSettingInput` is ignored.
         The slugs are not checked against tb_post, so a slug may name a page that is written later. Answers the saved
         `UserSetting`.
@@ -406,7 +407,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserSetting'
         '400':
-          description: A field is missing, longer than its limit, or a slug has a character other than English letters, digits and '-'. The response body is not part of the contract.
+          description: A field is missing, longer than its limit, or a slug has a character other than English letters, digits and '-', or `idleInterval` is outside 1 to 60. The response body is not part of the contract.
         '401':
           description: Not signed in. The response body is not part of the contract.
         '403':
@@ -596,6 +597,11 @@ paths:
         must follow the slug rule of PostInput; the post_slug of the bookmarks of the post follows it. A body slug equal to the path slug keeps the slug as it is, whatever
         characters it has, so rows migrated from WordPress can be updated.
         Only the author of the row (tb_post.author_id) can update it; every row is a post or a page.
+        The body must carry the `version` the client read (`PostBody.version`). It is compared with tb_post.version right after the
+        author check, before anything else changes; when they differ nothing is saved and the answer is 409 with the latest
+        post (`PostConflict`). A save that races another one between its read and its write is answered the same way. A body
+        without `version` is rejected with 400, there is no transition period. A successful save adds 1 to the version and records
+        `modifiedSource` `editor`.
       operationId: updatePost
       tags:
         - Posts
@@ -613,16 +619,16 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PostInput'
+              $ref: '#/components/schemas/PostUpdate'
       responses:
         '200':
-          description: Updated
+          description: Updated, with the new `version`
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/PostBody'
         '400':
-          description: A required field is missing or blank, the title is longer than 130 characters, the slug is longer than 200 characters or has a character other than English letters, digits and '-', or the status is neither draft nor publish. The response body is not part of the contract.
+          description: A required field, including `version`, is missing or blank, the title is longer than 130 characters, the slug is longer than 200 characters or has a character other than English letters, digits and '-', or the status is neither draft nor publish. The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
@@ -630,7 +636,14 @@ paths:
         '404':
           description: No row in tb_post has the path slug. The response body is not part of the contract.
         '409':
-          description: Another post already has the body slug. The response body is not part of the contract.
+          description: >
+            Two causes. The post changed since the client read it (the body `version` differs from tb_post.version): the body is
+            `PostConflict`, the latest post, and nothing was saved. Or another post already has the body slug: there is no
+            response body. A client tells them apart by the body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostConflict'
         '500':
           description: Failed to update. The response body is not part of the contract.
     delete:
@@ -704,6 +717,33 @@ paths:
                 canEdit: false
         '404':
           description: No row in tb_post has this slug, or the row is a draft or private one of another author. The response body is not part of the contract.
+  /public/api/v1/post/{slug}/version:
+    get:
+      summary: Read the version of a post
+      description: >
+        Answers only the version of the post, when it was last modified and where from, so an editor that has been idle can tell
+        whether the post changed meanwhile without loading its content. Who may read it is the same as for `GET /public/api/v1/post/{slug}`.
+      operationId: postVersion
+      tags:
+        - Posts
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: The current slug of the post, encoded as in the GET operation of the post.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The version of the post
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostVersion'
+        '404':
+          description: No post is visible with the slug. The response body is not part of the contract.
   /public/api/v1/post/{slug}/like:
     get:
       summary: Read the likes of a post
@@ -890,7 +930,8 @@ paths:
       description: >
         Replaces tb_post_template.template_name and purpose of the template with this slug; the title of its tb_post row
         follows the name. Its content is changed with `PUT /public/api/v1/post/{slug}` like any post. Only its author may
-        change it.
+        change it. When the name already equals the title, tb_post is not touched and its `version` stays; only a name that
+        differs from the title changes the row and adds 1 to its version.
       operationId: updateTemplate
       tags:
         - Templates
@@ -1452,7 +1493,15 @@ components:
         - workingSlug
         - mcpAccessKey
         - modifiedDate
+        - idleInterval
       properties:
+        idleInterval:
+          type: integer
+          minimum: 1
+          maximum: 60
+          description: >
+            tb_user_setting.idle_interval, minutes without typing after which the editor counts as idle and checks the post's
+            version at the next keystroke. Default 5.
         email:
           type: string
           description: tb_user.email of the signed-in user
@@ -1507,7 +1556,13 @@ components:
         - aboutSlug
         - workingName
         - workingSlug
+        - idleInterval
       properties:
+        idleInterval:
+          type: integer
+          minimum: 1
+          maximum: 60
+          description: tb_user_setting.idle_interval in minutes; a value outside 1 to 60 is rejected with 400
         nick:
           type:
             - string
@@ -1858,6 +1913,71 @@ components:
         issuedKey:
           type: string
           description: The random UUID issued for the queued request; poll `GET /public/api/v1/post/{slug}/like` with it.
+    PostSource:
+      type: string
+      enum:
+        - editor
+        - mcp
+      description: Where a save came from, tb_post.modified_source. The editor and the MCP server share one user, so the source tells them apart.
+    PostUpdate:
+      description: The body of updating a post. It is `PostInput` with the version the client read.
+      allOf:
+        - $ref: '#/components/schemas/PostInput'
+        - type: object
+          required:
+            - version
+          properties:
+            version:
+              type: integer
+              format: int64
+              minimum: 0
+              description: The `PostBody.version` the client read. A different one from tb_post.version is a 409.
+    PostConflict:
+      type: object
+      required:
+        - version
+        - title
+        - content
+        - hashTags
+        - modified
+        - modifiedSource
+      description: The latest post, answered with the 409 of a save that carried an out of date `version`.
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The current tb_post.version. Sending it as `PostUpdate.version` overwrites the latest post.
+        title:
+          type: string
+        content:
+          type: string
+        hashTags:
+          type: string
+          description: As `PostBody.hashTags`.
+        modified:
+          type: string
+          description: tb_post.modified_datetime (KST), in the same local format as `PostBody.date`.
+        modifiedSource:
+          oneOf:
+            - $ref: '#/components/schemas/PostSource'
+            - type: 'null'
+    PostVersion:
+      type: object
+      required:
+        - version
+        - modified
+        - modifiedSource
+      properties:
+        version:
+          type: integer
+          format: int64
+        modified:
+          type: string
+          description: tb_post.modified_datetime (KST), in the same local format as `PostBody.date`.
+        modifiedSource:
+          oneOf:
+            - $ref: '#/components/schemas/PostSource'
+            - type: 'null'
     PostBody:
       type: object
       required:
@@ -1873,7 +1993,20 @@ components:
         - canEdit
         - author
         - bookmarkId
+        - version
+        - modifiedSource
       properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >
+            tb_post.version, 0 for a new post and 1 more after each save. Send it back as `PostUpdate.version` when saving.
+        modifiedSource:
+          oneOf:
+            - $ref: '#/components/schemas/PostSource'
+            - type: 'null'
+          description: tb_post.modified_source, where the last save came from; null for a row saved before it was recorded.
         title:
           type: string
           description: tb_post.title

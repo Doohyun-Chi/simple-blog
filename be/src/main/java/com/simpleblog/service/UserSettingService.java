@@ -56,7 +56,7 @@ public class UserSettingService {
 		UserSetting setting = this.settingRepository.findById(userId).orElseGet(() -> UserSetting.defaultsFor(userId));
 		setting.change(nickOf(input.nick()), requiredText(input.mainTheme(), "mainTheme", THEME_MAX),
 				optionalText(input.subTheme(), "subTheme", THEME_MAX), link(input.aboutName(), input.aboutSlug(), "about"),
-				link(input.workingName(), input.workingSlug(), "working"), now());
+				link(input.workingName(), input.workingSlug(), "working"), idleIntervalOf(input.idleInterval()), now());
 		return UserSettingInfo.from(email, this.settingRepository.save(setting));
 	}
 
@@ -75,6 +75,15 @@ public class UserSettingService {
 			throw new InvalidUserSettingException("nick is limited to " + NICK_MAX + " characters");
 		}
 		return text.isEmpty() ? null : text;
+	}
+
+	/** The idle interval in minutes, from {@link UserSetting#MIN_IDLE_INTERVAL} to {@link UserSetting#MAX_IDLE_INTERVAL}. */
+	private int idleIntervalOf(Integer minutes) {
+		if (minutes == null || minutes < UserSetting.MIN_IDLE_INTERVAL || minutes > UserSetting.MAX_IDLE_INTERVAL) {
+			throw new InvalidUserSettingException("idleInterval must be from " + UserSetting.MIN_IDLE_INTERVAL + " to "
+					+ UserSetting.MAX_IDLE_INTERVAL + " minutes");
+		}
+		return minutes;
 	}
 
 	private LinkSetting link(String name, String slug, String field) {

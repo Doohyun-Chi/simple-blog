@@ -28,7 +28,7 @@ class UserSettingControllerTests {
 
 	private static final String BODY = """
 			{"nick": " Chi ", "mainTheme": "My Blog", "subTheme": "", "aboutName": " About me ", "aboutSlug": "me",
-			 "workingName": "Work", "workingSlug": "work-1"}""";
+			 "workingName": "Work", "workingSlug": "work-1", "idleInterval": 12}""";
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -53,6 +53,7 @@ class UserSettingControllerTests {
 			.andExpect(jsonPath("$.aboutSlug").value("about"))
 			.andExpect(jsonPath("$.workingName").value("제가 일하는 곳은?"))
 			.andExpect(jsonPath("$.workingSlug").value("my-working-places"))
+			.andExpect(jsonPath("$.idleInterval").value(5))
 			.andExpect(jsonPath("$.mcpAccessKey").value(org.hamcrest.Matchers.nullValue()))
 			.andExpect(jsonPath("$.modifiedDate").value(org.hamcrest.Matchers.nullValue()));
 	}
@@ -67,7 +68,8 @@ class UserSettingControllerTests {
 			.andExpect(jsonPath("$.aboutName").value("About me"))
 			.andExpect(jsonPath("$.aboutSlug").value("me"))
 			.andExpect(jsonPath("$.workingName").value("Work"))
-			.andExpect(jsonPath("$.workingSlug").value("work-1"));
+			.andExpect(jsonPath("$.workingSlug").value("work-1"))
+			.andExpect(jsonPath("$.idleInterval").value(12));
 		this.mockMvc.perform(get(USER).with(owner()))
 			.andExpect(jsonPath("$.workingSlug").value("work-1"))
 			.andExpect(jsonPath("$.modifiedDate").isNotEmpty());
@@ -78,7 +80,7 @@ class UserSettingControllerTests {
 		this.mockMvc.perform(update(BODY, owner())).andExpect(status().isOk());
 		String body = """
 				{"nick": "  ", "mainTheme": "My Blog", "subTheme": "s", "aboutName": "A", "aboutSlug": "me", "workingName": "W",
-				 "workingSlug": "w", "mcpAccessKey": "forged"}""";
+				 "workingSlug": "w", "mcpAccessKey": "forged", "idleInterval": 5}""";
 		this.mockMvc.perform(update(body, owner()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.nick").value(org.hamcrest.Matchers.nullValue()))
@@ -110,6 +112,19 @@ class UserSettingControllerTests {
 		assertThat(key).isNotEqualTo(JsonPath.<String>read(first, "$.mcpAccessKey")).hasSizeGreaterThanOrEqualTo(40);
 		this.mockMvc.perform(update(BODY, owner())).andExpect(jsonPath("$.mcpAccessKey").value(key));
 		this.mockMvc.perform(get(USER).with(owner())).andExpect(jsonPath("$.mcpAccessKey").value(key));
+	}
+
+	@Test
+	void acceptsAnIdleIntervalFromOneToSixtyMinutesOnly() throws Exception {
+		String template = BODY.replace("\"idleInterval\": 12", "\"idleInterval\": %s");
+		for (String value : new String[] { "1", "60" }) {
+			this.mockMvc.perform(update(template.formatted(value), owner())).andExpect(status().isOk())
+				.andExpect(jsonPath("$.idleInterval").value(Integer.parseInt(value)));
+		}
+		for (String value : new String[] { "0", "61", "-5", "null", "\"x\"" }) {
+			this.mockMvc.perform(update(template.formatted(value), owner())).andExpect(status().isBadRequest());
+		}
+		this.mockMvc.perform(update(BODY.replace(", \"idleInterval\": 12", ""), owner())).andExpect(status().isBadRequest());
 	}
 
 	@Test

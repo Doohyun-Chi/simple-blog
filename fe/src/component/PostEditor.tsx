@@ -42,10 +42,13 @@ import { FullScreenContext } from '../model/FullScreen.ts'
 import { ReplacedMediaContext } from '../model/ReplacedMedia.ts'
 import { uploadFailureText } from '../model/Media.ts'
 import { mediaFileUrl, uploadImage } from '../model/mediaApi.ts'
+import { useEditConflict } from '../model/useEditConflict.ts'
 import { usePostDraft } from '../model/usePostDraft.ts'
+import type { PostVersionHandle } from '../model/usePostVersion.ts'
 import { useTemplateMaking } from '../model/useTemplateMaking.ts'
 import type { RemoveResult, SaveState } from '../model/useSavePost.ts'
 import type { TemplateInfo } from '../model/useTemplateSave.ts'
+import { EditConflict } from './EditConflict.tsx'
 import { FullScreenToggle } from './FullScreenToggle.tsx'
 import { HintedField, PostEditorField } from './PostEditorField.tsx'
 import { PostEditorActions } from './PostEditorActions.tsx'
@@ -173,6 +176,10 @@ interface PostEditorProps {
   initialTemplate?: string
   /** For a template: its purpose, shown with the 템플릿 label above the title. */
   templateInfo?: TemplateInfo
+  /** The version of the post the editor has read, which saves carry and move on. */
+  postVersion: PostVersionHandle
+  /** Minutes without a key after which the editor is idle and checks the post's version at the next key. */
+  idleMinutes: number
 }
 
 /**
@@ -184,14 +191,18 @@ interface PostEditorProps {
  */
 export function PostEditor(props: PostEditorProps) {
   const { saveState, onSave, onRemove, initial, contentType = PostType.POST, starter, initialTemplate, templateInfo } = props
+  const { postVersion, idleMinutes } = props
   const draft = usePostDraft({ initial: initial ?? { ...EMPTY_POST, ...starter }, existing: initial !== undefined, saveState, onSave, onRemove })
   const [fullScreen, updateFullScreen] = useState(false)
   const [imageNote, updateImageNote] = useState<string | null>(null)
+  const conflict = useEditConflict({ saveState, draft, postVersion, idleMinutes })
   const plugins = useMemo(() => editorPlugins((error) => updateImageNote(uploadFailureText(error))), [])
   const making = useTemplateMaking({ title: draft.title, savedSlug: draft.savedSlug, unsaved: draft.unsaved, save: draft.save })
   return (
     <FullScreenContext value={{ on: fullScreen, toggle: () => updateFullScreen((on) => !on) }}>
-      <form className={fullScreen ? 'post-editor post-editor-full-screen' : 'post-editor'} aria-label="글 작성" onSubmit={(event) => event.preventDefault()}>
+      <form className={fullScreen ? 'post-editor post-editor-full-screen' : 'post-editor'} aria-label="글 작성"
+        onSubmit={(event) => event.preventDefault()} onKeyDown={conflict.activity}>
+        <EditConflict conflict={conflict} mine={draft.content} />
         <TemplateInfoFields info={templateInfo} />
         <div className="post-editor-title-line">
           <HintedField

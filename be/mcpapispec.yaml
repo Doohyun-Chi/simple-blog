@@ -56,7 +56,7 @@ paths:
         first, as `GET /public/api/v1/posts` with queryType keyword.
 
         - `read_post` (`ReadPostArguments`): one post, page or template by its slug with its content, as `GET /public/api/v1/post/{slug}`,
-        and `diagrams`: the simplified XML of each draw.io diagram the content shows (see `PostDiagram`), so the client
+        and `version` (the number to pass as `baseVersion` to `update_post`) and `diagrams`: the simplified XML of each draw.io diagram the content shows (see `PostDiagram`), so the client
         understands a diagram without the image.
 
         - `read_media_source` (`ReadMediaSourceArguments`): the editable source of an image, such as the draw.io diagram XML
@@ -70,7 +70,11 @@ paths:
         - `create_post` (`CreatePostArguments`): writes a new post, as `POST /public/api/v1/post`. It is always a draft.
 
         - `update_post` (`UpdatePostArguments`): changes a draft the key's user wrote, as `PUT /public/api/v1/post/{slug}`;
-        only the arguments that are given change, the others keep their value. The post stays a draft.
+        only the arguments that are given change, the others keep their value. The post stays a draft. `baseVersion` is
+        required: the `version` that `read_post` gave. When the post was saved since (by the editor or another client) nothing
+        changes and the tool answers a result with `isError` true, a text telling to read the post again and edit it from the
+        latest content, and the latest `version`; the arguments the call left out are filled from the post only after this
+        check. A saved update records `modifiedSource` `mcp`.
 
 
         MCP works in drafts only: it cannot publish, unpublish or edit a published post. Publishing is done by the user in
@@ -88,8 +92,8 @@ paths:
         text, for clients that only read text. A tool that fails because of a value or a rule, so the client can act on
         it, answers a normal result with `isError` true and the reason as text: a slug no post has, a slug that is
         already taken or has a forbidden character, a text over its limit, a post the key's user did not write, a post
-        that is not a draft, or an image that has no source. A call
-        that is not shaped right, such as an unknown tool, a missing required argument or an argument of the wrong type,
+        that is not a draft, a post saved since `baseVersion` was read, or an image that has no source. A call
+        that is not shaped right, such as an unknown tool, a missing required argument (`baseVersion` too) or an argument of the wrong type,
         is a JSON-RPC error (-32602).
 
 
@@ -187,6 +191,7 @@ paths:
                     name: update_post
                     arguments:
                       slug: a-note-from-mcp
+                      baseVersion: 0
                       content: A rewritten text.
       responses:
         '200':
@@ -494,10 +499,18 @@ components:
       type: object
       required:
         - slug
+        - baseVersion
       properties:
         slug:
           type: string
           description: The current slug of the post, as `list_posts` gives it. It must be a draft the key's user wrote.
+        baseVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >
+            The `version` of the post as `read_post` gave it. When the post has a different version the update is refused
+            with `isError` true and nothing changes; read the post again and redo the edit on its latest content.
         newSlug:
           type: string
           minLength: 1
@@ -608,7 +621,12 @@ components:
         - modified
         - hashTags
         - diagrams
+        - version
       properties:
+        version:
+          type: integer
+          format: int64
+          description: tb_post.version, 0 for a new post and 1 more after each save. Pass it as `update_post`'s `baseVersion`.
         slug:
           type: string
         title:

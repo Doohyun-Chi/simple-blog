@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS TB_USER_SETTING (
   ABOUT_SLUG VARCHAR(200) NOT NULL,
   WORKING_NAME VARCHAR(100) NOT NULL,
   WORKING_SLUG VARCHAR(200) NOT NULL,
+  IDLE_INTERVAL INT UNSIGNED NOT NULL DEFAULT 5 COMMENT 'minutes without typing before the editor is idle; 1 to 60, checked by the application',
   MCP_ACCESS_KEY VARCHAR(255) NULL,
   MODIFIED_DATE DATETIME(6) NOT NULL,
   PRIMARY KEY (USER_ID),
@@ -17,3 +18,7 @@ CREATE TABLE IF NOT EXISTS TB_USER_SETTING (
 
 -- A table created before the MCP access key was looked up gets its index with:
 -- ALTER TABLE TB_USER_SETTING ADD UNIQUE INDEX IDX_TB_USER_SETTING_MCP_ACCESS_KEY (MCP_ACCESS_KEY);
+
+-- A table created before the idle interval was kept gets its column with (existing rows start at 5 minutes):
+-- ALTER TABLE TB_USER_SETTING ADD COLUMN IDLE_INTERVAL INT UNSIGNED NOT NULL DEFAULT 5
+--   COMMENT 'minutes without typing before the editor is idle; 1 to 60, checked by the application' AFTER WORKING_SLUG;

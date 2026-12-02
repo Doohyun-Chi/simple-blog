@@ -22,7 +22,7 @@ function TemplateReviser({ initial }: { initial: PostInput }) {
 
 /** The editor with a loaded post, page or template. */
 function LoadedReviser({ post, slug }: { post: PostBody; slug: string }) {
-  const initial = { title: post.title, slug, content: post.content, status: statusOf(post.status), hashTags: post.hashTags }
+  const initial = { title: post.title, slug, content: post.content, status: statusOf(post.status), hashTags: post.hashTags, version: post.version }
   return post.type === PostType.TEMPLATE ? <TemplateReviser initial={initial} /> : <PostWriter initial={initial} contentType={post.type} />
 }
 

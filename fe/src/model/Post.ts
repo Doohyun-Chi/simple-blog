@@ -14,6 +14,10 @@ export type PostType = (typeof PostType)[keyof typeof PostType]
 export const PostStatus = { DRAFT: 'draft', PUBLISH: 'publish', PRIVATE: 'private' } as const
 export type PostStatus = (typeof PostStatus)[keyof typeof PostStatus]
 
+/** Values of `PostBody.modifiedSource` in be/apispec.yaml: where the last save of a post came from. */
+export const PostSource = { EDITOR: 'editor', MCP: 'mcp' } as const
+export type PostSource = (typeof PostSource)[keyof typeof PostSource]
+
 /** The statuses a writer may send in `PostInput.status`. */
 export type SettablePostStatus = typeof PostStatus.DRAFT | typeof PostStatus.PUBLISH
 
@@ -72,6 +76,10 @@ export interface PostBody {
   author: string | null
   /** The id of this post in the visitor's bookmarks; null when it is not bookmarked, and for a visitor who is not signed in. */
   bookmarkId: number | null
+  /** The number of saves of the post; send it back as `PostInput.version` when saving. */
+  version: number
+  /** Where the last save came from; null for a post saved before it was recorded. */
+  modifiedSource: PostSource | null
 }
 
 /** The hash tags of the comma separated stored text: each trimmed, empty ones skipped. */
@@ -173,6 +181,8 @@ export interface PostInput {
   hashTags?: string
   /** Optional: slugs of images the edit replaced; once the post is saved, the content ones nothing shows any more are deleted. */
   replacedMedia?: string[]
+  /** The `PostBody.version` the editor read; required to update a post (`PostUpdate` in be/apispec.yaml), ignored to create one. */
+  version?: number
 }
 
 /** The most slugs one save may send in `replacedMedia`. Mirrors its `maxItems` in be/apispec.yaml. */

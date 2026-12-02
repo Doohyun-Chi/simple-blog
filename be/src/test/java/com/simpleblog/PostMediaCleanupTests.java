@@ -87,7 +87,7 @@ class PostMediaCleanupTests {
 
 	private static String body(String slug, String content, String replacedMedia) {
 		return """
-				{"title": "T", "slug": "%s", "content": "%s", "replacedMedia": [%s]}""".formatted(slug, content, replacedMedia);
+				{"version": 0, "title": "T", "slug": "%s", "content": "%s", "replacedMedia": [%s]}""".formatted(slug, content, replacedMedia);
 	}
 
 	private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {

@@ -2,12 +2,15 @@ package com.simpleblog.entity;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import jakarta.persistence.UniqueConstraint;
 
 /**
@@ -15,7 +18,7 @@ import jakarta.persistence.UniqueConstraint;
  * {@link PostType#POST}. The datetimes are KST (Asia/Seoul), the site's local time, and the API shows them as they are. The publish time is when the row was first published, kept when it goes back to draft; null until then.
  * <p>
  * Rows are only ever created as drafts of type post ({@link #draftOf}) or template ({@link #templateOf}) and revised in
- * title, slug and content ({@link #revise}).
+ * title, slug and content ({@link #revise}), each save recording its {@link PostSource}.
  */
 @Entity
 @Table(name = "TB_POST", uniqueConstraints = @UniqueConstraint(name = "IDX_TB_POST_SLUG", columnNames = "SLUG"))
@@ -59,25 +62,34 @@ public class Post {
 	@Column(name = "MODIFIED_DATETIME")
 	private LocalDateTime modifiedAt;
 
+	/** Counts the saves; Hibernate adds 1 with each update and refuses an update of a row another save changed first. */
+	@Version
+	@ColumnDefault("0")
+	@Column(name = "VERSION", nullable = false)
+	private Long version;
+
+	@Column(name = "MODIFIED_SOURCE")
+	private PostSource modifiedSource;
+
 	protected Post() {
 	}
 
 	/** A new draft post. The slug is the stored form; see SlugEncoder. {@code utcNow} is both of its times. */
 	public static Post draftOf(long authorId, String title, String slug, String content, String hashTags,
-			LocalDateTime utcNow) {
+			PostSource source, LocalDateTime utcNow) {
 		Post post = new Post();
 		post.authorId = authorId;
 		post.type = PostType.POST;
 		post.status = PostStatus.DRAFT;
 		post.createdAt = utcNow;
-		post.revise(title, slug, content, hashTags, utcNow);
+		post.revise(title, slug, content, hashTags, source, utcNow);
 		return post;
 	}
 
 	/** A new draft template, which starts new posts; otherwise like {@link #draftOf}. */
 	public static Post templateOf(long authorId, String title, String slug, String content, String hashTags,
-			LocalDateTime utcNow) {
-		Post template = draftOf(authorId, title, slug, content, hashTags, utcNow);
+			PostSource source, LocalDateTime utcNow) {
+		Post template = draftOf(authorId, title, slug, content, hashTags, source, utcNow);
 		template.type = PostType.TEMPLATE;
 		return template;
 	}
@@ -99,10 +111,10 @@ public class Post {
 	}
 
 	/**
-	 * Replaces title, slug and content and records the modification time. The status stays as it is, and so do the
-	 * hash tags when none are given (null).
+	 * Replaces title, slug and content and records the modification time and where the save came from. The status stays as
+	 * it is, and so do the hash tags when none are given (null).
 	 */
-	public void revise(String title, String slug, String content, String hashTags, LocalDateTime utcNow) {
+	public void revise(String title, String slug, String content, String hashTags, PostSource source, LocalDateTime utcNow) {
 		if (hashTags != null) {
 			this.hashTags = hashTags;
 		}
@@ -110,6 +122,7 @@ public class Post {
 		this.slug = slug;
 		this.content = content;
 		this.modifiedAt = utcNow;
+		this.modifiedSource = source;
 	}
 
 	/** Whether the user with this id may update and delete the row: its author, whatever its type. */
@@ -168,6 +181,16 @@ public class Post {
 	/** KST. */
 	public LocalDateTime modifiedAt() {
 		return this.modifiedAt;
+	}
+
+	/** The number of saves of the row, 0 for a new one. */
+	public Long version() {
+		return this.version;
+	}
+
+	/** Where the last save came from; null for a row saved before it was recorded. */
+	public PostSource modifiedSource() {
+		return this.modifiedSource;
 	}
 
 }
