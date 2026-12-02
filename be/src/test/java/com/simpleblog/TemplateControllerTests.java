@@ -173,6 +173,20 @@ class TemplateControllerTests {
 	}
 
 	@Test
+	void leavesThePostAndItsVersionAloneWhenTheNameEqualsTheTitle() throws Exception {
+		this.mockMvc.perform(json(put(TEMPLATES + "/template-mine"), """
+				{"name": "Mine", "purpose": "only the purpose"}"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.purpose").value("only the purpose"));
+		this.entityManager.flush();
+		assertThat(this.jdbcTemplate.queryForObject("select VERSION from tb_post where ID = 8005", Long.class)).isZero();
+		this.mockMvc.perform(json(put(TEMPLATES + "/template-mine"), """
+				{"name": "Mine renamed", "purpose": "only the purpose"}""")).andExpect(status().isOk());
+		this.entityManager.flush();
+		assertThat(this.jdbcTemplate.queryForObject("select VERSION from tb_post where ID = 8005", Long.class)).isEqualTo(1L);
+	}
+
+	@Test
 	void copiesAPublishedTemplateForANewPostWithoutMakingThePost() throws Exception {
 		this.mockMvc.perform(json(post(TEMPLATES + "/template-review/post"), """
 				{"title": "Dune", "slug": "Dune-Review"}"""))

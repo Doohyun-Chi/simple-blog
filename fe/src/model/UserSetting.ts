@@ -11,6 +11,8 @@ export interface UserSetting {
   aboutSlug: string
   workingName: string
   workingSlug: string
+  /** Minutes without typing after which the editor counts as idle. */
+  idleInterval: number
   mcpAccessKey: string | null
   modifiedDate: string | null
 }
@@ -24,6 +26,7 @@ export interface UserSettingInput {
   aboutSlug: string
   workingName: string
   workingSlug: string
+  idleInterval: number
 }
 
 /** Mirrors `McpAccessKey`. */
@@ -57,6 +60,11 @@ export const THEME_MAX_LENGTH = 256
 export const LINK_NAME_MAX_LENGTH = 100
 export const SETTING_SLUG_MAX_LENGTH = 200
 
+/** The idle interval in minutes: its default and the range `UserSettingInput.idleInterval` allows. */
+export const DEFAULT_IDLE_INTERVAL = 5
+export const IDLE_INTERVAL_MIN = 1
+export const IDLE_INTERVAL_MAX = 60
+
 /** The fields of the personalization form, as typed. */
 export interface SettingFields {
   nick: string
@@ -66,6 +74,8 @@ export interface SettingFields {
   aboutSlug: string
   workingName: string
   workingSlug: string
+  /** As typed, so the box can be emptied while a number is being typed. */
+  idleInterval: string
 }
 
 export function fieldsOfSetting(setting: UserSetting): SettingFields {
@@ -77,12 +87,20 @@ export function fieldsOfSetting(setting: UserSetting): SettingFields {
     aboutSlug: setting.aboutSlug,
     workingName: setting.workingName,
     workingSlug: setting.workingSlug,
+    idleInterval: String(setting.idleInterval),
   }
 }
 
-/** The request for what was typed: a blank nick is sent as null. */
+/** The idle interval typed, when it is a whole number of minutes within the range; else null. */
+export function idleIntervalOf(typed: string): number | null {
+  const minutes = Number(typed)
+  return typed.trim() !== '' && Number.isInteger(minutes) && minutes >= IDLE_INTERVAL_MIN && minutes <= IDLE_INTERVAL_MAX ? minutes : null
+}
+
+/** The request for what was typed: a blank nick is sent as null. The idle interval must have been checked with canSaveFields. */
 export function inputOfFields(fields: SettingFields): UserSettingInput {
-  return { ...fields, nick: fields.nick.trim() === '' ? null : fields.nick.trim() }
+  const nick = fields.nick.trim()
+  return { ...fields, nick: nick === '' ? null : nick, idleInterval: idleIntervalOf(fields.idleInterval) ?? DEFAULT_IDLE_INTERVAL }
 }
 
 /** Turns typed text into slug characters, as for a post. */
@@ -90,10 +108,10 @@ export function cleanSettingSlug(text: string): string {
   return cleanSlug(text).slice(0, SETTING_SLUG_MAX_LENGTH)
 }
 
-/** Whether the form can be sent: a main theme, and a text and a slug for both links, which the backend refuses empty. */
+/** Whether the form can be sent: a main theme, a text and a slug for both links (the backend refuses them empty), and an idle interval in range. */
 export function canSaveFields(fields: SettingFields): boolean {
   const required = [fields.mainTheme, fields.aboutName, fields.aboutSlug, fields.workingName, fields.workingSlug]
-  return required.every((text) => text.trim() !== '')
+  return required.every((text) => text.trim() !== '') && idleIntervalOf(fields.idleInterval) !== null
 }
 
 /** Whether this is a user who has not saved anything yet, which sends them to the personalization page once. */

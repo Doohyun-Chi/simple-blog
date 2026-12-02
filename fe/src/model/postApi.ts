@@ -1,5 +1,6 @@
 import { ApiError, apiUrl, requestJson } from './apiClient.ts'
 import { csrfHeaders } from './csrfToken.ts'
+import { ConflictError, isPostConflict, type PostVersion } from './PostConflict.ts'
 import type { PostBody, PostInput, PostList, PostListScope, PostListView, PostQueryType, PostSummary } from './Post.ts'
 
 const POSTS_PATH = '/public/api/v1/posts'
@@ -49,9 +50,24 @@ export function createPost(input: PostInput, signal?: AbortSignal): Promise<Post
   return requestJson<PostBody>(POST_PATH, jsonRequest('POST', input, signal))
 }
 
-/** Calls `PUT /public/api/v1/post/{slug}` (operationId: updatePost). A different slug in the input renames the post. */
-export function updatePost(slug: string, input: PostInput, signal?: AbortSignal): Promise<PostBody> {
-  return requestJson<PostBody>(`${POST_PATH}/${encodeURIComponent(slug)}`, jsonRequest('PUT', input, signal))
+/**
+ * Calls `PUT /public/api/v1/post/{slug}` (operationId: updatePost). A different slug in the input renames the post.
+ * The input carries the `version` the editor read; a post saved since is a {@link ConflictError} with the latest post.
+ */
+export async function updatePost(slug: string, input: PostInput, signal?: AbortSignal): Promise<PostBody> {
+  try {
+    return await requestJson<PostBody>(`${POST_PATH}/${encodeURIComponent(slug)}`, jsonRequest('PUT', input, signal))
+  } catch (error: unknown) {
+    if (error instanceof ApiError && error.status === 409 && isPostConflict(error.body)) {
+      throw new ConflictError(error.body)
+    }
+    throw error
+  }
+}
+
+/** Calls `GET /public/api/v1/post/{slug}/version` (operationId: postVersion): the version of the post without its content. */
+export function postVersion(slug: string, signal?: AbortSignal): Promise<PostVersion> {
+  return requestJson<PostVersion>(`${POST_PATH}/${encodeURIComponent(slug)}/version`, { signal, credentials: 'include' })
 }
 
 /** Calls `DELETE /public/api/v1/post/{slug}` (operationId: deletePost). The response has no body. */

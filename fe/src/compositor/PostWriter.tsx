@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { PostInput, PostStarter, PostType } from '../model/Post.ts'
+import { useIdleInterval } from '../model/useIdleInterval.ts'
+import { usePostVersion } from '../model/usePostVersion.ts'
 import { useSavePost } from '../model/useSavePost.ts'
 import { useTemplateSave } from '../model/useTemplateSave.ts'
 
@@ -22,12 +24,14 @@ interface PostWriterProps {
 
 /** The content area for /write and /edit/{slug}: the editor, saving through the backend; a template keeps its purpose too. */
 export function PostWriter({ initial, contentType, starter, template, templatePurpose }: PostWriterProps) {
-  const { state, save, remove } = useSavePost(initial?.slug ?? null)
+  const postVersion = usePostVersion(initial?.version ?? null)
+  const idleMinutes = useIdleInterval()
+  const { state, save, remove } = useSavePost(initial?.slug ?? null, postVersion)
   const templateSave = useTemplateSave(save, templatePurpose)
   return (
     <Suspense fallback={<StatusMessage>편집기를 불러오는 중…</StatusMessage>}>
       <PostEditor saveState={state} onSave={templateSave.save} onRemove={remove} initial={initial} contentType={contentType}
-        starter={starter} initialTemplate={template} templateInfo={templateSave.info} />
+        starter={starter} initialTemplate={template} templateInfo={templateSave.info} postVersion={postVersion} idleMinutes={idleMinutes} />
     </Suspense>
   )
 }

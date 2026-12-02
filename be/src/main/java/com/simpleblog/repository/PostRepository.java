@@ -85,6 +85,12 @@ public interface PostRepository extends Repository<Post, Long> {
 	@Query("select p from Post p where p.slug = :slug")
 	Optional<Post> post(String slug);
 
+	/** Saves and writes at once, so the versioned UPDATE runs now and the row has its new version. */
+	Post saveAndFlush(Post post);
+
+	/** The row with this id. */
+	Optional<Post> findById(Long id);
+
 	/** Whether the row still exists, of any type or status: a like request queued for a post deleted since is dropped. */
 	boolean existsById(Long id);
 

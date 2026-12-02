@@ -1,0 +1,12 @@
+/* A line above the editor, in the column of the form (fe/DESIGN.md). */
+.stale-notice {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--ds-color-bg-subtle);
+  border: 1px solid var(--ds-color-border-default);
+  border-radius: 6px;
+}

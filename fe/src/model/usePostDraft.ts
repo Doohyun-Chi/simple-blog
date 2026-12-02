@@ -62,7 +62,7 @@ function useSavedPost(initial: PostInput, existing: boolean) {
       updatePublished(status === PostStatus.PUBLISH)
     }
   }
-  return { saved, published, exists, markSaved }
+  return { saved, published, exists, markSaved, updateSaved }
 }
 
 /**
@@ -153,8 +153,14 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
     }
     return saved
   }
+  /** Replaces title, body and tags with the post as it is now elsewhere and counts them as saved; the typed slug stays. */
+  function adopt(latest: { title: string; content: string; hashTags: string }) {
+    fields.fill({ ...latest, slug: fields.slug })
+    record.updateSaved({ ...latest, slug: record.saved.slug })
+  }
   return {
     ...fields,
+    adopt,
     savedSlug: record.saved.slug,
     published: record.published,
     unsaved,

@@ -250,7 +250,8 @@ class BookmarkControllerTests {
 		this.jdbcTemplate.update("""
 				insert into tb_user_setting (USER_ID, NICK, MAIN_THEME, SUB_THEME, ABOUT_NAME, ABOUT_SLUG, WORKING_NAME, WORKING_SLUG, MODIFIED_DATE)
 				values (101, 'Chi', 'm', 's', 'a', 'a', 'w', 'w', now())""");
-		this.mockMvc.perform(json(put("/public/api/v1/post/first-post"), "{\"title\": \"T\", \"slug\": \"first-post\", \"content\": \"c\"}"))
+		this.mockMvc.perform(json(put("/public/api/v1/post/first-post"),
+				"{\"version\": 0, \"title\": \"T\", \"slug\": \"first-post\", \"content\": \"c\"}"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.author").value("Chi"));
 		this.mockMvc.perform(get("/public/api/v1/post/first-post")).andExpect(jsonPath("$.author").value("Chi"));
@@ -260,7 +261,7 @@ class BookmarkControllerTests {
 	@Test
 	void followsAPostThatIsRenamedAndGoesWithOneThatIsDeleted() throws Exception {
 		bookmark("first-post");
-		this.mockMvc.perform(json(put("/public/api/v1/post/first-post"), "{\"title\": \"T\", \"slug\": \"renamed\", \"content\": \"c\"}"))
+		this.mockMvc.perform(json(put("/public/api/v1/post/first-post"), "{\"version\": 0, \"title\": \"T\", \"slug\": \"renamed\", \"content\": \"c\"}"))
 			.andExpect(status().isOk());
 		// Read by SQL: this test is one transaction, whose persistence context still holds the bookmark as it was loaded.
 		assertThat(this.jdbcTemplate.queryForObject("select post_slug from tb_bookmark", String.class)).isEqualTo("renamed");

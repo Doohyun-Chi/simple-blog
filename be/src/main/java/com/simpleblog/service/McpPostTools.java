@@ -6,6 +6,7 @@ import com.simpleblog.dto.McpPostSummaries;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostInput;
 import com.simpleblog.dto.PostListRequest;
+import com.simpleblog.entity.PostSource;
 import com.simpleblog.entity.PostStatus;
 import com.simpleblog.entity.PostType;
 import com.simpleblog.exception.DuplicatePostSlugException;
@@ -15,7 +16,9 @@ import com.simpleblog.exception.MediaNotFoundException;
 import com.simpleblog.exception.McpException;
 import com.simpleblog.exception.McpToolException;
 import com.simpleblog.exception.NotPostAuthorException;
+import com.simpleblog.exception.PostConflictException;
 import com.simpleblog.exception.PostNotFoundException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -59,8 +62,11 @@ public class McpPostTools {
 			return resultOf(dataOf(name, args));
 		}
 		catch (PostNotFoundException | InvalidPostException | InvalidPostQueryException | DuplicatePostSlugException
-				| NotPostAuthorException | McpToolException | MediaNotFoundException ex) {
+				| NotPostAuthorException | McpToolException | MediaNotFoundException | PostConflictException ex) {
 			return failureOf(ex.getMessage());
+		}
+		catch (ObjectOptimisticLockingFailureException ex) {
+			return failureOf(staleText(ex));
 		}
 	}
 
@@ -95,13 +101,14 @@ public class McpPostTools {
 	/** A new post: always a draft, whatever else is asked. */
 	private PostBody create(McpArguments args) {
 		PostInput input = new PostInput(args.requiredText("title"), args.requiredText("slug"), args.requiredText("content"), null,
-				args.optionalText("hashTags"), null);
-		return this.postService.createPost(input);
+				args.optionalText("hashTags"), null, null);
+		return this.postService.createPost(input, PostSource.MCP);
 	}
 
 	/** Changes the given fields of a draft post of the user; the status is left as it is. */
 	private PostBody update(McpArguments args) {
 		String slug = args.requiredText("slug");
+		long baseVersion = args.requiredLong("baseVersion");
 		PostBody current = visible(slug);
 		if (!current.canEdit()) {
 			throw new McpToolException("Only the author can change the post: " + slug);
@@ -110,8 +117,14 @@ public class McpPostTools {
 			throw new McpToolException("Only a draft post can be changed: " + slug);
 		}
 		PostInput input = new PostInput(given(args.optionalText("title"), current.title()), given(args.optionalText("newSlug"), slug),
-				given(args.optionalText("content"), current.content()), null, args.optionalText("hashTags"), null);
-		return this.postService.updatePost(slug, input);
+				given(args.optionalText("content"), current.content()), null, args.optionalText("hashTags"), null,
+				baseVersion);
+		return this.postService.updatePost(slug, input, PostSource.MCP);
+	}
+
+	/** The answer of an update that lost a race with another save between its read and its write. */
+	private String staleText(ObjectOptimisticLockingFailureException ex) {
+		return new PostConflictException(this.postService.latestOf(ex.getIdentifier())).getMessage();
 	}
 
 	private String given(String value, String current) {

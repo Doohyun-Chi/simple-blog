@@ -98,10 +98,21 @@ class PostWriteControllerTests {
 		return post(POST).with(TestUsers.signedIn()).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body);
 	}
 
+	/** An update of the post as it is now: its current version is put in the body, as the editor does after reading it. */
 	private MockHttpServletRequestBuilder updated(String slug, String body) {
+		return updatedAt(slug, body, currentVersion(slug));
+	}
+
+	private MockHttpServletRequestBuilder updatedAt(String slug, String body, long version) {
+		String versioned = body.length() > 1 && body.startsWith("{") ? "{\"version\": " + version + "," + body.substring(1) : body;
 		return put(POST + "/{slug}", slug).with(TestUsers.signedIn()).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
-			.content(body);
+			.content(versioned);
+	}
+
+	private long currentVersion(String slug) {
+		this.entityManager.flush();
+		return this.jdbcTemplate.queryForList("select version from tb_post where slug = ?", Long.class, slug).stream().findFirst().orElse(0L);
 	}
 
 	private Map<String, Object> row(String storedSlug) {

@@ -86,7 +86,7 @@ class PostTemplateRuleTests {
 		this.mockMvc.perform(put("/public/api/v1/post/template-retro").with(me()).with(csrf())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
-						{"title": "Retro", "slug": "template-retrospective", "content": "new", "status": "publish"}"""))
+						{"version": 0, "title": "Retro", "slug": "template-retrospective", "content": "new", "status": "publish"}"""))
 			.andExpect(status().isOk());
 		this.entityManager.flush();
 		Map<String, Object> row = this.jdbcTemplate.queryForMap("select SLUG, STATUS, TEMPLATE_NAME from tb_post_template where POST_ID = 9002");

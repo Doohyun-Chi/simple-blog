@@ -9,6 +9,8 @@ import com.simpleblog.dto.PostListRequest;
 import com.simpleblog.dto.PostListScope;
 import com.simpleblog.dto.PostListView;
 import com.simpleblog.dto.PostQueryType;
+import com.simpleblog.dto.PostVersion;
+import com.simpleblog.entity.PostSource;
 import com.simpleblog.entity.SocialAction;
 import com.simpleblog.service.PostListService;
 import com.simpleblog.service.PostService;
@@ -65,10 +67,15 @@ public class PostController {
 		return this.postService.postBody(slug);
 	}
 
+	@GetMapping("/post/{slug}/version")
+	public PostVersion postVersion(@PathVariable String slug) {
+		return this.postService.postVersion(slug);
+	}
+
 	@PostMapping("/post")
 	@ResponseStatus(HttpStatus.CREATED)
 	public PostBody createPost(@RequestBody PostInput input) {
-		return this.postService.createPost(input);
+		return this.postService.createPost(input, PostSource.EDITOR);
 	}
 
 	@DeleteMapping("/post/{slug}")
@@ -96,7 +103,7 @@ public class PostController {
 
 	@PutMapping("/post/{slug}")
 	public PostBody updatePost(@PathVariable String slug, @RequestBody PostInput input) {
-		return this.postService.updatePost(slug, input);
+		return this.postService.updatePost(slug, input, PostSource.EDITOR);
 	}
 
 }

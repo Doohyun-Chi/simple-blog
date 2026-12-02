@@ -37,7 +37,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 		""")
 class CacheRefreshTests {
 
-	private static final String BODY = "{\"title\": \"T\", \"slug\": \"%s\", \"content\": \"c\"}";
+	private static final String BODY = "{\"version\": 0, \"title\": \"T\", \"slug\": \"%s\", \"content\": \"c\"}";
 
 	@Autowired
 	private MockMvc mockMvc;

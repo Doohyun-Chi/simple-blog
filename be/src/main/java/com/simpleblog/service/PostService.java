@@ -9,14 +9,18 @@ import com.simpleblog.component.CacheRefresh;
 import com.simpleblog.component.PostFieldRules;
 import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.dto.PostBody;
+import com.simpleblog.dto.PostConflict;
 import com.simpleblog.dto.PostInput;
+import com.simpleblog.dto.PostVersion;
 import com.simpleblog.entity.Post;
+import com.simpleblog.entity.PostSource;
 import com.simpleblog.entity.PostStatus;
 import com.simpleblog.entity.PostType;
 import com.simpleblog.entity.UserSetting;
 import com.simpleblog.exception.DuplicatePostSlugException;
 import com.simpleblog.exception.InvalidPostException;
 import com.simpleblog.exception.NotPostAuthorException;
+import com.simpleblog.exception.PostConflictException;
 import com.simpleblog.exception.PostNotFoundException;
 import com.simpleblog.repository.PostRepository;
 import com.simpleblog.repository.PostTemplateRepository;
@@ -78,16 +82,32 @@ public class PostService {
 			.orElseThrow(() -> new PostNotFoundException(slug));
 	}
 
+	/** The version of a post to whoever may read it, see {@link #postBody}. */
+	@Transactional(readOnly = true)
+	public PostVersion postVersion(String slug) {
+		long viewerId = this.userService.currentViewerId();
+		return this.postRepository.post(this.slugEncoder.encode(slug))
+			.filter((post) -> post.status() == PostStatus.PUBLISH || post.editableBy(viewerId))
+			.map(PostVersion::from)
+			.orElseThrow(() -> new PostNotFoundException(slug));
+	}
+
+	/** The post with this id as it is now, read in a transaction of its own: what a save that lost a race has to answer. */
+	@Transactional(readOnly = true)
+	public PostConflict latestOf(Object id) {
+		return this.postRepository.findById((Long) id).map(PostConflict::from).orElseThrow(() -> new PostNotFoundException("#" + id));
+	}
+
 	/** Creates a draft post authored by the user of the current session. The slug must not be used by any row of TB_POST. */
 	@Transactional
-	public PostBody createPost(PostInput input) {
+	public PostBody createPost(PostInput input, PostSource source) {
 		long authorId = this.userService.currentWriterId();
 		String slug = storedSlugOf(input);
 		if (this.postRepository.slugInUse(slug)) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
 		LocalDateTime now = utcNow();
-		Post post = Post.draftOf(authorId, input.title(), slug, input.content(), input.hashTags(), now);
+		Post post = Post.draftOf(authorId, input.title(), slug, input.content(), input.hashTags(), source, now);
 		post.signedAs(nickOf(authorId));
 		applyStatus(post, input, now);
 		Post saved = this.postRepository.save(post);
@@ -98,31 +118,52 @@ public class PostService {
 
 	/**
 	 * Replaces title, slug and content of the post with the path slug; a different body slug renames it. Only its author,
-	 * taken from the session of the current request, may do it.
+	 * taken from the session of the current request, may do it, and only when {@code input.version()} is the version the row
+	 * has now: otherwise nothing changes and the answer is a conflict with the latest post.
 	 */
 	@Transactional
-	public PostBody updatePost(String slug, PostInput input) {
+	public PostBody updatePost(String slug, PostInput input, PostSource source) {
+		requireVersion(input);
 		String newSlug = storedSlugOfUpdate(slug, input);
-		Post post = this.postRepository.post(this.slugEncoder.encode(slug))
-			.orElseThrow(() -> new PostNotFoundException(slug));
-		long viewerId = this.userService.currentViewerId();
-		if (!post.editableBy(viewerId)) {
-			throw new NotPostAuthorException(slug);
-		}
+		Post post = editablePost(slug, input);
 		if (this.postRepository.slugInUseExcept(newSlug, post.id())) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
 		if (!newSlug.equals(post.slug())) {
 			this.bookmarkService.follow(post.id(), newSlug);
 		}
-		LocalDateTime now = utcNow();
-		post.revise(input.title(), newSlug, input.content(), input.hashTags(), now);
-		post.signedAs(nickOf(viewerId));
-		applyStatus(post, input, now);
-		followTemplate(post);
+		long viewerId = this.userService.currentViewerId();
+		save(post, input, newSlug, source);
 		this.mediaService.discardUnused(viewerId, replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		return PostBody.from(post, viewerId, bookmarkIdOf(viewerId, post));
+	}
+
+	/** The post with this slug when the current user wrote it and the version the save carries is its current one. */
+	private Post editablePost(String slug, PostInput input) {
+		Post post = this.postRepository.post(this.slugEncoder.encode(slug)).orElseThrow(() -> new PostNotFoundException(slug));
+		if (!post.editableBy(this.userService.currentViewerId())) {
+			throw new NotPostAuthorException(slug);
+		}
+		if (!post.version().equals(input.version())) {
+			throw new PostConflictException(PostConflict.from(post));
+		}
+		return post;
+	}
+
+	private void requireVersion(PostInput input) {
+		if (input.version() == null || input.version() < 0) {
+			throw new InvalidPostException("version is required");
+		}
+	}
+
+	private void save(Post post, PostInput input, String newSlug, PostSource source) {
+		LocalDateTime now = utcNow();
+		post.revise(input.title(), newSlug, input.content(), input.hashTags(), source, now);
+		post.signedAs(nickOf(this.userService.currentViewerId()));
+		applyStatus(post, input, now);
+		followTemplate(post);
+		this.postRepository.saveAndFlush(post);
 	}
 
 	/**

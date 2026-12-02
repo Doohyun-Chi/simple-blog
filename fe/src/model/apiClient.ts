@@ -12,11 +12,14 @@ export function apiUrl(path: string): string {
 /** A non-2xx response. `status` lets callers tell a conflict from a missing resource from a server failure. */
 export class ApiError extends Error {
   readonly status: number
+  /** The parsed JSON body of the response when it had one, such as the latest post a conflict answers; else undefined. */
+  readonly body?: unknown
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, body?: unknown) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.body = body
   }
 }
 
@@ -29,7 +32,7 @@ export async function requestJson<T>(path: string, init?: RequestInit): Promise<
   }
   const response = await fetch(apiUrl(path), { ...init, headers })
   if (!response.ok) {
-    throw new ApiError(`${method} ${path} failed: ${response.status}`, response.status)
+    throw new ApiError(`${method} ${path} failed: ${response.status}`, response.status, await response.json().catch(() => undefined))
   }
   return (await response.json()) as T
 }

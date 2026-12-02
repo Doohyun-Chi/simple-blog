@@ -42,6 +42,18 @@ public class McpArguments {
 		return value.asString();
 	}
 
+	/** The integer of the argument, which must be given and not negative. */
+	public long requiredLong(String name) {
+		JsonNode value = valueOf(name);
+		if (value == null) {
+			throw McpException.invalidParams(name + " is required");
+		}
+		if (!value.isIntegralNumber() || !value.canConvertToLong() || value.longValue() < 0) {
+			throw McpException.invalidParams(name + " must be a non-negative integer");
+		}
+		return value.longValue();
+	}
+
 	/** The limit of a list: the argument from 1 to {@link #MAX_LIMIT}, or {@link #DEFAULT_LIMIT} when it is left out. */
 	public int limit() {
 		JsonNode value = valueOf("limit");

@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import com.simpleblog.dto.ImageUpload;
 import com.simpleblog.entity.BlogUser;
 import com.simpleblog.entity.Post;
+import com.simpleblog.entity.PostSource;
 import com.simpleblog.entity.PostStatus;
 import com.simpleblog.entity.PostTemplate;
 import com.simpleblog.repository.PostRepository;
@@ -97,7 +98,8 @@ class McpControllerTests {
 	}
 
 	private void savePost(long authorId, String slug, PostStatus status) {
-		Post post = Post.draftOf(authorId, "T " + slug, slug, "body of " + slug, "a,b", LocalDateTime.of(2026, 11, 1, 0, 0));
+		Post post = Post.draftOf(authorId, "T " + slug, slug, "body of " + slug, "a,b", PostSource.EDITOR,
+				LocalDateTime.of(2026, 11, 1, 0, 0));
 		post.moveTo(status, LocalDateTime.of(2026, 11, 1, 0, 0));
 		this.postRepository.save(post);
 	}
@@ -198,14 +200,39 @@ class McpControllerTests {
 	@Test
 	void changesOnlyTheGivenFieldsOfADraft() throws Exception {
 		call("create_post", "{\"title\": \"Old\", \"slug\": \"changing\", \"content\": \"keep me\", \"hashTags\": \"x\"}");
-		call("update_post", "{\"slug\": \"changing\", \"title\": \"New\", \"newSlug\": \"changed\"}")
+		call("update_post", "{\"slug\": \"changing\", \"baseVersion\": 0, \"title\": \"New\", \"newSlug\": \"changed\"}")
 			.andExpect(jsonPath("$.result.isError").value(false))
 			.andExpect(jsonPath("$.result.structuredContent.title").value("New"))
 			.andExpect(jsonPath("$.result.structuredContent.slug").value("changed"))
 			.andExpect(jsonPath("$.result.structuredContent.content").value("keep me"))
 			.andExpect(jsonPath("$.result.structuredContent.hashTags").value("x"))
 			.andExpect(jsonPath("$.result.structuredContent.status").value("draft"));
-		call("update_post", "{\"slug\": \"changed\", \"hashTags\": \"\"}").andExpect(jsonPath("$.result.structuredContent.hashTags").value(""));
+		call("update_post", "{\"slug\": \"changed\", \"baseVersion\": 1, \"hashTags\": \"\"}")
+			.andExpect(jsonPath("$.result.structuredContent.hashTags").value(""));
+	}
+
+	@Test
+	void readsTheVersionAndRefusesAnUpdateOfAnOtherVersion() throws Exception {
+		call("create_post", "{\"title\": \"T\", \"slug\": \"versioned\", \"content\": \"v0\"}");
+		call("read_post", "{\"slug\": \"versioned\"}").andExpect(jsonPath("$.result.structuredContent.version").value(0));
+		call("update_post", "{\"slug\": \"versioned\", \"baseVersion\": 0, \"content\": \"v1\"}")
+			.andExpect(jsonPath("$.result.isError").value(false))
+			.andExpect(jsonPath("$.result.structuredContent.version").value(1));
+		call("update_post", "{\"slug\": \"versioned\", \"baseVersion\": 0, \"content\": \"stale\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("version 1")));
+		call("read_post", "{\"slug\": \"versioned\"}").andExpect(jsonPath("$.result.structuredContent.content").value("v1"));
+	}
+
+	@Test
+	void needsABaseVersionOfTheRightTypeToUpdate() throws Exception {
+		call("create_post", "{\"title\": \"T\", \"slug\": \"needs-base\", \"content\": \"v0\"}");
+		call("update_post", "{\"slug\": \"needs-base\", \"content\": \"x\"}").andExpect(jsonPath("$.error.code").value(-32602));
+		call("update_post", "{\"slug\": \"needs-base\", \"baseVersion\": \"0\", \"content\": \"x\"}")
+			.andExpect(jsonPath("$.error.code").value(-32602));
+		call("update_post", "{\"slug\": \"needs-base\", \"baseVersion\": -1, \"content\": \"x\"}")
+			.andExpect(jsonPath("$.error.code").value(-32602));
 	}
 
 	@Test
@@ -213,10 +240,10 @@ class McpControllerTests {
 		savePost(this.owner.id(), "mine-published", PostStatus.PUBLISH);
 		savePost(102, "theirs-published", PostStatus.PUBLISH);
 		savePost(102, "theirs-draft", PostStatus.DRAFT);
-		call("update_post", "{\"slug\": \"mine-published\", \"title\": \"x\"}").andExpect(jsonPath("$.result.isError").value(true))
+		call("update_post", "{\"slug\": \"mine-published\", \"baseVersion\": 0, \"title\": \"x\"}").andExpect(jsonPath("$.result.isError").value(true))
 			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("draft")));
-		call("update_post", "{\"slug\": \"theirs-published\", \"title\": \"x\"}").andExpect(jsonPath("$.result.isError").value(true));
-		call("update_post", "{\"slug\": \"theirs-draft\", \"title\": \"x\"}").andExpect(jsonPath("$.result.isError").value(true));
+		call("update_post", "{\"slug\": \"theirs-published\", \"baseVersion\": 0, \"title\": \"x\"}").andExpect(jsonPath("$.result.isError").value(true));
+		call("update_post", "{\"slug\": \"theirs-draft\", \"baseVersion\": 0, \"title\": \"x\"}").andExpect(jsonPath("$.result.isError").value(true));
 		call("read_post", "{\"slug\": \"mine-published\"}").andExpect(jsonPath("$.result.structuredContent.title").value("T mine-published"));
 	}
 
@@ -265,7 +292,7 @@ class McpControllerTests {
 		this.mediaService.uploadImage(this.owner.id(), new ImageUpload("b.png", PNG, "internal", "photo", false, null, null));
 		Post post = Post.draftOf(this.owner.id(), "With a diagram", "with-diagram",
 				"![photo](https://api.example.com/public/api/v1/media/photo)\n![d](/public/api/v1/media/flow)\n![again](/public/api/v1/media/flow)",
-				"", LocalDateTime.of(2026, 11, 1, 0, 0));
+				"", PostSource.EDITOR, LocalDateTime.of(2026, 11, 1, 0, 0));
 		this.postRepository.save(post);
 		call("read_post", "{\"slug\": \"with-diagram\"}")
 			.andExpect(jsonPath("$.result.isError").value(false))
@@ -279,7 +306,8 @@ class McpControllerTests {
 	}
 
 	private void saveTemplate(long authorId, String slug, PostStatus status) {
-		Post post = Post.templateOf(authorId, "Name " + slug, slug, "body of " + slug, "a", LocalDateTime.of(2026, 11, 1, 0, 0));
+		Post post = Post.templateOf(authorId, "Name " + slug, slug, "body of " + slug, "a", PostSource.EDITOR,
+				LocalDateTime.of(2026, 11, 1, 0, 0));
 		post.moveTo(status, LocalDateTime.of(2026, 11, 1, 0, 0));
 		this.templateRepository.save(PostTemplate.of(this.postRepository.save(post), "Name " + slug, "for " + slug));
 	}

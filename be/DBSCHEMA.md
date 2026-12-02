@@ -62,6 +62,8 @@ columns
 - created_datetime: zoned datetime
 - published_datetime: zoned datetime, set when the post is first published and kept when it goes back to draft; null until then
 - modified_datetime: zoned datetime
+- version: bigint unsigned, 0 for a new post and 1 more with each save; the optimistic lock (JPA `@Version`) and the number the editor and MCP send back to prove what they read. Default 0.
+- modified_source: where the last save came from, `editor` or `mcp` (PostSource); null for a row saved before it was recorded. No check constraint.
 
 indexes
 - unique index for id
@@ -137,6 +139,7 @@ columns:
 - about_slug: slug for the about, default is 'about';
 - working_name: display text for the working palce in the heading area, default is '제가 일하는 곳은?'
 - working_slug: slug for the working place, default is 'my-working-places'
+- idle_interval: minutes without typing after which the editor counts as idle and checks the post's version at the next keystroke. 1 to 60, checked by the backend, no check constraint. Default 5.
 - mcp_access_key: access key such as jwt token, backend only manipulate it with revoke request.
 - modified_date: datetime for creation and modification.
 

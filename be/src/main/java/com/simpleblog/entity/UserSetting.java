@@ -2,6 +2,8 @@ package com.simpleblog.entity;
 
 import java.time.LocalDateTime;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -26,6 +28,13 @@ public class UserSetting {
 	public static final String DEFAULT_WORKING_NAME = "제가 일하는 곳은?";
 
 	public static final String DEFAULT_WORKING_SLUG = "my-working-places";
+
+	/** Minutes without typing after which the editor counts as idle, when the user has chosen none. */
+	public static final int DEFAULT_IDLE_INTERVAL = 5;
+
+	public static final int MIN_IDLE_INTERVAL = 1;
+
+	public static final int MAX_IDLE_INTERVAL = 60;
 
 	@Id
 	@Column(name = "USER_ID")
@@ -52,6 +61,10 @@ public class UserSetting {
 	@Column(name = "WORKING_SLUG")
 	private String workingSlug;
 
+	@ColumnDefault("5")
+	@Column(name = "IDLE_INTERVAL", nullable = false)
+	private int idleInterval;
+
 	@Column(name = "MCP_ACCESS_KEY")
 	private String mcpAccessKey;
 
@@ -71,11 +84,13 @@ public class UserSetting {
 		setting.aboutSlug = DEFAULT_ABOUT_SLUG;
 		setting.workingName = DEFAULT_WORKING_NAME;
 		setting.workingSlug = DEFAULT_WORKING_SLUG;
+		setting.idleInterval = DEFAULT_IDLE_INTERVAL;
 		return setting;
 	}
 
 	/** Replaces what the user may edit; the key stays. */
-	public void change(String nick, String mainTheme, String subTheme, LinkSetting about, LinkSetting working, LocalDateTime utcNow) {
+	public void change(String nick, String mainTheme, String subTheme, LinkSetting about, LinkSetting working,
+			int idleInterval, LocalDateTime utcNow) {
 		this.nick = nick;
 		this.mainTheme = mainTheme;
 		this.subTheme = subTheme;
@@ -83,6 +98,7 @@ public class UserSetting {
 		this.aboutSlug = about.slug();
 		this.workingName = working.name();
 		this.workingSlug = working.slug();
+		this.idleInterval = idleInterval;
 		this.modifiedDate = utcNow;
 	}
 
@@ -126,6 +142,11 @@ public class UserSetting {
 
 	public String workingSlug() {
 		return this.workingSlug;
+	}
+
+	/** Minutes without typing after which the editor counts as idle. */
+	public int idleInterval() {
+		return this.idleInterval;
 	}
 
 	public String mcpAccessKey() {

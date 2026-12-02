@@ -73,9 +73,10 @@
     "description": "Changes a draft the key's user wrote. Only the arguments that are given change. A published post, a page and someone else's post are refused.",
     "inputSchema": {
       "type": "object",
-      "required": ["slug"],
+      "required": ["slug", "baseVersion"],
       "properties": {
         "slug": { "type": "string", "description": "The current slug of the draft." },
+        "baseVersion": { "type": "integer", "minimum": 0, "description": "The version of the post as read_post gave it. A post saved since is refused: read it again and edit its latest content." },
         "newSlug": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[A-Za-z0-9-]+$", "description": "A new slug." },
         "title": { "type": "string", "minLength": 1, "maxLength": 130, "description": "A new title." },
         "content": { "type": "string", "description": "The new Markdown of the whole post." },
