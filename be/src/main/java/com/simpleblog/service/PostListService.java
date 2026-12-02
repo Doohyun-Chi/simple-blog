@@ -1,6 +1,5 @@
 package com.simpleblog.service;
 
-import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,16 +38,13 @@ public class PostListService {
 
 	private final PostListRows rows;
 
-	private final Clock clock;
-
 	public PostListService(PostRepository postRepository, PostSocialStatRepository statRepository,
-			PostSocialRepository socialRepository, LikePattern likePattern, PostListRows rows, Clock clock) {
+			PostSocialRepository socialRepository, LikePattern likePattern, PostListRows rows) {
 		this.postRepository = postRepository;
 		this.statRepository = statRepository;
 		this.socialRepository = socialRepository;
 		this.likePattern = likePattern;
 		this.rows = rows;
-		this.clock = clock;
 	}
 
 	/**
@@ -59,7 +55,7 @@ public class PostListService {
 	public PostList listOfPosts(long viewerId, PostListRequest request) {
 		validate(request);
 		String pattern = this.likePattern.containing(request.query() == null ? "" : request.query());
-		List<PostSummary> rows = rowsOf(pattern, viewerId, request).stream().map((summary) -> summary.inZone(this.clock.getZone())).toList();
+		List<PostSummary> rows = rowsOf(pattern, viewerId, request);
 		boolean hasNext = request.limit() != null && rows.size() > request.limit();
 		return new PostList(withLikes(hasNext ? rows.subList(0, request.limit()) : rows, viewerId), hasNext);
 	}

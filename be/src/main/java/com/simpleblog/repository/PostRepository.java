@@ -21,7 +21,7 @@ public interface PostRepository extends Repository<Post, Long> {
 	 * Published posts, and whatever their status the posts of this viewer (with {@code mine}, the posts of this viewer only), whose
 	 * title or content matches the LIKE pattern, newest first: by the publish time, or the creation time of a row never published.
 	 * The pattern must be lowercase and escaped with {@code \}; see LikePattern. The pageable only limits the count; the order is
-	 * fixed. Selects summaries only, so post content is never loaded; the times are UTC, see PostSummary#inZone. The likes are
+	 * fixed. Selects summaries only, so post content is never loaded; the times are in the site zone. The likes are
 	 * added by PostListService.
 	 */
 	@Query("""

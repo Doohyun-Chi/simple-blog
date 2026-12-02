@@ -12,7 +12,7 @@ import jakarta.persistence.Table;
 /**
  * The {@code TB_BOOKMARK} table of DBSCHEMA.md: a post a user keeps in their bookmarks. {@code sortOrder} 0 is a bookmark that is not
  * pinned, above 0 it is pinned. {@code postSlug} is the stored slug of the post, copied so a list needs no join. Both datetimes are
- * UTC; {@code modifiedAt} is null until the bookmark is renamed.
+ * KST; {@code modifiedAt} is null until the bookmark is renamed.
  */
 @Entity
 @Table(name = "TB_BOOKMARK")
@@ -94,12 +94,12 @@ public class Bookmark {
 		return this.sortOrder;
 	}
 
-	/** UTC. */
+	/** KST. */
 	public LocalDateTime createdAt() {
 		return this.createdAt;
 	}
 
-	/** UTC; null until the bookmark is renamed. */
+	/** KST; null until the bookmark is renamed. */
 	public LocalDateTime modifiedAt() {
 		return this.modifiedAt;
 	}

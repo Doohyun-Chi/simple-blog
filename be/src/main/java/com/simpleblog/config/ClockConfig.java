@@ -6,11 +6,11 @@ import java.time.ZoneId;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** The site's clock. The site's local time zone for the dates API readers see (TB_POST keeps UTC), Asia/Seoul. */
+/** The site's clock. The site's time zone, Asia/Seoul (KST): the zone of every stored date and of the dates API readers see. */
 @Configuration
 public class ClockConfig {
 
-	private static final ZoneId SITE_ZONE = ZoneId.of("Asia/Seoul");
+	public static final ZoneId SITE_ZONE = ZoneId.of("Asia/Seoul");
 
 	@Bean
 	public Clock siteClock() {

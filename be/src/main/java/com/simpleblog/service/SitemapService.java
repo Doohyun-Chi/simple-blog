@@ -1,10 +1,10 @@
 package com.simpleblog.service;
 
-import java.time.ZoneOffset;
 import java.util.List;
 
 import com.simpleblog.component.ViewLinks;
 import com.simpleblog.config.CacheConfig;
+import com.simpleblog.config.ClockConfig;
 import com.simpleblog.dto.Sitemap;
 import com.simpleblog.dto.SitemapEntry;
 import com.simpleblog.dto.SitemapRow;
@@ -39,7 +39,7 @@ public class SitemapService {
 	}
 
 	private SitemapEntry entryOf(SitemapRow row) {
-		return new SitemapEntry(this.viewLinks.pathOf(PostType.POST, row.slug()), row.modifiedAt().atOffset(ZoneOffset.UTC));
+		return new SitemapEntry(this.viewLinks.pathOf(PostType.POST, row.slug()), row.modifiedAt().atZone(ClockConfig.SITE_ZONE).toOffsetDateTime());
 	}
 
 }

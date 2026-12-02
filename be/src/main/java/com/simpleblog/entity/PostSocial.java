@@ -10,7 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * The {@code TB_POST_SOCIAL} table, see be/DBSCHEMA.md: one user's like of one post. It keeps the key and the time (UTC) of
+ * The {@code TB_POST_SOCIAL} table, see be/DBSCHEMA.md: one user's like of one post. It keeps the key and the time (KST) of
  * the request last applied to it, so a late request older than that is ignored. A cancelled like stays as not valid until
  * the hourly cleanup removes it.
  */
@@ -49,7 +49,7 @@ public class PostSocial {
 		return social;
 	}
 
-	/** Whether a request made at this time (UTC) comes after the one last applied; always for a new row. */
+	/** Whether a request made at this time (KST) comes after the one last applied; always for a new row. */
 	public boolean precededBy(LocalDateTime requestedAt) {
 		return this.requestedAt == null || requestedAt.isAfter(this.requestedAt);
 	}

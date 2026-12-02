@@ -9,7 +9,7 @@ import jakarta.persistence.Table;
 
 /**
  * The {@code TB_USER_SETTING} table of DBSCHEMA.md: how a user personalizes the blog. A user has a row from their first save
- * (or key renewal) on; before it {@link #defaultsFor} stands in. {@code MODIFIED_DATE} is UTC and null while it is only the defaults.
+ * (or key renewal) on; before it {@link #defaultsFor} stands in. {@code MODIFIED_DATE} is KST and null while it is only the defaults.
  */
 @Entity
 @Table(name = "TB_USER_SETTING")

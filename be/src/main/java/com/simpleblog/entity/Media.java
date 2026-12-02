@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
  * The {@code TB_MEDIA} table of DBSCHEMA.md. An internal or content row is an image file kept on the server ({@code MIME_TYPE}
  * is its mime type, {@code LOCATION} its stored file name; see MediaProvider); an external row is a reference ({@code MIME_TYPE} and
  * {@code LOCATION} are the URL, {@code THUMBNAIL} the YouTube thumbnail). {@code SOURCE_TYPE} says what source file is kept beside
- * an image file, if any (see SourceType). {@code DATE} is UTC.
+ * an image file, if any (see SourceType). {@code DATE} is KST.
  */
 @Entity
 @Table(name = "TB_MEDIA")

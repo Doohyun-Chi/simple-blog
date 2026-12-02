@@ -2,7 +2,6 @@ package com.simpleblog.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
@@ -76,7 +75,7 @@ public class BookmarkService {
 			throw new DuplicateBookmarkException("The post is bookmarked already: " + slug);
 		}
 		Bookmark saved = this.bookmarkRepository.save(Bookmark.of(ownerId, post, nameOfTitle(post.title()), utcNow()));
-		return BookmarkInfo.from(saved, this.clock.getZone());
+		return BookmarkInfo.from(saved);
 	}
 
 	/** Gives the bookmark a new name, at once; that is a modification of it. */
@@ -84,7 +83,7 @@ public class BookmarkService {
 	public BookmarkInfo rename(long ownerId, long id, String name) {
 		Bookmark bookmark = owned(ownerId, id);
 		bookmark.rename(validName(name), utcNow());
-		return BookmarkInfo.from(bookmark, this.clock.getZone());
+		return BookmarkInfo.from(bookmark);
 	}
 
 	/** Deletes the bookmark; the post stays. */
@@ -134,7 +133,7 @@ public class BookmarkService {
 	}
 
 	private BookmarkList infoOf(List<Bookmark> bookmarks) {
-		return new BookmarkList(bookmarks.stream().map((bookmark) -> BookmarkInfo.from(bookmark, this.clock.getZone())).toList());
+		return new BookmarkList(bookmarks.stream().map((bookmark) -> BookmarkInfo.from(bookmark)).toList());
 	}
 
 	/** A title that is longer than a name is cut at the limit. */
@@ -169,7 +168,7 @@ public class BookmarkService {
 	}
 
 	private LocalDateTime utcNow() {
-		return LocalDateTime.now(this.clock.withZone(ZoneOffset.UTC)).truncatedTo(ChronoUnit.SECONDS);
+		return LocalDateTime.now(this.clock).truncatedTo(ChronoUnit.SECONDS);
 	}
 
 }

@@ -12,8 +12,7 @@ import jakarta.persistence.UniqueConstraint;
 
 /**
  * The {@code TB_POST} table, see be/DBSCHEMA.md. Pages are rows of {@link PostType#PAGE} and posts are rows of
- * {@link PostType#POST}. The datetimes are UTC; readers get them converted to the site's local time where the API
- * says so. The publish time is when the row was first published, kept when it goes back to draft; null until then.
+ * {@link PostType#POST}. The datetimes are KST (Asia/Seoul), the site's local time, and the API shows them as they are. The publish time is when the row was first published, kept when it goes back to draft; null until then.
  * <p>
  * Rows are only ever created as drafts of type post ({@link #draftOf}) or template ({@link #templateOf}) and revised in
  * title, slug and content ({@link #revise}).
@@ -156,17 +155,17 @@ public class Post {
 		return this.hashTags;
 	}
 
-	/** UTC. */
+	/** KST. */
 	public LocalDateTime createdAt() {
 		return this.createdAt;
 	}
 
-	/** UTC; null for a row never published. */
+	/** KST; null for a row never published. */
 	public LocalDateTime publishedAt() {
 		return this.publishedAt;
 	}
 
-	/** UTC. */
+	/** KST. */
 	public LocalDateTime modifiedAt() {
 		return this.modifiedAt;
 	}

@@ -3,7 +3,6 @@ package com.simpleblog.service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,9 +37,9 @@ public class SocialCleanup {
 	@Scheduled(cron = "0 0 * * * *")
 	@Transactional
 	public int removeCancelled() {
-		LocalDateTime before = LocalDateTime.now(this.clock.withZone(ZoneOffset.UTC)).minus(KEPT_FOR);
+		LocalDateTime before = LocalDateTime.now(this.clock).minus(KEPT_FOR);
 		int removed = this.socialRepository.deleteCancelledBefore(before);
-		log.info("Removed {} cancelled likes asked about before {} UTC", removed, before);
+		log.info("Removed {} cancelled likes asked about before {} KST", removed, before);
 		return removed;
 	}
 

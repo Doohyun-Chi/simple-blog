@@ -77,8 +77,8 @@ class SitemapControllerTests {
 		String sitemap = sitemap();
 		assertThat(sitemap).startsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">")
 			.contains("<loc>https://www.chidoo.me/</loc>\n  </url>")
-			.contains("<loc>https://www.chidoo.me/post/kpi&amp;more</loc>\n    <lastmod>2026-11-06T01:00:00Z</lastmod>")
-			.contains("<loc>https://www.chidoo.me/post/%ED%81%B0%EA%B8%B0%EC%97%85-kpi</loc>\n    <lastmod>2026-01-01T00:00:00Z</lastmod>")
+			.contains("<loc>https://www.chidoo.me/post/kpi&amp;more</loc>\n    <lastmod>2026-11-06T01:00:00+09:00</lastmod>")
+			.contains("<loc>https://www.chidoo.me/post/%ED%81%B0%EA%B8%B0%EC%97%85-kpi</loc>\n    <lastmod>2026-01-01T00:00:00+09:00</lastmod>")
 			.doesNotContain("a-draft", "a-private", "about");
 		assertThat(sitemap.indexOf("kpi&amp;more")).isLessThan(sitemap.indexOf("%ED%81%B0"));
 		DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new InputSource(new StringReader(sitemap)));

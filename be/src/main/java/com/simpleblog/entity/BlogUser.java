@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
 
 /**
  * The {@code TB_USER} table of DBSCHEMA.md: who has signed in. IDs 1 to 100 are reserved and handed out from 101 by the
- * database. {@code EMAIL} is stored trimmed and lower case; {@code REGISTERED_DATE} is UTC.
+ * database. {@code EMAIL} is stored trimmed and lower case; {@code REGISTERED_DATE} is KST (Asia/Seoul).
  */
 @Entity
 @Table(name = "TB_USER")

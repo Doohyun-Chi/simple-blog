@@ -17,13 +17,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The hourly cleanup, with the clock at 2026-11-29 10:00 UTC: only likes cancelled before 09:00 go. */
+/** The hourly cleanup, with the clock at 2026-11-29 19:00 KST: only likes cancelled before 18:00 go. */
 @SpringBootTest
 @Transactional
 @Sql(statements = """
 		insert into tb_post_social (ID, POST_ID, USER_ID, ISSUED_KEY, IS_VALID, REQUESTED_DATETIME) values
-		(1, 1, 101, 'k1', false, '2026-11-29 08:59:59'),
-		(2, 1, 102, 'k2', false, '2026-11-29 09:00:01'),
+		(1, 1, 101, 'k1', false, '2026-11-29 17:59:59'),
+		(2, 1, 102, 'k2', false, '2026-11-29 18:00:01'),
 		(3, 1, 103, 'k3', true, '2026-11-28 00:00:00');
 		""")
 class SocialCleanupTests {

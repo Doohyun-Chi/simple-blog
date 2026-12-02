@@ -2,7 +2,6 @@ package com.simpleblog.service;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -93,7 +92,7 @@ public class TemplateService {
 				this.templateRepository.listOfPublishedTemplatesExceptOf(viewerId, first).stream()).toList();
 		Map<Long, String> nicks = nicksOf(templates.stream().map(PostTemplate::authorId).collect(Collectors.toSet()));
 		return new TemplateList(templates.stream()
-			.map((template) -> TemplateSummary.from(template, viewerId, nicks.get(template.authorId()), this.clock.getZone()))
+			.map((template) -> TemplateSummary.from(template, viewerId, nicks.get(template.authorId())))
 			.toList());
 	}
 
@@ -122,7 +121,7 @@ public class TemplateService {
 		template.signedAs(nickOf(authorId));
 		Post saved = this.postRepository.save(template);
 		PostTemplate row = this.templateRepository.save(PostTemplate.of(saved, input.name(), purposeOf(input.purpose())));
-		return TemplateSummary.from(row, authorId, nickOf(authorId), this.clock.getZone());
+		return TemplateSummary.from(row, authorId, nickOf(authorId));
 	}
 
 	/** Changes the name and purpose of the signed-in user's own template; the title of its TB_POST row follows the name. */
@@ -138,7 +137,7 @@ public class TemplateService {
 		template.revise(update.name(), template.slug(), template.content(), null, utcNow());
 		row.rename(update.name(), purposeOf(update.purpose()));
 		row.follow(template);
-		return TemplateSummary.from(row, authorId, nickOf(authorId), this.clock.getZone());
+		return TemplateSummary.from(row, authorId, nickOf(authorId));
 	}
 
 	/**
@@ -190,7 +189,7 @@ public class TemplateService {
 	}
 
 	private LocalDateTime utcNow() {
-		return LocalDateTime.now(this.clock.withZone(ZoneOffset.UTC)).truncatedTo(ChronoUnit.SECONDS);
+		return LocalDateTime.now(this.clock).truncatedTo(ChronoUnit.SECONDS);
 	}
 
 }
