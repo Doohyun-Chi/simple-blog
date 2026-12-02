@@ -6,8 +6,8 @@ info:
     The Model Context Protocol (MCP) server of the blog, so an AI client can read the blog's posts. Draft for review. It
     follows the URL class `/mcp/v{N}/{URI}` of CLAUDE.md and the MCP Streamable HTTP transport, in its simplest form:
     one endpoint that answers every JSON-RPC 2.0 message with a plain JSON response, with no session and no server
-    sent event stream. The first version has tools over tb_post: four that read posts and templates, two that write posts,
-    and one that reads the source of an image in a post. Deleting, the bookshelf and uploading media are left for later
+    sent event stream. The first version has tools over tb_post: six that read posts and templates, three that write
+    posts, and one that reads the source of an image in a post. Deleting, the bookshelf and uploading media are left for later
     versions.
 
 
@@ -59,6 +59,14 @@ paths:
         and `version` (the number to pass as `baseVersion` to `update_post`) and `diagrams`: the simplified XML of each draw.io diagram the content shows (see `PostDiagram`), so the client
         understands a diagram without the image.
 
+        - `read_post_section_structure` (`ReadPostArguments`): the sections of a post, page or template in order, each
+        with its level and size, and the post's `version`, without the content. A client learns the shape of a long post
+        with it before it reads or edits a part. It answers `PostSectionStructure`. Sections are explained below.
+
+        - `read_post_section` (`ReadPostSectionArguments`): one section of a post, page or template with the post's
+        `version`, so a client can read and edit a long post a part at a time instead of the whole content. It answers
+        `PostSection`.
+
         - `read_media_source` (`ReadMediaSourceArguments`): the editable source of an image, such as the draw.io diagram XML
         of a diagram in a post, as `GET /public/api/v1/media/{slug}/source` of apispec.yaml. The slug is the last part of
         the image URL in the post's Markdown (`/public/api/v1/media/{slug}`). It answers `MediaSource`.
@@ -76,6 +84,27 @@ paths:
         latest content, and the latest `version`; the arguments the call left out are filled from the post only after this
         check. A saved update records `modifiedSource` `mcp`.
 
+        - `update_post_section` (`UpdatePostSectionArguments`): changes one section of a draft the key's user wrote, by
+        the same rules as `update_post` (`baseVersion` too): `replace` gives the section a new body, `append` adds lines at
+        the end of the section. Only the content changes; the title, slug, hash tags and every other section stay. A saved
+        update records `modifiedSource` `mcp` and raises `version` like any save. It answers only the new `version` as
+        `PostVersion`, not the content.
+
+
+        Sections. A section is an ATX heading line of the content (`#` to `######`, a space, the text) and every line
+        after it up to the next heading of the same or a higher level (as many `#` or fewer), or the end of the content;
+        so a section holds its subsections. A section is named by its heading line exactly as written, with the trailing
+        whitespace removed, such as `## Decision Log`, which tells `## Overview` from `### Overview`.
+        `read_post_section_structure` lists these names in order. Lines inside a fenced code block (``` or ~~~) are never
+        headings, so a Mermaid block is part of the section it is in, and Setext headings (a line underlined with `=` or
+        `-`) are not recognized. A name no heading has, or one that more than one heading has, is refused with `isError`
+        true and the names of the headings, and nothing changes; a post whose content has no heading, such as one migrated
+        from WordPress that still holds HTML, has no sections and is edited with `update_post`.
+
+
+        The structure of a post, the headings and their order and levels outside the section being edited, is changed only
+        with `update_post`, which writes the whole content. `update_post_section` refuses a `content` that would change it.
+
 
         MCP works in drafts only: it cannot publish, unpublish or edit a published post. Publishing is done by the user in
         the editor. A post that is published, a page, and anyone else's post are refused by `update_post`.
@@ -85,14 +114,15 @@ paths:
         and '-' (up to 200 characters), the title is up to 130 characters, the hash tags up to 200, the slug is unique
         among all posts and pages, and a saved post is cached and fed like one written in the editor. `content` is Markdown;
         an image is written as a link to its file URL, and there is no tool that uploads one. Both tools answer the saved
-        post as `PostContent`. A tool lists `annotations.readOnlyHint` in `tools/list`: true for the five that read.
+        post as `PostContent`. A tool lists `annotations.readOnlyHint` in `tools/list`: true for the seven that read.
 
 
         A tool answers a `ToolResult`: `structuredContent` holds the data, and `content` holds the same data as one JSON
         text, for clients that only read text. A tool that fails because of a value or a rule, so the client can act on
         it, answers a normal result with `isError` true and the reason as text: a slug no post has, a slug that is
         already taken or has a forbidden character, a text over its limit, a post the key's user did not write, a post
-        that is not a draft, a post saved since `baseVersion` was read, or an image that has no source. A call
+        that is not a draft, a post saved since `baseVersion` was read, a section name no heading or more than one heading
+        has, or an image that has no source. A call
         that is not shaped right, such as an unknown tool, a missing required argument (`baseVersion` too) or an argument of the wrong type,
         is a JSON-RPC error (-32602).
 
@@ -160,6 +190,25 @@ paths:
                     name: read_post
                     arguments:
                       slug: my-first-post
+              readPostSectionStructure:
+                value:
+                  jsonrpc: '2.0'
+                  id: 11
+                  method: tools/call
+                  params:
+                    name: read_post_section_structure
+                    arguments:
+                      slug: architecture-for-post-overwrite-protection
+              readPostSection:
+                value:
+                  jsonrpc: '2.0'
+                  id: 9
+                  method: tools/call
+                  params:
+                    name: read_post_section
+                    arguments:
+                      slug: architecture-for-post-overwrite-protection
+                      heading: '## Decision Log'
               readMediaSource:
                 value:
                   jsonrpc: '2.0'
@@ -193,6 +242,19 @@ paths:
                       slug: a-note-from-mcp
                       baseVersion: 0
                       content: A rewritten text.
+              appendPostSection:
+                value:
+                  jsonrpc: '2.0'
+                  id: 10
+                  method: tools/call
+                  params:
+                    name: update_post_section
+                    arguments:
+                      slug: architecture-for-post-overwrite-protection
+                      baseVersion: 3
+                      heading: '## Decision Log'
+                      mode: append
+                      content: '| 17 | 2026-12-03 | A question | A decision | The reason |'
       responses:
         '200':
           description: >
@@ -278,6 +340,72 @@ paths:
                       content:
                         - type: text
                           text: '{"slug":"diagram-drawio-3fa9c1d2","sourceType":"drawio","source":"<mxfile>...</mxfile>"}'
+                postSectionStructure:
+                  value:
+                    jsonrpc: '2.0'
+                    id: 11
+                    result:
+                      isError: false
+                      structuredContent:
+                        slug: architecture-for-post-overwrite-protection
+                        version: 3
+                        sections:
+                          - heading: '## Problem Statement'
+                            level: 2
+                            length: 1180
+                          - heading: '## System Overview'
+                            level: 2
+                            length: 9850
+                          - heading: '### System Overview'
+                            level: 3
+                            length: 120
+                          - heading: '## Decision Log'
+                            level: 2
+                            length: 8930
+                      content:
+                        - type: text
+                          text: '{"slug":"architecture-for-post-overwrite-protection","version":3,"sections":[...]}'
+                postSection:
+                  value:
+                    jsonrpc: '2.0'
+                    id: 9
+                    result:
+                      isError: false
+                      structuredContent:
+                        slug: architecture-for-post-overwrite-protection
+                        version: 3
+                        heading: '## Decision Log'
+                        content: |
+                          ## Decision Log
+
+                          | # | 날짜 | 질문 | 결정 | 근거 |
+                          | - | ---- | ---- | ---- | ---- |
+                          | 1 | 2026-12-02 | ... | ... | ... |
+                        diagrams: []
+                      content:
+                        - type: text
+                          text: '{"slug":"architecture-for-post-overwrite-protection","version":3,"heading":"## Decision Log",...}'
+                postSectionSaved:
+                  value:
+                    jsonrpc: '2.0'
+                    id: 10
+                    result:
+                      isError: false
+                      structuredContent:
+                        slug: architecture-for-post-overwrite-protection
+                        version: 4
+                      content:
+                        - type: text
+                          text: '{"slug":"architecture-for-post-overwrite-protection","version":4}'
+                noSection:
+                  value:
+                    jsonrpc: '2.0'
+                    id: 10
+                    result:
+                      isError: true
+                      content:
+                        - type: text
+                          text: "No heading is named '## Decisions'. The headings are: '## Problem Statement', '## System Overview', ..."
                 noMediaSource:
                   value:
                     jsonrpc: '2.0'
@@ -412,8 +540,9 @@ components:
         structuredContent:
           type: object
           description: >
-            The data of the tool, as `PostSummaries` (the lists), `PostContent` (read, create and update) or `MediaSource`
-            (`read_media_source`). Absent when `isError` is true.
+            The data of the tool, as `PostSummaries` (the lists), `PostContent` (read, create and update),
+            `PostSectionStructure` (`read_post_section_structure`), `PostSection` (`read_post_section`), `PostVersion`
+            (`update_post_section`) or `MediaSource` (`read_media_source`). Absent when `isError` is true.
         content:
           type: array
           description: The same data as one JSON text, or the reason of the failure.
@@ -461,6 +590,21 @@ components:
         slug:
           type: string
           description: The slug of the post or page, as `list_posts` and `search_posts` give it.
+    ReadPostSectionArguments:
+      type: object
+      required:
+        - slug
+        - heading
+      properties:
+        slug:
+          type: string
+          description: The slug of the post, page or template, as for `read_post`.
+        heading:
+          type: string
+          minLength: 1
+          description: >
+            The name of the section, its heading line as `read_post_section_structure` lists it, such as
+            `## Decision Log`.
     ReadMediaSourceArguments:
       type: object
       required:
@@ -530,6 +674,47 @@ components:
           type: string
           maxLength: 200
           description: The new hash tags; an empty text removes them. Left out, they stay.
+    UpdatePostSectionArguments:
+      type: object
+      required:
+        - slug
+        - baseVersion
+        - heading
+        - mode
+        - content
+      properties:
+        slug:
+          type: string
+          description: The current slug of the post. It must be a draft the key's user wrote, as for `update_post`.
+        baseVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >
+            The `version` that `read_post` or `read_post_section` gave, as `UpdatePostArguments.baseVersion`. The whole
+            post has one version, so a save of any part since then refuses the call; read the section again and redo the
+            edit.
+        heading:
+          type: string
+          minLength: 1
+          description: The name of the section, its heading line as `read_post_section_structure` lists it.
+        mode:
+          type: string
+          enum:
+            - replace
+            - append
+          description: >
+            `replace`: the lines after the heading line, up to the end of the section and so with its subsections, become
+            `content`; the heading line stays. `append`: `content` is put on new lines right after the last non-blank line
+            of the section, subsections included, so it lands after its last subsection; the blank lines that followed
+            stay after it, and a row appended to a table that ends the section joins the table.
+        content:
+          type: string
+          description: >
+            Markdown. For `replace` the new body of the section, without its heading line; for `append` the lines to
+            add. It must keep the structure of the post: for `replace` the headings in it must be the section's
+            subsection headings as they are, in the same order and levels, and for `append` it has no heading. Otherwise
+            it is refused with `isError` true and nothing changes; change the structure with `update_post`.
     TemplateList:
       type: object
       required:
@@ -667,6 +852,85 @@ components:
             listed.
           items:
             $ref: '#/components/schemas/PostDiagram'
+    PostSectionStructure:
+      type: object
+      required:
+        - slug
+        - version
+        - sections
+      properties:
+        slug:
+          type: string
+        version:
+          type: integer
+          format: int64
+          description: The version of the whole post, as `PostContent.version`. Pass it as `baseVersion`.
+        sections:
+          type: array
+          description: Every section of the post in the order of the content; empty when the content has no heading.
+          items:
+            type: object
+            required:
+              - heading
+              - level
+              - length
+            properties:
+              heading:
+                type: string
+                description: The name of the section, its heading line, to pass as `heading`.
+              level:
+                type: integer
+                minimum: 1
+                maximum: 6
+                description: The number of `#` of the heading.
+              length:
+                type: integer
+                minimum: 0
+                description: >
+                  The characters of the section from its heading line to its end, subsections included, so a client can
+                  tell what a read will cost.
+    PostSection:
+      type: object
+      required:
+        - slug
+        - version
+        - heading
+        - content
+        - diagrams
+      properties:
+        slug:
+          type: string
+        version:
+          type: integer
+          format: int64
+          description: The version of the whole post, as `PostContent.version`. Pass it as `baseVersion`.
+        heading:
+          type: string
+          description: The name of the section.
+        content:
+          type: string
+          description: >
+            The Markdown of the section from its heading line to its end, subsections included. A Mermaid diagram is a
+            fenced code block, so it is here as it is written.
+        diagrams:
+          type: array
+          description: >
+            The images with a source that the section shows, by the rule of `PostContent.diagrams` applied to the
+            section's content; empty when there are none.
+          items:
+            $ref: '#/components/schemas/PostDiagram'
+    PostVersion:
+      type: object
+      required:
+        - slug
+        - version
+      properties:
+        slug:
+          type: string
+        version:
+          type: integer
+          format: int64
+          description: The version of the post after the save. Pass it as `baseVersion` to edit the post again.
     PostDiagram:
       type: object
       required:
