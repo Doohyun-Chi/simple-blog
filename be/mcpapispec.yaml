@@ -6,7 +6,7 @@ info:
     The Model Context Protocol (MCP) server of the blog, so an AI client can read the blog's posts. Draft for review. It
     follows the URL class `/mcp/v{N}/{URI}` of CLAUDE.md and the MCP Streamable HTTP transport, in its simplest form:
     one endpoint that answers every JSON-RPC 2.0 message with a plain JSON response, with no session and no server
-    sent event stream. The first version has five tools over tb_post, three that read posts and two that write them,
+    sent event stream. The first version has tools over tb_post: four that read posts and templates, two that write posts,
     and one that reads the source of an image in a post. Deleting, the bookshelf and uploading media are left for later
     versions.
 
@@ -55,13 +55,17 @@ paths:
         - `search_posts` (`SearchPostsArguments`): the posts whose title or content contains the query, case-insensitive, newest
         first, as `GET /public/api/v1/posts` with queryType keyword.
 
-        - `read_post` (`ReadPostArguments`): one post or page by its slug with its content, as `GET /public/api/v1/post/{slug}`,
+        - `read_post` (`ReadPostArguments`): one post, page or template by its slug with its content, as `GET /public/api/v1/post/{slug}`,
         and `diagrams`: the simplified XML of each draw.io diagram the content shows (see `PostDiagram`), so the client
         understands a diagram without the image.
 
         - `read_media_source` (`ReadMediaSourceArguments`): the editable source of an image, such as the draw.io diagram XML
         of a diagram in a post, as `GET /public/api/v1/media/{slug}/source` of apispec.yaml. The slug is the last part of
         the image URL in the post's Markdown (`/public/api/v1/media/{slug}`). It answers `MediaSource`.
+
+        - `list_templates` (no arguments): the templates the key's user may write from, as `GET /public/api/v1/templates` of
+        apispec.yaml: the user's own, whatever their status, then the published ones of others. It answers `TemplateList`. A
+        template is read with `read_post` by its slug, like any post.
 
         - `create_post` (`CreatePostArguments`): writes a new post, as `POST /public/api/v1/post`. It is always a draft.
 
@@ -77,7 +81,7 @@ paths:
         and '-' (up to 200 characters), the title is up to 130 characters, the hash tags up to 200, the slug is unique
         among all posts and pages, and a saved post is cached and fed like one written in the editor. `content` is Markdown;
         an image is written as a link to its file URL, and there is no tool that uploads one. Both tools answer the saved
-        post as `PostContent`. A tool lists `annotations.readOnlyHint` in `tools/list`: true for the four that read.
+        post as `PostContent`. A tool lists `annotations.readOnlyHint` in `tools/list`: true for the five that read.
 
 
         A tool answers a `ToolResult`: `structuredContent` holds the data, and `content` holds the same data as one JSON
@@ -513,6 +517,47 @@ components:
           type: string
           maxLength: 200
           description: The new hash tags; an empty text removes them. Left out, they stay.
+    TemplateList:
+      type: object
+      required:
+        - templates
+      properties:
+        templates:
+          type: array
+          description: The same items as `TemplateSummary` of apispec.yaml, in the same order as `GET /public/api/v1/templates`.
+          items:
+            type: object
+            required:
+              - slug
+              - name
+              - purpose
+              - status
+              - mine
+              - author
+              - modified
+            properties:
+              slug:
+                type: string
+              name:
+                type: string
+              purpose:
+                type:
+                  - string
+                  - 'null'
+              status:
+                type: string
+                enum:
+                  - draft
+                  - publish
+                  - private
+              mine:
+                type: boolean
+              author:
+                type:
+                  - string
+                  - 'null'
+              modified:
+                type: string
     PostSummaries:
       type: object
       required:

@@ -83,5 +83,12 @@
       }
     },
     "annotations": { "readOnlyHint": false, "destructiveHint": true }
+  },
+  {
+    "name": "list_templates",
+    "title": "List templates",
+    "description": "Lists the templates the key's user may write from: their own, then the published ones of others. Read one with read_post by its slug.",
+    "inputSchema": { "type": "object", "properties": {} },
+    "annotations": { "readOnlyHint": true }
   }
 ]
