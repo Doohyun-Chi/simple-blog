@@ -8,17 +8,11 @@ interface BookmarkStarProps {
   slug: string
   /** The visitor's bookmark of the post, or null when it is not bookmarked. */
   bookmarkId: number | null
-  /** Whether the visitor is signed in; a visitor who is not sees the star, which says it needs a sign-in. */
-  signedIn: boolean
 }
 
-/** The star under the title: filled when the post is bookmarked; pressing it adds or removes the bookmark. */
-export function BookmarkStar({ slug, bookmarkId, signedIn }: BookmarkStarProps) {
+/** The star under the title: filled when the post is bookmarked; pressing it adds or removes the bookmark, or asks a visitor who is not signed in to sign in. */
+export function BookmarkStar({ slug, bookmarkId }: BookmarkStarProps) {
   const { bookmarked, busy, failed, toggle } = useBookmarkToggle(slug, bookmarkId)
-  if (!signedIn) {
-    return <IconButton className="bookmark-star" variant="ghost" size="sm" icon={IconStar}
-      label="로그인 후 책갈피를 사용할 수 있습니다" disabled />
-  }
   return (
     <>
       <IconButton className="bookmark-star" data-bookmarked={bookmarked} variant="ghost" size="sm" icon={bookmarked ? IconStarFilled : IconStar}

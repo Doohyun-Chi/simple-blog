@@ -15,6 +15,8 @@ import { useMatchesMedia } from '../model/useMatchesMedia.ts'
 import { useBlogTheme } from '../model/useBlogTheme.ts'
 import { useListOfRecentBookmarks } from '../model/useBookmarks.ts'
 import { useListOfAsidePosts, useListOfRecentPosts } from '../model/useListOfPosts.ts'
+import { SignedInContext } from '../model/SignedIn.ts'
+import { useReplayPending } from '../model/useReplayPending.ts'
 import { useSession } from '../model/useSession.ts'
 import { BookmarkPage } from './BookmarkPage.tsx'
 import { BookShelf } from './BookShelf.tsx'
@@ -99,26 +101,29 @@ export function MainPage() {
   const recent = useListOfRecentPosts()
   const bookmarks = useListOfRecentBookmarks(session.status === 'signedIn')
   const asidePosts = useListOfAsidePosts(recent, session.status === 'signedIn')
+  const replays = useReplayPending(session)
   const route = routeOf(window.location.pathname, window.location.search)
   const { theme } = useBlogTheme(session, route.kind === 'user')
   const context = { bookmarks, session, siteName: theme.mainTheme, feedAd: useFeedAd() }
   return (
-    <div className="main-page">
-      {showsSiteTitle(route) && <SiteTitle name={theme.mainTheme} />}
-      <Header theme={theme} />
-      <SearchNavigation
-        theme={theme}
-        currentSlug={currentContentSlug(route)}
-        currentQuery={currentQuery(route)}
-        booksShown={route.kind === 'books'}
-        bookmarkShown={route.kind === 'bookmark'}
-        session={context.session}
-      />
-      <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)}>
-        <RouteContent route={route} {...context} />
-      </Contents>
-      <Footer />
-    </div>
+    <SignedInContext value={session.status === 'signedIn'}>
+      <div className="main-page">
+        {showsSiteTitle(route) && <SiteTitle name={theme.mainTheme} />}
+        <Header theme={theme} />
+        <SearchNavigation
+          theme={theme}
+          currentSlug={currentContentSlug(route)}
+          currentQuery={currentQuery(route)}
+          booksShown={route.kind === 'books'}
+          bookmarkShown={route.kind === 'bookmark'}
+          session={context.session}
+        />
+        <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)}>
+          <RouteContent key={replays} route={route} {...context} />
+        </Contents>
+        <Footer />
+      </div>
+    </SignedInContext>
   )
 }
 

@@ -1,26 +1,13 @@
 import { useEffect, useState } from 'react'
-import { likePost, postLike, unlikePost } from './likeApi.ts'
-import { LIKE_POLL_ATTEMPTS, LIKE_POLL_INTERVAL_MILLIS, type PostLike } from './PostLike.ts'
+import { postLike } from './likeApi.ts'
+import { switchLike } from './likeSwitch.ts'
+import { PendingKind, signInThenRedo } from './pendingAction.ts'
+import type { PostLike } from './PostLike.ts'
+import { useSignedIn } from './SignedIn.ts'
 
 /** Where the last press stands: none or done, being applied, not applied within the polls, or refused. */
 export const LikeProgress = { IDLE: 'idle', BUSY: 'busy', PENDING: 'pending', FAILED: 'failed' } as const
 export type LikeProgress = (typeof LikeProgress)[keyof typeof LikeProgress]
-
-function delay(millis: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, millis))
-}
-
-/** The likes once the request with the key is applied, checked LIKE_POLL_ATTEMPTS times; null when it is not by then. */
-async function appliedLike(slug: string, issuedKey: string): Promise<PostLike | null> {
-  for (let attempt = 0; attempt < LIKE_POLL_ATTEMPTS; attempt++) {
-    await delay(LIKE_POLL_INTERVAL_MILLIS)
-    const like = await postLike(slug, issuedKey)
-    if (like.applied === true) {
-      return like
-    }
-  }
-  return null
-}
 
 /** The likes of a post and its switch, shared by the like boxes of the page. */
 export type PostLikeControl = ReturnType<typeof usePostLike>
@@ -33,6 +20,7 @@ export type PostLikeControl = ReturnType<typeof usePostLike>
 export function usePostLike(slug: string, enabled: boolean) {
   const [like, updateLike] = useState<PostLike | null>(null)
   const [progress, updateProgress] = useState<LikeProgress>(LikeProgress.IDLE)
+  const signedIn = useSignedIn()
   useEffect(() => {
     if (!enabled) {
       return
@@ -46,13 +34,16 @@ export function usePostLike(slug: string, enabled: boolean) {
     return () => controller.abort()
   }, [slug, enabled])
   const toggle = async () => {
+    if (!signedIn) {
+      signInThenRedo({ kind: PendingKind.LIKE, slug })
+      return
+    }
     if (like === null) {
       return
     }
     updateProgress(LikeProgress.BUSY)
     try {
-      const { issuedKey } = await (like.liked ? unlikePost(slug) : likePost(slug))
-      const applied = await appliedLike(slug, issuedKey)
+      const applied = await switchLike(slug, like.liked)
       if (applied !== null) {
         updateLike(applied)
       }

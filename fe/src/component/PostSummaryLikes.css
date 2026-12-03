@@ -14,3 +14,18 @@
 .post-summary-likes[data-heart='others'] .post-summary-likes-heart {
   color: var(--like-heart-others);
 }
+
+/* The heart is a button that looks like the heart alone. */
+.post-summary-likes-button {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.post-summary-likes-button:disabled {
+  cursor: progress;
+}
