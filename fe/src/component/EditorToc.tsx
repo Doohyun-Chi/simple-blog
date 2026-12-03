@@ -3,6 +3,7 @@ import { editorWrapperElementRef$, searchOpen$, useCellValues, viewMode$ } from 
 import { IconButton } from 'design-system'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { hintOf, Hotkeys, useHotkeys } from '../model/hotkeys.ts'
 import { scrollEditorToEntry, useEditorToc } from '../model/useEditorToc.ts'
 import { TocPanel } from './PostToc.tsx'
 import './EditorToc.css'
@@ -17,13 +18,14 @@ export function EditorToc() {
   const entries = useEditorToc()
   const [open, updateOpen] = useState(false)
   const box = wrapper?.current ?? null
+  useHotkeys([[Hotkeys.TOC, () => entries.length > 0 && updateOpen((was) => !was)]])
   if (viewMode === 'source') {
     return null
   }
   const shown = open && entries.length > 0 && box !== null
   return (
     <>
-      <IconButton className="editor-toc-toggle" icon={IconListDetails} label="목차" size="sm" aria-expanded={shown}
+      <IconButton className="editor-toc-toggle" icon={IconListDetails} label="목차" title={hintOf('목차', Hotkeys.TOC)} size="sm" aria-expanded={shown}
         disabled={entries.length === 0} onClick={() => updateOpen(!open)} />
       {shown && createPortal(
         <TocPanel className={searchOpen ? 'editor-toc-panel editor-toc-panel-below-search' : 'editor-toc-panel'} entries={entries} onPick={scrollEditorToEntry} onClose={() => updateOpen(false)} />,

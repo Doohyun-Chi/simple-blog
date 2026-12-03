@@ -1,5 +1,6 @@
 import { IconListDetails, IconX } from '@tabler/icons-react'
 import { IconButton, Text } from 'design-system'
+import { hintOf, Hotkeys } from '../model/hotkeys.ts'
 import { scrollToEntry, type TocEntry } from '../model/useTableOfContents.ts'
 import './PostToc.css'
 
@@ -21,7 +22,7 @@ export function PostToc({ entries, open, onToggle, docked }: PostTocProps) {
   return (
     <div className={docked ? 'post-toc post-toc-docked' : 'post-toc post-toc-floating'}>
       <div className="post-toc-anchor">
-        <IconButton className="post-toc-toggle" icon={IconListDetails} label="목차" size={docked ? 'sm' : 'md'} aria-expanded={open}
+        <IconButton className="post-toc-toggle" icon={IconListDetails} label="목차" title={hintOf('목차', Hotkeys.TOC)} size={docked ? 'sm' : 'md'} aria-expanded={open}
           onClick={() => onToggle(!open)} />
         {open && <TocPanel entries={entries} onClose={() => onToggle(false)} />}
       </div>

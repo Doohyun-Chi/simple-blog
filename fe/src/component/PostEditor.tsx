@@ -39,6 +39,7 @@ import {
   PostType,
 } from '../model/Post.ts'
 import { FullScreenContext } from '../model/FullScreen.ts'
+import { Hotkeys, useHotkeys } from '../model/hotkeys.ts'
 import { ReplacedMediaContext } from '../model/ReplacedMedia.ts'
 import { uploadFailureText } from '../model/Media.ts'
 import { mediaFileUrl, uploadImage } from '../model/mediaApi.ts'
@@ -197,6 +198,10 @@ export function PostEditor(props: PostEditorProps) {
   const [imageNote, updateImageNote] = useState<string | null>(null)
   const conflict = useEditConflict({ saveState, draft, postVersion, idleMinutes })
   const plugins = useMemo(() => editorPlugins((error) => updateImageNote(uploadFailureText(error))), [])
+  useHotkeys([
+    [Hotkeys.SAVE, () => draft.canSave && void draft.save()],
+    [Hotkeys.FULL_SCREEN, () => updateFullScreen((on) => !on)],
+  ])
   const making = useTemplateMaking({ title: draft.title, savedSlug: draft.savedSlug, unsaved: draft.unsaved, save: draft.save })
   return (
     <FullScreenContext value={{ on: fullScreen, toggle: () => updateFullScreen((on) => !on) }}>
