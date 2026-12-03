@@ -10,6 +10,7 @@ import { headingOfLink } from '../model/postLink.ts'
 import { isClassicContent, type PostBody, shortDayOf, shownDateOf } from '../model/Post.ts'
 import { useInView } from '../model/useInView.ts'
 import { Hotkeys, useHotkeys } from '../model/hotkeys.ts'
+import { useReaderHeading } from '../model/useCurrentHeading.ts'
 import { entryOfHeading, scrollToEntry, type TocEntry, useHashedHeading, useTableOfContents } from '../model/useTableOfContents.ts'
 import { ArticleH1, ArticleH2, ArticleH3, ArticleH4 } from './ArticleHeading.tsx'
 import { AdSlot } from './AdSlot.tsx'
@@ -86,9 +87,10 @@ export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, l
   useHashedHeading(entries)
   const { watch, inView } = useInView()
   const [tocOpen, updateTocOpen] = useState(false)
+  const current = useReaderHeading(entries, tocOpen)
   useHotkeys([[Hotkeys.TOC, () => entries.length > 0 && updateTocOpen((was) => !was)]])
   const components = useMemo(() => ({ ...ARTICLE_COMPONENTS, a: articleLinkOf(entries) }), [entries])
-  const toc = (docked: boolean) => <PostToc entries={entries} open={tocOpen} onToggle={updateTocOpen} docked={docked} />
+  const toc = (docked: boolean) => <PostToc entries={entries} open={tocOpen} onToggle={updateTocOpen} docked={docked} current={current} />
   return (
     <article className="post-article">
       <h1 className="post-article-title">{post.title}</h1>

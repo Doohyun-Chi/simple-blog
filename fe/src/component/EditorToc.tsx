@@ -1,9 +1,10 @@
 import { IconListDetails } from '@tabler/icons-react'
-import { editorWrapperElementRef$, searchOpen$, useCellValues, viewMode$ } from '@mdxeditor/editor'
+import { contentEditableRef$, editorWrapperElementRef$, searchOpen$, useCellValues, viewMode$ } from '@mdxeditor/editor'
 import { IconButton } from 'design-system'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { hintOf, Hotkeys, useHotkeys } from '../model/hotkeys.ts'
+import { useCursorHeading } from '../model/useCurrentHeading.ts'
 import { scrollEditorToEntry, useEditorToc } from '../model/useEditorToc.ts'
 import { TocPanel } from './PostToc.tsx'
 import './EditorToc.css'
@@ -14,10 +15,11 @@ import './EditorToc.css'
  * its upper right under the toolbar, and under the search bar while that is open. Not shown while the Markdown source is; disabled while the body has no headings.
  */
 export function EditorToc() {
-  const [viewMode, wrapper, searchOpen] = useCellValues(viewMode$, editorWrapperElementRef$, searchOpen$)
+  const [viewMode, wrapper, searchOpen, contentEditable] = useCellValues(viewMode$, editorWrapperElementRef$, searchOpen$, contentEditableRef$)
   const entries = useEditorToc()
   const [open, updateOpen] = useState(false)
   const box = wrapper?.current ?? null
+  const current = useCursorHeading(entries, contentEditable?.current ?? null, open)
   useHotkeys([[Hotkeys.TOC, () => entries.length > 0 && updateOpen((was) => !was)]])
   if (viewMode === 'source') {
     return null
@@ -28,7 +30,7 @@ export function EditorToc() {
       <IconButton className="editor-toc-toggle" icon={IconListDetails} label="목차" title={hintOf('목차', Hotkeys.TOC)} size="sm" aria-expanded={shown}
         disabled={entries.length === 0} onClick={() => updateOpen(!open)} />
       {shown && createPortal(
-        <TocPanel className={searchOpen ? 'editor-toc-panel editor-toc-panel-below-search' : 'editor-toc-panel'} entries={entries} onPick={scrollEditorToEntry} onClose={() => updateOpen(false)} />,
+        <TocPanel current={current} className={searchOpen ? 'editor-toc-panel editor-toc-panel-below-search' : 'editor-toc-panel'} entries={entries} onPick={scrollEditorToEntry} onClose={() => updateOpen(false)} />,
         box,
       )}
     </>

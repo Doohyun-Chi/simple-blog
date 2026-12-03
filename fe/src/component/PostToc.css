@@ -112,3 +112,9 @@
     color: var(--ds-color-accent-default);
   }
 }
+
+/* The heading the body is at. */
+.post-toc-link[aria-current] {
+  font-weight: 600;
+  color: var(--ds-color-accent-default);
+}
