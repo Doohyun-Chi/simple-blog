@@ -91,12 +91,16 @@
   padding-left: 3em;
 }
 
-/* One line per heading; a long one ends in an ellipsis and shows whole as its tooltip. */
+/*
+ * One line per heading; a long one ends in an ellipsis and shows whole as its tooltip. The heading the arrow keys are on has
+ * no box: it is underlined and marked with a > in the gutter before it.
+ */
 .post-toc-link {
+  position: relative;
   display: block;
   box-sizing: border-box;
   width: 100%;
-  padding: 0.25em 0;
+  padding: 0.25em 0 0.25em 1em;
   overflow: hidden;
   border: 0;
   background: none;
@@ -107,9 +111,25 @@
   color: var(--ds-color-text-secondary);
   cursor: pointer;
 
-  &:hover,
+  &::before {
+    content: '>';
+    position: absolute;
+    left: 0;
+    visibility: hidden;
+  }
+
+  &:hover {
+    color: var(--ds-color-accent-default);
+  }
+
   &:focus-visible {
     color: var(--ds-color-accent-default);
+    text-decoration: underline;
+    outline: none;
+
+    &::before {
+      visibility: visible;
+    }
   }
 }
 
