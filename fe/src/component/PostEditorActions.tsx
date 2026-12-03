@@ -1,5 +1,6 @@
 import { IconDeviceFloppy, IconTemplate, IconTrash, IconWorldCheck, IconWorldUpload } from '@tabler/icons-react'
 import { IconButton } from 'design-system'
+import { hintOf, Hotkeys } from '../model/hotkeys.ts'
 
 interface PublishButtonProps {
   published: boolean
@@ -43,7 +44,7 @@ export function PostEditorActions(props: PostEditorActionsProps) {
   const { canSave, canRemove, published, onSave, onPublish, onUnpublish, onRemove, onMakeTemplate, canMakeTemplate } = props
   return (
     <>
-      <IconButton icon={IconDeviceFloppy} label="저장" disabled={!canSave} onClick={onSave} />
+      <IconButton icon={IconDeviceFloppy} label="저장" title={hintOf('저장', Hotkeys.SAVE)} disabled={!canSave} onClick={onSave} />
       <PublishButton published={published} canSave={canSave} onPublish={onPublish} onUnpublish={onUnpublish} />
       {onMakeTemplate !== undefined && (
         <IconButton icon={IconTemplate} label="템플릿으로 만들기" disabled={!canMakeTemplate} onClick={onMakeTemplate} />
