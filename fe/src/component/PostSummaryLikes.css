@@ -1,7 +1,7 @@
-/* The heart and the count on one line; the count is as quiet as the date beside it. */
+/* The heart and the count on one line; the count is as quiet as the date beside it. Both stand on the baseline of the text around. */
 .post-summary-likes {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.2em;
   color: var(--ds-color-text-tertiary);
 }
@@ -13,6 +13,12 @@
 
 .post-summary-likes[data-heart='others'] .post-summary-likes-heart {
   color: var(--like-heart-others);
+}
+
+/* The icon has some room under its drawing; lowering it by that much puts the heart's bottom on the baseline. */
+.post-summary-likes-heart {
+  position: relative;
+  top: 0.12em;
 }
 
 /* The heart is a button that looks like the heart alone. */
