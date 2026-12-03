@@ -22,14 +22,14 @@ interface PostReaderProps {
 function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; signedIn: boolean }) {
   const likable = isLikable(post)
   const likes = usePostLike(slug, likable)
-  const likeBox = (placement: LikePlacement) => (likable ? <LikeButton control={likes} signedIn={signedIn} placement={placement} /> : undefined)
+  const likeBox = (placement: LikePlacement) => (likable ? <LikeButton control={likes} placement={placement} /> : undefined)
   return (
     <PostArticle
       post={post}
       editHref={post.canEdit ? editPath(slug) : undefined}
       shareHref={isShareable(post) ? shareUrl(slug) : undefined}
       slug={slug}
-      bookmark={<BookmarkStar key={slug} slug={slug} bookmarkId={post.bookmarkId} signedIn={signedIn} />}
+      bookmark={<BookmarkStar key={slug} slug={slug} bookmarkId={post.bookmarkId} />}
       writeFromHref={signedIn && post.type === PostType.TEMPLATE ? writeFromTemplatePath(slug) : undefined}
       like={likeBox(LikePlacement.META)}
       likeAtEnd={likeBox(LikePlacement.END)}
