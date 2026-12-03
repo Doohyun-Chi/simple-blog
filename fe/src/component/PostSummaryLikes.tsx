@@ -7,7 +7,8 @@ interface PostSummaryLikesProps {
   /** The slug of the post as readers see it. */
   slug: string
   likes: number
-  liked: boolean
+  /** Whether the visitor likes the post; null where the list cannot say, as in the highlights. */
+  liked: boolean | null
 }
 
 /**
