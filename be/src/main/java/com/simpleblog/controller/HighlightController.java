@@ -20,9 +20,9 @@ public class HighlightController {
 	}
 
 	@GetMapping("/highlights")
-	public HighlightList listOfHighlights(@RequestParam(defaultValue = "6") int limit) {
+	public HighlightList listOfHighlights(@RequestParam(required = false) Integer limit) {
 		String origin = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-		return this.highlightService.listOfHighlights(limit, origin);
+		return this.highlightService.listOfHighlights(this.highlightService.limitOf(limit), origin);
 	}
 
 }

@@ -114,8 +114,17 @@ class HighlightControllerTests {
 	}
 
 	@Test
-	void acceptsALimitUpToThirty() throws Exception {
+	void answersWithTheConfiguredLimitWhenTheRequestHasNone() throws Exception {
 		highlights("30").andExpect(status().isOk()).andExpect(jsonPath("$.posts", hasSize(4)));
+		highlights("").andExpect(status().isOk()).andExpect(jsonPath("$.posts", hasSize(4)));
+		for (int id = 9; id < 40; id++) {
+			this.jdbcTemplate.update("insert into tb_post (ID, TITLE, CONTENT, SLUG, TYPE, STATUS, AUTHOR_ID, AUTHOR_NICK, CREATED_DATETIME,"
+					+ " PUBLISHED_DATETIME, MODIFIED_DATETIME) values (?, 'T', 't', ?, 'post', 'publish', 1, 'Chi', now(), now(), now())", id, "t" + id);
+			this.jdbcTemplate.update("insert into tb_post_social_stat (ID, POST_ID, SOCIAL_COUNT) values (?, ?, 1)", id, id);
+		}
+		this.cacheManager.getCache("highlights").clear();
+		highlights(null).andExpect(jsonPath("$.posts", hasSize(30)));
+		highlights("").andExpect(jsonPath("$.posts", hasSize(30)));
 	}
 
 	@Test

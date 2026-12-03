@@ -21,9 +21,6 @@ export interface HighlightList {
   posts: PostHighlight[]
 }
 
-/** How many highlights the front page asks for at most: the backend's largest limit, all in one list. */
-export const HIGHLIGHT_LIMIT = 30
-
 /** How many places of cards the front page holds while the highlights load. */
 export const HIGHLIGHT_SKELETON_COUNT = 6
 
