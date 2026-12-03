@@ -568,12 +568,14 @@ paths:
         - name: limit
           in: query
           required: false
-          description: How many highlights at most, 1 to 30.
+          description: >
+            How many highlights at most, 1 to 30. A missing or empty limit is the default, 30. The default and the largest limit are
+            the server's `simpleblog.highlight.limit` (30).
           schema:
             type: integer
             minimum: 1
             maximum: 30
-            default: 6
+            default: 30
       responses:
         '200':
           description: The highlights, an empty list when no published post has a like
@@ -592,7 +594,7 @@ paths:
                     thumbnail: null
                     excerpt: KPI는 ...
         '400':
-          description: limit is not an integer from 1 to 30. The response body is not part of the contract.
+          description: limit is not an integer from 1 to 30 (`simpleblog.highlight.limit`). The response body is not part of the contract.
   /public/api/v1/post:
     post:
       summary: Create a post
