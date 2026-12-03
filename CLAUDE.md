@@ -2,6 +2,9 @@
 
 블로그 서비스. 백엔드와 프론트엔드를 하나의 에이전트가 함께 개발한다.
 
+공통 개발 지침은 블로그의 [개발 공통 하네스](https://www.chidoo.me/post/harness-for-dev-commons)(`harness-for-dev-commons`)를 기본으로 삼는다.
+이 문서와 충돌하면 이 문서가 우선한다. 아키텍처 문서는 `ARCHITECTURE.md`, 역할은 `AGENT.md`를 따른다.
+
 ## 구조
 
 | 경로 | 역할 | 스택 |
@@ -20,16 +23,22 @@
 - 작업은 항상 이 루트 디렉토리에서 시작하고, 필요한 쪽의 코드를 직접 수정한다.
 - git 명령은 루트에서 실행한다.
 - 한 branch는 한 feature를 담는다.
-- branch를 생성할 때는 현재 working branch를 기준으로 삼는다.
-- 하나의 기능에 대한 스펙, BE, FE 변경은 하나의 커밋에 함께 담을 수 있다.
+- branch를 생성할 때는 main branch를 기준으로 삼는다.
+- 기능 변경은 디자인 정의(`DBSCHEMA.md`, `fe/DESIGN.md` 등)를 먼저 하고 별도 커밋한다.
+- 하나의 기능에 대한 API Spec, BE, FE 변경은 각각 별도의 커밋으로 반영한다.
 - branch가 main에 머지되면 별도의 지시가 없다면 해당 branch는 삭제한다.
+- merge 혹은 push가 완료되면 사용자에게 `/clear`를 요청해 토큰 사용을 줄인다 (한 feature당 한 세션).
+- 사람이 별도로 변경한 부분은 임의로 수정하지 않는다. 필요하면 승인을 받는다.
+- 필요한 파일만 읽는다. 큰 파일을 반복해서 읽게 되면 먼저 쪼개는 리팩터링을 제안한다. 긴 세션 중간에 모델을 바꾸지 않는다.
 
 ### Coding 기본 룰
 - 한 라인은 150자 이하가 되도록 한다.
 - 한 메소드의 Line 수는 최대 20줄이 넘지 않아야 한다.
+- 한 소스 파일은 300줄 이하로 한다. 넘으면 리팩터링을 제안한다.
 - 메소드의 이름은 get 혹은 set으로 시작하지 않는다.
 - 조회를 위한 이름은 명사 혹은 복수 항목을 조회하는 경우에는 `listOf` 를 복수형 명사의 prefix로 사용해 명명한다.
 - 행동을 수행하는 경우 Action에 부합하는 동사를 사용해 명명한다.
+- 메소드 호출의 파라미터가 4개 이하면 한 줄로, 초과하면 항목별로 줄을 나눠 정렬한다. Stream 체이닝은 줄바꿈한다.
 
 ### BE 구조
 1. MVC 구조를 따라 Controller/Service/Component/Repository 계층을 따른다.
@@ -46,6 +55,7 @@
 공통
 - 함수의 cyclomatic complexity는 10 이하로 유지한다. BE는 `./gradlew coverage`의 JaCoCo COMPLEXITY로 확인하고, FE는 `npm run lint`가
   10을 넘는 함수를 경고한다 (`fe/.oxlintrc.json`의 `complexity`).
+- 복잡도를 낮추려고 일부 코드를 helper로 떼어내지 않는다. 역할과 목적에 따른 리팩터링을 제안한다.
 - 리팩터링은 동작을 바꾸지 않으며 기능 변경과 같은 커밋에 섞지 않는다. 테스트가 없는 FE 로직은 바꾸기 전과 후의 결과를 같은 입력으로 비교해
   확인한다 (예: `routeOf`를 old/new로 나란히 실행하는 scratchpad 스크립트).
 - 상태, 타입처럼 정해진 도메인 값은 문자열 리터럴로 비교하지 않는다. BE는 enum, FE는 const 객체로 정의하고 그것으로 비교한다.
@@ -56,6 +66,7 @@ BE
   기존 코드 문자열 그대로 저장한다. 예: `PostType`, `PostStatus`. API의 JSON 값은 code 그대로 유지된다.
 - 값에 따라 달라지는 규칙은 enum의 필드나 메소드로 둔다 (예: `PostStatus.settable()`). 서비스에 `Set<String>` 같은 허용 목록을 두지 않는다.
 - JPQL에서는 enum 상수를 fully-qualified name으로 쓴다 (예: `com.simpleblog.entity.PostStatus.PUBLISH`).
+- DB에 Foreign Key 제약을 두지 않는다. 참조는 로직에서만 지킨다.
 - DB에 CHECK 제약을 두지 않는다. 테스트의 H2도 `NoColumnCheckH2Dialect`로 Hibernate가 enum 컬럼에 CHECK를 만들지 못하게 한다.
 - Escape 문자열 처리 혹은 URL encoding에 관련된 처리는 공통 라이브러리를 우선 적용하고, 별도 Custom 로직을 만들 필요가 있는 경우에는 승인을 받는다.
 
@@ -87,7 +98,7 @@ API의 endpoint는 다음의 분류에 따라 sub URI를 갖는다.
 -. `/internal/api/v{N}/{URI}` 내부 확인 혹은 어드민용 API
 -. `/mcp/v{N}/{URI}` MCP 용도
 
-URI에는 동사를 쓰지 않는다. URI는 자원을 명사로 나타내고, 행위는 HTTP Method로 표현한다.
+URI에는 동사를 쓰지 않는다(Resource 중심). 동사가 불가피하면 사용자 승인을 받는다. URI는 자원을 명사로 나타내고, 행위는 HTTP Method로 표현한다.
 - 예: 템플릿으로 새 글을 만드는 API는 `POST /templates/{slug}/start`가 아니라 `POST /templates/{slug}/post`로 둔다.
 
 API를 추가하거나 변경할 때는 다음 순서를 따른다.
@@ -126,4 +137,4 @@ FE에는 아직 테스트 러너가 없다.
 
 ## 완료 기준
 
-변경 범위에 해당하는 빌드와 테스트가 통과해야 완료로 본다. API를 변경했다면 해당 API Spec(`be/apispec.yaml` 또는 `be/bookapispec.yaml`), BE, FE가 서로 일치하는지도 확인한다.
+변경 범위에 해당하는 빌드와 테스트가 통과해야 완료로 본다. API를 변경했다면 해당 API Spec(`be/apispec.yaml`, `be/bookapispec.yaml`, `be/mcpapispec.yaml`), BE, FE가 서로 일치하는지도 확인한다. 위 코딩 규칙을 위반하지 않아야 한다.
