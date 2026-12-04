@@ -153,6 +153,7 @@
 제목, Slug, 해시태그는 한줄로 처리하고 본문이 전체 공간을 채운다.
 각 영역 요소는 1rem으로 다음 항목간 여백을 설정한다.
 본문 편집은 MDX Editor를 사용한다.
+편집기의 인용(quote)도 본문 내용 표시와 같이 기울임(italic)과 굵은 글씨(bold)로 표시한다.
 제목 줄 옆에 저장, 공개, 삭제 버튼을 글자 없이 아이콘으로 제공한다. 저장은 `IconDeviceFloppy`, 공개는 `IconWorldUpload`(공개된 후에는 `IconWorldCheck`), 삭제는 `IconTrash`를 사용한다.
 공개 이후 아이콘(`IconWorldCheck`) 상태에서 사용자가 클릭하면 글 상태를 Draft 상태로 변경한다.
 해시태그 라인은 가장 마지막 줄에 표시한다.
