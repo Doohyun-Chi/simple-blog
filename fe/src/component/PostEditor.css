@@ -67,6 +67,8 @@
 
 /* Quotes look the same as in the post article. */
 .post-editor-content blockquote {
+  border-inline-start: 4px solid var(--ds-color-text-tertiary);
+  color: var(--ds-color-text-secondary);
   font-style: italic;
   font-weight: 700;
 }

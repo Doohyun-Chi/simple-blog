@@ -92,8 +92,8 @@
   & blockquote {
     margin: 1em 0;
     padding: 0.2em 1em;
-    border-left: 4px solid var(--ds-color-text-body);
-    color: var(--ds-color-text-body);
+    border-left: 4px solid var(--ds-color-text-tertiary);
+    color: var(--ds-color-text-secondary);
     font-style: italic;
     font-weight: 700;
   }
