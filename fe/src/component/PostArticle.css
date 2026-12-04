@@ -94,6 +94,8 @@
     padding: 0.2em 1em;
     border-left: 4px solid var(--ds-color-text-body);
     color: var(--ds-color-text-body);
+    font-style: italic;
+    font-weight: 700;
   }
 
   & table {
