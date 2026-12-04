@@ -95,6 +95,7 @@
     border-left: 4px solid var(--ds-color-text-tertiary);
     color: var(--ds-color-text-secondary);
     font-style: italic;
+    font-synthesis: style;
     font-weight: 700;
   }
 
