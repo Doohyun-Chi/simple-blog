@@ -158,3 +158,11 @@ You can browse articles! That's the first usage you can get. However, you can do
 The BEST thing and more effective way is to make it your SSOT(Single Source of Truth) in developing your services by collaborating with AI. [I've shared some ideas how you can do that](https://www.chidoo.me/post/how-to-use-this-service-for-your-effectiveness).
 
 Checkout: [https://www.chidoo.me/post/how-to-use-this-service-for-your-effectiveness](https://www.chidoo.me/post/how-to-use-this-service-for-your-effectiveness)
+
+
+## License
+
+Simple Blog is source-available, not open source in the OSI sense. Personal and noncommercial use is free under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+Commercial or enterprise use needs a separate commercial license from the owner. To ask for one, reach the owner through the GitHub profile [Doohyun-Chi](https://github.com/Doohyun-Chi).
+
+Contributions are welcome under the terms in [CONTRIBUTING.md](CONTRIBUTING.md) and [CLA.md](CLA.md).
