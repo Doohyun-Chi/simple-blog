@@ -6,7 +6,8 @@ offers a separate commercial license. To keep that possible, every contribution 
 ## How to contribute
 
 1. Branch from `main`. One branch carries one feature.
-2. If the change touches an API, update the spec first (`be/apispec.yaml`, `be/bookapispec.yaml` or `be/mcpapispec.yaml`), then the backend, then the frontend.
+2. If the change touches an API, update the spec first (`be/apispec.yaml`, `be/bookapispec.yaml` or `be/mcpapispec.yaml`),
+   then the backend, then the frontend.
 3. Follow the coding rules in [CLAUDE.md](CLAUDE.md).
 4. Make sure the builds and tests pass:
    * `be/`: `./gradlew build`
@@ -15,6 +16,6 @@ offers a separate commercial license. To keep that possible, every contribution 
 
 ## Contributor License Agreement
 
-Every pull request needs your agreement to [CLA.md](CLA.md). You keep your copyright; the agreement gives the owner the right to use and relicense your
-contribution, including under commercial licenses. You record your agreement by ticking the checkbox in the pull request template. A pull request
-without it will not be merged.
+Every pull request needs your agreement to [CLA.md](CLA.md). You keep your copyright; the agreement gives the owner
+the right to use and relicense your contribution, including under commercial licenses.
+You record your agreement by ticking the checkbox in the pull request template. A pull request without it will not be merged.
