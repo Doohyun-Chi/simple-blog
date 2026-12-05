@@ -59,6 +59,7 @@
 .conflict-diff del {
   color: var(--ds-color-text-primary);
   background: rgb(248 81 73 / 0.25);
+  text-decoration: none;
 }
 
 /* What the merge could not decide: one boxed item per place, its two versions side by side, then which one to take. */
