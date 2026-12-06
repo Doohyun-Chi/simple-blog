@@ -414,18 +414,48 @@ class McpControllerTests {
 	}
 
 	@Test
-	void refusesAnEditThatChangesTheStructure() throws Exception {
+	void changesTheSubsectionsOfASectionWithReplaceAndAppend() throws Exception {
+		saveSectioned("sectioned", PostStatus.DRAFT);
+		String head = "{\"slug\": \"sectioned\", \"baseVersion\": %d, \"heading\": \"## Other\", ";
+		call("update_post_section", head.formatted(0) + "\"mode\": \"replace\", \"content\": \"text\\n\\n### One\\n\\n#### Two\\n\\nx\"}")
+			.andExpect(jsonPath("$.result.isError").value(false));
+		call("update_post_section", head.formatted(1) + "\"mode\": \"append\", \"content\": \"### Three\\n\\ny\"}")
+			.andExpect(jsonPath("$.result.isError").value(false));
+		call("read_post_section", "{\"slug\": \"sectioned\", \"heading\": \"## Other\"}")
+			.andExpect(jsonPath("$.result.structuredContent.content").value("## Other\ntext\n\n### One\n\n#### Two\n\nx\n### Three\n\ny\n"));
+		call("read_post_section_structure", "{\"slug\": \"sectioned\"}")
+			.andExpect(jsonPath("$.result.structuredContent.sections.length()").value(6));
+	}
+
+	@Test
+	void renamesASectionAndKeepsItsBody() throws Exception {
+		saveSectioned("sectioned", PostStatus.DRAFT);
+		call("update_post_section", "{\"slug\": \"sectioned\", \"baseVersion\": 0, \"heading\": \"## Other\", \"newHeading\": \"## Flows  \", "
+				+ "\"mode\": \"replace\", \"content\": \"\\ntext\\n\\n### Deep\\n\\nx\"}")
+			.andExpect(jsonPath("$.result.isError").value(false))
+			.andExpect(jsonPath("$.result.structuredContent.version").value(1));
+		call("read_post", "{\"slug\": \"sectioned\"}")
+			.andExpect(jsonPath("$.result.structuredContent.content").value(SECTIONED.replace("## Other", "## Flows")));
+		call("read_post_section", "{\"slug\": \"sectioned\", \"heading\": \"## Other\"}").andExpect(jsonPath("$.result.isError").value(true));
+	}
+
+	@Test
+	void refusesAnEditThatChangesTheStructureOutsideTheSection() throws Exception {
 		saveSectioned("sectioned", PostStatus.DRAFT);
 		String head = "{\"slug\": \"sectioned\", \"baseVersion\": 0, \"heading\": \"## Other\", ";
-		call("update_post_section", head + "\"mode\": \"replace\", \"content\": \"text\"}").andExpect(jsonPath("$.result.isError").value(true))
-			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("update_post")));
 		call("update_post_section", head + "\"mode\": \"replace\", \"content\": \"a\\n## New\\n### Deep\"}")
-			.andExpect(jsonPath("$.result.isError").value(true));
-		call("update_post_section", head + "\"mode\": \"replace\", \"content\": \"a\\n#### Deep\"}")
-			.andExpect(jsonPath("$.result.isError").value(true));
-		call("update_post_section", head + "\"mode\": \"append\", \"content\": \"### More\"}").andExpect(jsonPath("$.result.isError").value(true));
+			.andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("update_post")));
+		call("update_post_section", head + "\"mode\": \"replace\", \"content\": \"# Top\"}").andExpect(jsonPath("$.result.isError").value(true));
+		call("update_post_section", head + "\"mode\": \"append\", \"content\": \"## More\"}").andExpect(jsonPath("$.result.isError").value(true));
 		call("update_post_section", head.replace("## Other", "## Log") + "\"mode\": \"append\", \"content\": \"```\\nunclosed\"}")
 			.andExpect(jsonPath("$.result.isError").value(true));
+		call("update_post_section", head + "\"newHeading\": \"### Other\", \"mode\": \"append\", \"content\": \"x\"}")
+			.andExpect(jsonPath("$.result.isError").value(true));
+		call("update_post_section", head + "\"newHeading\": \"## Log\", \"mode\": \"append\", \"content\": \"x\"}")
+			.andExpect(jsonPath("$.result.isError").value(true));
+		call("update_post_section", head + "\"newHeading\": 3, \"mode\": \"append\", \"content\": \"x\"}")
+			.andExpect(jsonPath("$.error.code").value(-32602));
 		call("read_post", "{\"slug\": \"sectioned\"}").andExpect(jsonPath("$.result.structuredContent.version").value(0))
 			.andExpect(jsonPath("$.result.structuredContent.content").value(SECTIONED));
 	}

@@ -44,6 +44,10 @@ Simple Blog is a blogging and wiki service based on markdown: a Spring Boot back
 
 The backend exposes an MCP server at `/mcp/v1` with tools such as `list_posts`, `search_posts`, `read_post`, `read_media_source`, `create_post` and `update_post`. Posts written through MCP are always drafts; publishing stays in the editor.
 
+`update_post_section` edits one section of a draft: it replaces or appends to the section's body, and `newHeading` renames the section. A heading in the body must be deeper than the section, so subsections can be added, removed and renamed without rewriting the post; the headings outside the section change only with `update_post`.
+
+When the MCP tools change, as `newHeading` did, the tool list a client has is out of date. After deploying the backend, reconnect the blog connector in each MCP client (disconnect and connect it again in Claude) so it reads `tools/list` again; until then the client does not offer the new argument.
+
 ## Architecture
 
 ```mermaid
