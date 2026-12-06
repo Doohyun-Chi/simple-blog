@@ -129,7 +129,8 @@ paths:
         already taken or has a forbidden character, a text over its limit, a post the key's user did not write, a post
         that is not a draft, a post saved since `baseVersion` was read, a section name no heading or more than one heading
         has, a `newHeading` that is not a heading of the level of the section or that another heading already has, a
-        `content` that would change the structure outside the section, or an image that has no source. A call
+        `content` that would change the structure outside the section or give a heading a name that another heading
+        already has, or an image that has no source. A call
         that is not shaped right, such as an unknown tool, a missing required argument (`baseVersion` too) or an argument of the wrong type,
         is a JSON-RPC error (-32602).
 
@@ -753,6 +754,11 @@ components:
             subsections at the end of the section. A heading at the level of the section or higher is refused with
             `isError` true and nothing changes, and so is a fenced block left open that would hide the headings after
             it; change the structure outside the section with `update_post`. Lines in a fenced block are never headings.
+            The edit must not make a name ambiguous that was not: a heading in it, or `newHeading`, that has the name of
+            another heading of the post, or two new headings with one name, is refused with `isError` true that names
+            the heading and says it is already used, because a section with a shared name could not be addressed. A name
+            that more than one heading already had before the edit stays allowed, so a post with such a name can still be
+            edited.
     TemplateList:
       type: object
       required:
