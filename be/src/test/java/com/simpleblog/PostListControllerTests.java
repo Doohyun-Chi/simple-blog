@@ -191,9 +191,11 @@ class PostListControllerTests {
 	@Test
 	void addsAThumbnailAndAnExcerptInTheCardView() throws Exception {
 		this.jdbcTemplate.update("""
-				insert into tb_post (ID, TITLE, CONTENT, SLUG, TYPE, STATUS, AUTHOR_ID, CREATED_DATETIME, MODIFIED_DATETIME) values
+				insert into tb_post (ID, TITLE, CONTENT, SLUG, TYPE, STATUS, AUTHOR_ID, CREATED_DATETIME, MODIFIED_DATETIME,
+				 THUMBNAIL_URL, POST_SUMMARY) values
 				(31, 'With image', 'Hello **world** ![pic](/public/api/v1/media/pic) end', 'with-image', 'post', 'publish', 1,
-				 '2026-12-01 00:00:00', '2026-12-01 00:00:00')""");
+				 '2026-12-01 00:00:00', '2026-12-01 00:00:00', '/public/api/v1/media/pic', 'Hello world end')""");
+		this.jdbcTemplate.update("update tb_post set POST_SUMMARY = 'about kpi and 100% done' where ID = 2");
 		this.mockMvc.perform(get(POSTS).param("view", "card").param("limit", "2").param("offset", "0"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.posts[0].id").value(31))

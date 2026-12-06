@@ -6,7 +6,6 @@ import com.simpleblog.config.CacheConfig;
 import com.simpleblog.dto.PostListRequest;
 import com.simpleblog.dto.PostListView;
 import com.simpleblog.dto.PostSummary;
-import com.simpleblog.entity.Post;
 import com.simpleblog.repository.OffsetPage;
 import com.simpleblog.repository.PostRepository;
 import com.simpleblog.service.UserService;
@@ -16,7 +15,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * The rows of the post list, read from the table: one row more than the limit, to tell whether another one follows, with
- * the times in KST and no likes yet. For the card view each row also has a thumbnail and an excerpt.
+ * the times in KST and no likes yet. For the card view each row also has the thumbnail and the excerpt the post processing kept,
+ * none while a post is not processed yet.
  */
 @Component
 public class PostListRows {
@@ -52,17 +52,10 @@ public class PostListRows {
 		if (request.view() == PostListView.CARD) {
 			return this.postRepository.listOfPostCardsContaining(pattern, viewerId, mine, page)
 				.stream()
-				.map((post) -> cardOf(post, request.origin()))
+				.map((card) -> card.withThumbnail(this.excerpt.absoluteOf(card.thumbnail(), request.origin())))
 				.toList();
 		}
 		return this.postRepository.listOfPostsContaining(pattern, viewerId, mine, page);
-	}
-
-	/** The card of a post: its summary with the thumbnail and the excerpt, and no likes. */
-	public PostSummary cardOf(Post post, String origin) {
-		return new PostSummary(post.id(), post.title(), post.slug(), post.status(), post.createdAt(), post.publishedAt(),
-				post.authorNick(), 0, false, this.excerpt.firstImageOf(post.content(), origin).orElse(null),
-				this.excerpt.descriptionOf(post.content()));
 	}
 
 }

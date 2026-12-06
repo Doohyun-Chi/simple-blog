@@ -55,34 +55,42 @@ public class PostExcerpt {
 	}
 
 	/**
-	 * The URL of the first image in the content, absolute: a relative source is resolved against {@code origin}, an
-	 * absolute one is kept. An image that is not a web address, such as an inline data URI, is skipped, and so is one written
+	 * The source of the first image in the content, as written there: relative, absolute or without a scheme, see
+	 * {@link #absoluteOf}. An image that is not a web address, such as an inline data URI, is skipped, and so is one written
 	 * inside a comment or code, which the reader sees as text and not as an image.
 	 */
-	public Optional<String> firstImageOf(String content, String origin) {
+	public Optional<String> firstImageSourceOf(String content) {
 		Matcher image = FIRST_IMAGE.matcher(renderedOf(content));
 		while (image.find()) {
 			String source = HtmlUtils.htmlUnescape((image.group(1) != null ? image.group(1) : image.group(2)).strip());
-			Optional<String> absolute = absoluteOf(source, origin);
-			if (absolute.isPresent()) {
-				return absolute;
+			if (isWebAddress(source)) {
+				return Optional.of(source);
 			}
 		}
 		return Optional.empty();
 	}
 
-	private Optional<String> absoluteOf(String source, String origin) {
-		String lower = source.toLowerCase();
-		if (lower.startsWith("https://") || lower.startsWith("http://")) {
-			return Optional.of(source);
+	/**
+	 * An image source made absolute: a relative one is resolved against {@code origin}, one without a scheme gets https, an
+	 * absolute one is kept. Null stays null, the source of a post without an image or not processed yet.
+	 */
+	public String absoluteOf(String source, String origin) {
+		if (source == null || hasScheme(source)) {
+			return source;
 		}
 		if (source.startsWith("//")) {
-			return Optional.of("https:" + source);
+			return "https:" + source;
 		}
-		if (source.isEmpty() || source.contains(":")) {
-			return Optional.empty();
-		}
-		return Optional.of(origin + (source.startsWith("/") ? "" : "/") + source);
+		return origin + (source.startsWith("/") ? "" : "/") + source;
+	}
+
+	private static boolean isWebAddress(String source) {
+		return hasScheme(source) || source.startsWith("//") || (!source.isEmpty() && !source.contains(":"));
+	}
+
+	private static boolean hasScheme(String source) {
+		String lower = source.toLowerCase();
+		return lower.startsWith("https://") || lower.startsWith("http://");
 	}
 
 	/** The content without what is never rendered as Markdown or HTML: comments, fenced code blocks and inline code spans. */

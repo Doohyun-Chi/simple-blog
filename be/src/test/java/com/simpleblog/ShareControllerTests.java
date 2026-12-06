@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,11 +28,16 @@ import org.springframework.transaction.annotation.Transactional;
 		(3, 'Private', 'private body', 'a-private', 'post', 'private', 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00'),
 		(4, 'About', 'no image', 'about', 'page', 'publish', 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00'),
 		(5, '큰기업', '![m](/public/api/v1/media/thumb) 본문', '%ed%81%b0%ea%b8%b0%ec%97%85-kpi', 'post', 'publish', 1, '2026-01-01 00:00:00', '2026-01-01 00:00:00');
+		update tb_post set THUMBNAIL_URL = 'https://cdn.example/a.jpg', POST_SUMMARY = 'Intro text' where ID = 1;
+		update tb_post set THUMBNAIL_URL = '/public/api/v1/media/thumb', POST_SUMMARY = '본문' where ID = 5;
 		""")
 class ShareControllerTests {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
 
 	private String pageOf(String slug) throws Exception {
 		return this.mockMvc.perform(get("/public/share/{slug}", slug))
@@ -66,6 +72,13 @@ class ShareControllerTests {
 		String page = pageOf("큰기업-kpi");
 		assertThat(page).contains("content=\"http://localhost/public/api/v1/media/thumb\"")
 			.contains("<a href=\"https://www.chidoo.me/post/%ED%81%B0%EA%B8%B0%EC%97%85-kpi\">큰기업</a>");
+	}
+
+	@Test
+	void leavesTheDescriptionEmptyAndUsesTheSiteImageForAPostNotProcessedYet() throws Exception {
+		this.jdbcTemplate.update("update tb_post set THUMBNAIL_URL = null, POST_SUMMARY = null where ID = 1");
+		assertThat(pageOf("kpi")).contains("<meta property=\"og:description\" content=\"\" />")
+			.contains("<meta property=\"og:image\" content=\"https://www.chidoo.me/realizing-future.jpg\" />");
 	}
 
 	@Test
