@@ -86,9 +86,10 @@ paths:
 
         - `update_post_section` (`UpdatePostSectionArguments`): changes one section of a draft the key's user wrote, by
         the same rules as `update_post` (`baseVersion` too): `replace` gives the section a new body, `append` adds lines at
-        the end of the section. Only the content changes; the title, slug, hash tags and every other section stay. A saved
-        update records `modifiedSource` `mcp` and raises `version` like any save. It answers only the new `version` as
-        `PostVersion`, not the content.
+        the end of the section, and the optional `newHeading` renames the section. Only the section changes, its heading
+        line and what is below it; the title, slug, hash tags and every other section stay. A saved update records
+        `modifiedSource` `mcp` and raises `version` like any save. It answers only the new `version` as `PostVersion`, not
+        the content.
 
 
         Sections. A section is an ATX heading line of the content (`#` to `######`, a space, the text) and every line
@@ -102,8 +103,13 @@ paths:
         from WordPress that still holds HTML, has no sections and is edited with `update_post`.
 
 
-        The structure of a post, the headings and their order and levels outside the section being edited, is changed only
-        with `update_post`, which writes the whole content. `update_post_section` refuses a `content` that would change it.
+        The structure of the section being edited can be changed with `update_post_section`: `newHeading` renames the
+        section, and `content` may add, remove, rename and reorder its subsections, because every heading in it is deeper
+        than the section. The structure outside the section, the headings and their order and levels of the sections
+        before it, after it and above it, is changed only with `update_post`, which writes the whole content.
+        `update_post_section` refuses a `newHeading` or a `content` that would change it, such as a heading at the level
+        of the section or higher, which would split the section or add a sibling or a parent, and a fenced block left
+        open, which would turn the headings after it into code.
 
 
         MCP works in drafts only: it cannot publish, unpublish or edit a published post. Publishing is done by the user in
@@ -122,7 +128,8 @@ paths:
         it, answers a normal result with `isError` true and the reason as text: a slug no post has, a slug that is
         already taken or has a forbidden character, a text over its limit, a post the key's user did not write, a post
         that is not a draft, a post saved since `baseVersion` was read, a section name no heading or more than one heading
-        has, or an image that has no source. A call
+        has, a `newHeading` that is not a heading of the level of the section or that another heading already has, a
+        `content` that would change the structure outside the section, or an image that has no source. A call
         that is not shaped right, such as an unknown tool, a missing required argument (`baseVersion` too) or an argument of the wrong type,
         is a JSON-RPC error (-32602).
 
@@ -255,6 +262,23 @@ paths:
                       heading: '## Decision Log'
                       mode: append
                       content: '| 17 | 2026-12-03 | A question | A decision | The reason |'
+              renamePostSection:
+                value:
+                  jsonrpc: '2.0'
+                  id: 11
+                  method: tools/call
+                  params:
+                    name: update_post_section
+                    arguments:
+                      slug: architecture-for-post-overwrite-protection
+                      baseVersion: 4
+                      heading: '## Service Flows'
+                      newHeading: '## Flows'
+                      mode: append
+                      content: |-
+                        ### Cancel
+
+                        The steps of a cancel.
       responses:
         '200':
           description: >
@@ -708,13 +732,27 @@ components:
             `content`; the heading line stays. `append`: `content` is put on new lines right after the last non-blank line
             of the section, subsections included, so it lands after its last subsection; the blank lines that followed
             stay after it, and a row appended to a table that ends the section joins the table.
+        newHeading:
+          type: string
+          minLength: 1
+          description: >
+            The new name of the section: its heading line, replacing the heading line of the section, such as `## Flows`
+            for `## Service Flows`. Left out, the heading stays. It must be an ATX heading line of the same level as the
+            section, so `## X` becomes `## Y` but not `### Y`, because another level would change the sibling sections;
+            it is refused with `isError` true otherwise. It is refused too when another heading of the post already has
+            that name, so every section can still be addressed by its name; the heading line the section has now is not
+            another heading, so naming it again changes nothing. It works with both modes and is applied together with
+            `content`, in one save. The subsections of the section stay in it. `content` is still required, so a rename
+            alone is a `replace` with the body the section has now.
         content:
           type: string
           description: >
             Markdown. For `replace` the new body of the section, without its heading line; for `append` the lines to
-            add. It must keep the structure of the post: for `replace` the headings in it must be the section's
-            subsection headings as they are, in the same order and levels, and for `append` it has no heading. Otherwise
-            it is refused with `isError` true and nothing changes; change the structure with `update_post`.
+            add. It may hold headings if each is deeper than the section (a `##` section takes `###` and deeper): for
+            `replace` that adds, removes, renames and reorders the subsections of the section, and for `append` it adds
+            subsections at the end of the section. A heading at the level of the section or higher is refused with
+            `isError` true and nothing changes, and so is a fenced block left open that would hide the headings after
+            it; change the structure outside the section with `update_post`. Lines in a fenced block are never headings.
     TemplateList:
       type: object
       required:
