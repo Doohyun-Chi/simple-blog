@@ -43,8 +43,42 @@ function saveNote(state: SaveState, published: boolean, contentType: PostType): 
   }
 }
 
-/** The save in progress or failed, else a warning while changes are unsaved, else the last save. */
-function noteOf(state: SaveState, unsaved: boolean, published: boolean, contentType: PostType): ReactNode {
+function refusedForSession(state: SaveState): boolean {
+  return state.status === 'failed' && state.failure === 'expired'
+}
+
+/**
+ * The session ended: why (a refused save, else the keep-alive found nobody signed in), then the way to sign in again in a new tab,
+ * so the editor and everything written in it stay as they are.
+ */
+function SessionExpiredNote({ refused }: { refused: boolean }) {
+  return (
+    <>
+      {refused ? SAVE_FAILURE_TEXT.expired : '로그인이 만료되었습니다.'}
+      {' '}
+      <a href={googleLoginUrl()} target="_blank" rel="noreferrer">새 탭에서 다시 로그인</a>
+      한 뒤 저장해 주세요. 작성 중인 내용은 이 탭에 그대로 남아 있습니다.
+    </>
+  )
+}
+
+interface NoteState {
+  save: SaveState
+  unsaved: boolean
+  published: boolean
+  contentType: PostType
+  sessionExpired: boolean
+}
+
+/**
+ * The session ended, else the save in progress or failed, else a warning while changes are unsaved, else the last save.
+ * A save refused for the ended session says nothing once the writer has signed in again.
+ */
+function noteOf({ save, unsaved, published, contentType, sessionExpired }: NoteState): ReactNode {
+  if (sessionExpired && save.status !== 'saving') {
+    return <SessionExpiredNote refused={refusedForSession(save)} />
+  }
+  const state: SaveState = refusedForSession(save) ? { status: 'idle' } : save
   const busyOrFailed = state.status === 'saving' || state.status === 'failed'
   return unsaved && !busyOrFailed ? '저장하지 않은 변경이 있습니다.' : saveNote(state, published, contentType)
 }
@@ -55,11 +89,12 @@ interface TitleNoteProps {
   published: boolean
   contentType: PostType
   removeFailure: RemoveFailure | null
+  sessionExpired: boolean
 }
 
-/** The line under the title: why the last removal failed, else how saving stands. */
-export function TitleNote({ saveState, unsaved, published, contentType, removeFailure }: TitleNoteProps) {
-  const note = removeFailure === null ? noteOf(saveState, unsaved, published, contentType) : REMOVE_FAILURE_TEXT[removeFailure]
+/** The line under the title: why the last removal failed, else how the session and saving stand. */
+export function TitleNote({ removeFailure, saveState, ...rest }: TitleNoteProps) {
+  const note = removeFailure === null ? noteOf({ save: saveState, ...rest }) : REMOVE_FAILURE_TEXT[removeFailure]
   return <FieldHint note={note} />
 }
 
@@ -67,22 +102,6 @@ export function TitleNote({ saveState, unsaved, published, contentType, removeFa
 export function SlugNote({ slug, savedSlug }: { slug: string; savedSlug: string }) {
   const rule = '영문 대소문자, 숫자와 - 만 사용할 수 있습니다.'
   return <FieldHint note={slug === savedSlug && cleanSlug(slug) !== slug ? `기존 slug는 그대로 저장됩니다. 바꾸려면 ${rule}` : rule} />
-}
-
-/** Tells the writer the session ended and how to sign in again without leaving the editor, so nothing written is lost. */
-export function SessionExpiredNote() {
-  return (
-    <FieldHint
-      note={
-        <>
-          로그인이 만료되었습니다.
-          {' '}
-          <a href={googleLoginUrl()} target="_blank" rel="noreferrer">새 탭에서 다시 로그인</a>
-          한 뒤 저장해 주세요. 작성 중인 내용은 이 탭에 그대로 남아 있습니다.
-        </>
-      }
-    />
-  )
 }
 
 /** Tells the writer the template was made from this post, with a link to edit it; the post itself stays as it was. */
