@@ -142,8 +142,24 @@ Profiles: `local` for development, `prod` for production. Main keys:
 | `simpleblog.media.directory`                      | Where uploaded media files are stored                                                   |
 | `simpleblog.aws.profile`, `simpleblog.aws.region` | AWS access for the like queue (production uses the instance role, no profile)           |
 | `simpleblog.social.queue-url`                     | The like queue. Absent → in-memory queue                                                |
+| `concurrent.max`                                  | How many saved posts are processed at once (thumbnail and summary). Default 4           |
+| `ENFORCE_POST_MIGRATION` (blog.env)               | `true` → queue every post and page for processing at start. Default false               |
 
 Secrets (OAuth client secret, database password, AWS keys) are kept out of the repository.
+
+### Post processing
+
+The thumbnail and the summary of a post are computed once after each save and kept in `TB_POST` (`THUMBNAIL_URL`, `POST_SUMMARY`);
+the lists, the highlights and the share preview read them instead of the content. A post not processed yet has neither. The work
+waits in an in-memory queue, so what is queued when the server stops is lost; the next save or the migration fills it again.
+
+Deploying it to an existing database:
+
+1. Apply the `ALTER TABLE TB_POST ADD COLUMN THUMBNAIL_URL ...` statement at the end of `be/db/TB_POST.sql` (the new code fails
+   without the columns).
+2. Add `ENFORCE_POST_MIGRATION=true` to `blog.env` and restart. Every post and page is processed once the application is ready.
+3. When the log has no more `Post N was not processed` warnings, set it back to `false` or remove it. Left on, each start processes
+   every post again; the result is the same, it only costs.
 
 ## Development Conventions
 
