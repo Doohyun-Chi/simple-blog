@@ -4,10 +4,12 @@ import com.simpleblog.component.CacheRefresh;
 import com.simpleblog.component.PostExcerpt;
 import com.simpleblog.config.AsyncConfig;
 import com.simpleblog.dto.PostContent;
+import com.simpleblog.dto.PostProcessed;
 import com.simpleblog.dto.PostSaved;
 import com.simpleblog.repository.PostRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
@@ -18,6 +20,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * TB_POST, so the lists and the share preview no longer read the content. The event is taken after the save commits, so the
  * content read here is the saved one, and a save that rolled back is never processed. Without a transaction, such as the
  * migration (PostBackfill), it is taken at once. A failure is logged and not retried: the next save or the migration redoes it.
+ * Each post taken off the queue is announced as {@link PostProcessed}, whatever came of it.
  */
 @Service
 public class PostConsumer {
@@ -30,21 +33,28 @@ public class PostConsumer {
 
 	private final CacheRefresh cacheRefresh;
 
-	public PostConsumer(PostRepository postRepository, PostExcerpt excerpt, CacheRefresh cacheRefresh) {
+	private final ApplicationEventPublisher events;
+
+	public PostConsumer(PostRepository postRepository, PostExcerpt excerpt, CacheRefresh cacheRefresh,
+			ApplicationEventPublisher events) {
 		this.postRepository = postRepository;
 		this.excerpt = excerpt;
 		this.cacheRefresh = cacheRefresh;
+		this.events = events;
 	}
 
 	@Async(AsyncConfig.POST_PROCESSING_EXECUTOR)
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
 	public void process(PostSaved event) {
+		boolean failed = false;
 		try {
 			this.postRepository.contentOf(event.postId()).ifPresent((post) -> keepProcessed(event.postId(), post));
 		}
 		catch (RuntimeException ex) {
+			failed = true;
 			log.warn("Post {} was not processed; the next save or the migration does it", event.postId(), ex);
 		}
+		this.events.publishEvent(new PostProcessed(event.postId(), failed));
 	}
 
 	/**

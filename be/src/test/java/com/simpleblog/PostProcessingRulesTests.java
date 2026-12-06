@@ -10,16 +10,22 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.simpleblog.component.CacheRefresh;
 import com.simpleblog.component.PostExcerpt;
 import com.simpleblog.dto.PostContent;
+import com.simpleblog.dto.PostProcessed;
 import com.simpleblog.dto.PostSaved;
 import com.simpleblog.repository.PostRepository;
 import com.simpleblog.service.PostBackfill;
 import com.simpleblog.service.PostConsumer;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
@@ -39,6 +45,8 @@ import org.springframework.transaction.annotation.Transactional;
 class PostProcessingRulesTests {
 
 	private final PostExcerpt excerpt = new PostExcerpt();
+
+	private final ApplicationEventPublisher published = mock(ApplicationEventPublisher.class);
 
 	@Autowired
 	private PostRepository postRepository;
@@ -73,7 +81,7 @@ class PostProcessingRulesTests {
 	void dropsTheListAndHighlightCachesOnlyWhenARowWasUpdated() {
 		PostRepository repository = mock(PostRepository.class);
 		CacheRefresh cacheRefresh = mock(CacheRefresh.class);
-		PostConsumer consumer = new PostConsumer(repository, this.excerpt, cacheRefresh);
+		PostConsumer consumer = new PostConsumer(repository, this.excerpt, cacheRefresh, this.published);
 		when(repository.contentOf(1L)).thenReturn(Optional.of(new PostContent("Hi ![p](/p.png)", 2L)));
 		when(repository.updateProcessed(1L, 2L, "/p.png", "Hi")).thenReturn(0);
 		consumer.process(new PostSaved(1L));
@@ -87,7 +95,7 @@ class PostProcessingRulesTests {
 	void doesNothingForAPostDeletedSince() {
 		PostRepository repository = mock(PostRepository.class);
 		when(repository.contentOf(1L)).thenReturn(Optional.empty());
-		new PostConsumer(repository, this.excerpt, mock(CacheRefresh.class)).process(new PostSaved(1L));
+		new PostConsumer(repository, this.excerpt, mock(CacheRefresh.class), this.published).process(new PostSaved(1L));
 		verify(repository, never()).updateProcessed(anyLong(), anyLong(), any(), any());
 	}
 
@@ -95,9 +103,42 @@ class PostProcessingRulesTests {
 	void logsAFailureAndGoesOn() {
 		PostRepository repository = mock(PostRepository.class);
 		when(repository.contentOf(1L)).thenThrow(new IllegalStateException("database down"));
-		PostConsumer consumer = new PostConsumer(repository, this.excerpt, mock(CacheRefresh.class));
+		PostConsumer consumer = new PostConsumer(repository, this.excerpt, mock(CacheRefresh.class), this.published);
 		assertThatCode(() -> consumer.process(new PostSaved(1L))).doesNotThrowAnyException();
 		verify(repository).contentOf(1L);
+		verify(this.published).publishEvent(new PostProcessed(1L, true));
+	}
+
+	@Test
+	void announcesEachPostItTookOffTheQueue() {
+		PostRepository repository = mock(PostRepository.class);
+		when(repository.contentOf(1L)).thenReturn(Optional.empty());
+		new PostConsumer(repository, this.excerpt, mock(CacheRefresh.class), this.published).process(new PostSaved(1L));
+		verify(this.published).publishEvent(new PostProcessed(1L, false));
+	}
+
+	@Test
+	void logsOnceWhenTheLastQueuedPostIsProcessed() {
+		Logger backfillLog = (Logger) LoggerFactory.getLogger(PostBackfill.class);
+		ListAppender<ILoggingEvent> logs = new ListAppender<>();
+		logs.start();
+		backfillLog.addAppender(logs);
+		try {
+			PostBackfill backfill = new PostBackfill(this.postRepository, mock(ApplicationEventPublisher.class), true);
+			backfill.queueAllWhenEnforced();
+			backfill.countDone(new PostProcessed(9999L, true));
+			backfill.countDone(new PostProcessed(2001L, false));
+			assertThat(doneMessages(logs)).isEmpty();
+			backfill.countDone(new PostProcessed(2002L, true));
+			assertThat(doneMessages(logs)).containsExactly("The post migration is done: 2 posts and pages processed, 1 failed; see the warnings above for those");
+		}
+		finally {
+			backfillLog.detachAppender(logs);
+		}
+	}
+
+	private static List<String> doneMessages(ListAppender<ILoggingEvent> logs) {
+		return logs.list.stream().map(ILoggingEvent::getFormattedMessage).filter((message) -> message.contains("migration is done")).toList();
 	}
 
 	@Test
