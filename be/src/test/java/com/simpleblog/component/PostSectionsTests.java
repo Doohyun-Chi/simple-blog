@@ -140,7 +140,7 @@ class PostSectionsTests {
 		assertThatThrownBy(() -> edited(POST, "## A", SectionMode.APPEND, "x", "")).hasMessageContaining("level of the section");
 		assertThatThrownBy(() -> edited(POST, "## A", SectionMode.APPEND, "x", "## X\n\ntext")).hasMessageContaining("level of the section");
 		assertThatThrownBy(() -> edited(POST, "## A", SectionMode.APPEND, "x", " ## X")).hasMessageContaining("level of the section");
-		assertThatThrownBy(() -> edited(POST, "## A", SectionMode.APPEND, "x", "## B")).hasMessageContaining("Another heading is already named '## B'");
+		assertThatThrownBy(() -> edited(POST, "## A", SectionMode.APPEND, "x", "## B")).hasMessageContaining("'## B' is already used");
 	}
 
 	@Test
@@ -160,6 +160,23 @@ class PostSectionsTests {
 		assertThatThrownBy(() -> edited(POST, "## A", SectionMode.APPEND, "# C", null)).isInstanceOf(McpToolException.class);
 		assertThatThrownBy(() -> edited(POST, "### A1", SectionMode.APPEND, "## C", null)).isInstanceOf(McpToolException.class);
 		assertThatThrownBy(() -> edited(POST, "### A1", SectionMode.REPLACE, "x\n### C", null)).isInstanceOf(McpToolException.class);
+	}
+
+	@Test
+	void refusesAHeadingNameThatAnotherHeadingHoldsOrThatTheEditGivesTwice() {
+		String post = "## A\n\n### Notes\n\n## B\n\nb\n";
+		assertThatThrownBy(() -> edited(post, "## B", SectionMode.APPEND, "### Notes\n\nx", null)).hasMessageContaining("'### Notes' is already used");
+		assertThatThrownBy(() -> edited(post, "## B", SectionMode.REPLACE, "### N\n\n### N", null)).hasMessageContaining("'### N' is already used");
+		assertThatThrownBy(() -> edited(post, "## B", SectionMode.REPLACE, "### N", "## A")).hasMessageContaining("'## A' is already used");
+		assertThat(edited(post, "## B", SectionMode.APPEND, "#### Notes", null)).endsWith("b\n#### Notes\n");
+	}
+
+	@Test
+	void keepsAllowingANameThatSeveralHeadingsAlreadyHeld() {
+		String post = "## A\n\n### Notes\n\n## B\n\n### Notes\n\n## C\n";
+		assertThat(edited(post, "## B", SectionMode.REPLACE, "\n### Notes\n\nnew", null)).isEqualTo("## A\n\n### Notes\n\n## B\n\n### Notes\n\nnew\n\n## C\n");
+		assertThat(edited(post, "## C", SectionMode.APPEND, "x", "## D")).isEqualTo(post.replace("## C\n", "## D\nx\n"));
+		assertThat(edited(post, "## C", SectionMode.APPEND, "### Notes", null)).endsWith("## C\n### Notes\n");
 	}
 
 	@Test
