@@ -13,7 +13,8 @@ export interface PostHighlight {
   likes: number
   /** The absolute URL of the first image in the post; null when it has none. */
   thumbnail: string | null
-  excerpt: string
+  /** The first 200 characters of the post as plain text; null while the post is not processed yet. */
+  excerpt: string | null
 }
 
 /** Mirrors `HighlightList` in be/apispec.yaml, the answer of `GET /public/api/v1/highlights`. */
