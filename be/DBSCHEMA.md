@@ -64,6 +64,10 @@ columns
 - modified_datetime: zoned datetime
 - version: bigint unsigned, 0 for a new post and 1 more with each save; the optimistic lock (JPA `@Version`) and the number the editor and MCP send back to prove what they read. Default 0.
 - modified_source: where the last save came from, `editor` or `mcp` (PostSource); null for a row saved before it was recorded. No check constraint.
+- thumbnail_url: the source of the first image of the content, as written there (internal, external or relative; a relative one is kept as is and completed with the request origin when read). Null until the post is processed or when the content has no image. Filled after each save by the post processing, never by the save itself
+- post_summary: the first 200 characters of the content as plain text, as the list cards and the share preview show it. Null until the post is processed. Filled together with thumbnail_url
+
+The two processed columns are written with a plain UPDATE that leaves version, modified_datetime and modified_source as they are: a processing is not an edit and must not make the editor's next save a conflict.
 
 indexes
 - unique index for id

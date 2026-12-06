@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS TB_POST (
   MODIFIED_DATETIME DATETIME(6) NOT NULL COMMENT 'UTC',
   VERSION BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'saves so far; the optimistic lock',
   MODIFIED_SOURCE VARCHAR(20) NULL COMMENT 'editor or mcp; null before it was recorded',
+  THUMBNAIL_URL VARCHAR(2048) NULL COMMENT 'source of the first image as written in the content; null until processed',
+  POST_SUMMARY VARCHAR(255) NULL COMMENT 'first 200 characters of the content as plain text; null until processed',
   PRIMARY KEY (ID),
   UNIQUE INDEX IDX_TB_POST_SLUG (SLUG),
   INDEX IDX_TB_POST_CREATED_DATETIME (CREATED_DATETIME DESC),
@@ -37,3 +39,8 @@ CREATE TABLE IF NOT EXISTS TB_POST (
 -- A table created before edit conflicts were detected gets its columns with (existing rows start at VERSION 0, no source):
 -- ALTER TABLE TB_POST ADD COLUMN VERSION BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'saves so far; the optimistic lock',
 --   ADD COLUMN MODIFIED_SOURCE VARCHAR(20) NULL COMMENT 'editor or mcp; null before it was recorded';
+
+-- A table created before the post processing gets its columns with (existing rows stay null until ENFORCE_POST_MIGRATION=true
+-- fills them on the next start; see README.md):
+-- ALTER TABLE TB_POST ADD COLUMN THUMBNAIL_URL VARCHAR(2048) NULL COMMENT 'source of the first image as written in the content; null until processed',
+--   ADD COLUMN POST_SUMMARY VARCHAR(255) NULL COMMENT 'first 200 characters of the content as plain text; null until processed';
