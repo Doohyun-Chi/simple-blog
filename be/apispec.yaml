@@ -173,13 +173,16 @@ paths:
         - `og:title` is the title.
 
         - `og:description` is the first 200 characters of the content as plain text (Markdown, HTML tags, WordPress
-        block comments and fenced code blocks such as Mermaid diagrams removed, whitespace collapsed), cut before a word so that no word is broken, with `…` appended
+        block comments and fenced code blocks such as Mermaid diagrams removed, whitespace collapsed), kept with the post
+        (tb_post.post_summary, filled shortly after each save) and cut before a word so that no word is broken, with `…` appended
         when anything was cut (so at most 201 characters). A text of 200 characters or fewer is used whole, without the
-        `…`. A first word longer than 200 characters is cut at 200 and gets the `…`.
+        `…`. A first word longer than 200 characters is cut at 200 and gets the `…`. A post not processed yet has no summary,
+        and its `og:description` is empty.
 
-        - `og:image` is the first image in the content, Markdown `![alt](src)` or HTML `<img src>`, as an absolute URL: a
+        - `og:image` is the first image in the content, Markdown `![alt](src)` or HTML `<img src>`, kept with the post
+        (tb_post.thumbnail_url, filled shortly after each save), as an absolute URL: a
         relative source is resolved against this server's origin, and an absolute one, such as an external image of a
-        post migrated from WordPress, is used as it is. When the content has no image it is the frontend's
+        post migrated from WordPress, is used as it is. When the content has no image, or the post is not processed yet, it is the frontend's
         `/realizing-future.jpg` (for example https://www.chidoo.me/realizing-future.jpg).
 
         - The link in the body, and where the script goes, is the post view URL with the same slug: the frontend's
@@ -505,8 +508,9 @@ paths:
           required: false
           description: >
             list: the summaries only, as before. card: each summary also has thumbnail and excerpt, which the server
-            takes from the content of the post, so the call costs more and the client sends card only for the card
-            view. Any other value is rejected with 400.
+            has kept with the post since it was last saved (tb_post.thumbnail_url and tb_post.post_summary, filled
+            shortly after each save), so the client sends card only for the card view. A post not processed yet has
+            neither. Any other value is rejected with 400.
           schema:
             type: string
             enum:
@@ -1898,8 +1902,12 @@ components:
             - 'null'
           description: The absolute URL of the first image in the content, as PostSummary.thumbnail; null when there is none.
         excerpt:
-          type: string
-          description: The first 200 characters of the content as plain text, as PostSummary.excerpt.
+          type:
+            - string
+            - 'null'
+          description: >
+            The first 200 characters of the content as plain text, as PostSummary.excerpt; null while the post is not
+            processed yet.
     PostSummary:
       type: object
       required:
@@ -1977,13 +1985,14 @@ components:
         thumbnail:
           type: string
           description: >
-            Only with view=card. The absolute URL of the first image in the content. Absent when the content has no
-            image, and with view=list.
+            Only with view=card. The absolute URL of the first image in the content, kept with the post when it was
+            last processed. Absent when the content has no image, when the post is not processed yet, and with view=list.
         excerpt:
           type: string
           description: >
             Only with view=card. The first 200 characters of the content as plain text, cut before a word, with an
-            ellipsis when anything was cut. Absent with view=list.
+            ellipsis when anything was cut, kept with the post when it was last processed. Absent when the post is not
+            processed yet, and with view=list.
     PostLike:
       type: object
       required:
