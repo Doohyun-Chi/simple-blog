@@ -44,6 +44,8 @@ import org.springframework.test.web.servlet.ResultActions;
 		(8, 'Zero', 'x', 'zero', 'post', 'publish', 1, 'Chi', '2026-11-04 00:00:00', '2026-11-04 00:00:00', '2026-11-04 00:00:00');
 		insert into tb_post_social_stat (ID, POST_ID, SOCIAL_COUNT) values
 		(1, 1, 3), (2, 2, 5), (3, 3, 3), (4, 4, 3), (5, 5, 9), (6, 6, 9), (7, 8, 0);
+		update tb_post set THUMBNAIL_URL = '/m/a.png', POST_SUMMARY = 'a' where ID = 1;
+		update tb_post set POST_SUMMARY = 'b' where ID = 2;
 		""")
 class HighlightControllerTests {
 
@@ -93,6 +95,13 @@ class HighlightControllerTests {
 			.andExpect(jsonPath("$.posts[0].excerpt").value("b"))
 			.andExpect(jsonPath("$.posts[0].liked").doesNotExist());
 		highlights("30").andExpect(jsonPath("$.posts[3].thumbnail").value("http://localhost/m/a.png"));
+	}
+
+	@Test
+	void givesNoCardDataForAPostNotProcessedYet() throws Exception {
+		highlights("30").andExpect(jsonPath("$.posts[1].id").value(4))
+			.andExpect(jsonPath("$.posts[1].thumbnail").value((Object) null))
+			.andExpect(jsonPath("$.posts[1].excerpt").value((Object) null));
 	}
 
 	@Test

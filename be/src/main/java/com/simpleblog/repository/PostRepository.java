@@ -4,17 +4,20 @@ import java.util.List;
 import java.util.Optional;
 
 import com.simpleblog.dto.FeedRow;
-import com.simpleblog.dto.HighlightRow;
+import com.simpleblog.dto.PostContent;
+import com.simpleblog.dto.PostHighlight;
 import com.simpleblog.dto.SitemapRow;
 import com.simpleblog.dto.PostSummary;
 import com.simpleblog.entity.Post;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Extends {@link Repository} rather than JpaRepository on purpose, so the only writes are {@link #save} and
- * {@link #delete}, and nothing can delete rows in bulk.
+ * Extends {@link Repository} rather than JpaRepository on purpose, so the only writes are {@link #save}, {@link #delete} and
+ * the update of the two processed columns ({@link #updateProcessed}), and nothing can delete rows in bulk.
  */
 public interface PostRepository extends Repository<Post, Long> {
 
@@ -35,28 +38,35 @@ public interface PostRepository extends Repository<Post, Long> {
 			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
 	List<PostSummary> listOfPostsContaining(String pattern, long viewerId, boolean mine, Pageable pageable);
 
-	/** The same posts as {@link #listOfPostsContaining} whole, content included, for the card view that reads a thumbnail and an excerpt from it. */
+	/**
+	 * The same posts as {@link #listOfPostsContaining} with the thumbnail and the excerpt the post processing kept, for the card
+	 * view. The content is not read. The thumbnail is the source as stored, not yet absolute.
+	 */
 	@Query("""
-			select p from Post p
+			select new com.simpleblog.dto.PostSummary(p.id, p.title, p.slug, p.status, p.createdAt, p.publishedAt, p.authorNick,
+			  p.thumbnailUrl, p.postSummary)
+			from Post p
 			where p.type = com.simpleblog.entity.PostType.POST
 			  and (p.status = com.simpleblog.entity.PostStatus.PUBLISH or p.authorId = :viewerId)
 			  and (:mine = false or p.authorId = :viewerId)
 			  and (lower(p.title) like :pattern escape '\\' or lower(p.content) like :pattern escape '\\')
 			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
-	List<Post> listOfPostCardsContaining(String pattern, long viewerId, boolean mine, Pageable pageable);
+	List<PostSummary> listOfPostCardsContaining(String pattern, long viewerId, boolean mine, Pageable pageable);
 
 	/**
 	 * The published posts with at least one like, most liked first, then the latest published, then the highest id. The pageable only
-	 * limits the count. Reads whole posts, as the cards need their content.
+	 * limits the count. Each one has the thumbnail (as stored, not yet absolute) and the excerpt the post processing kept; the
+	 * content is not read.
 	 */
 	@Query("""
-			select new com.simpleblog.dto.HighlightRow(p, s.socialCount)
+			select new com.simpleblog.dto.PostHighlight(p.id, p.title, p.slug, p.publishedAt, p.authorNick, s.socialCount,
+			  p.thumbnailUrl, p.postSummary)
 			from Post p join PostSocialStat s on s.postId = p.id
 			where p.type = com.simpleblog.entity.PostType.POST
 			  and p.status = com.simpleblog.entity.PostStatus.PUBLISH
 			  and s.socialCount >= 1
 			order by s.socialCount desc, p.publishedAt desc, p.id desc""")
-	List<HighlightRow> listOfHighlightRows(Pageable pageable);
+	List<PostHighlight> listOfHighlightRows(Pageable pageable);
 
 	/**
 	 * The newest published posts for the feed by publish time, whoever asks: never a draft, a private post or a page. A row
@@ -104,6 +114,26 @@ public interface PostRepository extends Repository<Post, Long> {
 
 	/** The row with this id. */
 	Optional<Post> findById(Long id);
+
+	/** The content and the version of the row with this id; empty when it is gone. */
+	@Query("select new com.simpleblog.dto.PostContent(p.content, p.version) from Post p where p.id = :id")
+	Optional<PostContent> contentOf(Long id);
+
+	/** The ids of every post and page, the rows that are processed; a template is not. */
+	@Query("select p.id from Post p where p.type in (com.simpleblog.entity.PostType.POST, com.simpleblog.entity.PostType.PAGE) order by p.id")
+	List<Long> listOfProcessedIds();
+
+	/**
+	 * Sets the thumbnail and the summary of the row at this version, and nothing else: the version, the modification time and
+	 * the source stay, because processing is not an edit and must not make the next save of the editor a conflict. Answers how
+	 * many rows it changed: 0 when a newer save has changed the version or the row is gone.
+	 */
+	@Transactional
+	@Modifying
+	@Query("""
+			update Post p set p.thumbnailUrl = :thumbnail, p.postSummary = :summary
+			where p.id = :id and p.version = :version""")
+	int updateProcessed(Long id, Long version, String thumbnail, String summary);
 
 	/** Whether the row still exists, of any type or status: a like request queued for a post deleted since is dropped. */
 	boolean existsById(Long id);

@@ -1,10 +1,8 @@
 package com.simpleblog.service;
 
-import com.simpleblog.component.PostListRows;
+import com.simpleblog.component.PostExcerpt;
 import com.simpleblog.config.CacheConfig;
 import com.simpleblog.dto.HighlightList;
-import com.simpleblog.dto.HighlightRow;
-import com.simpleblog.dto.PostHighlight;
 import com.simpleblog.exception.InvalidHighlightLimitException;
 import com.simpleblog.repository.OffsetPage;
 import com.simpleblog.repository.PostRepository;
@@ -24,15 +22,15 @@ public class HighlightService {
 
 	private final PostRepository postRepository;
 
-	private final PostListRows rows;
+	private final PostExcerpt excerpt;
 
 	/** The default and the largest limit, {@code simpleblog.highlight.limit}. */
 	private final int maxLimit;
 
-	public HighlightService(PostRepository postRepository, PostListRows rows,
+	public HighlightService(PostRepository postRepository, PostExcerpt excerpt,
 			@Value("${simpleblog.highlight.limit:30}") int maxLimit) {
 		this.postRepository = postRepository;
-		this.rows = rows;
+		this.excerpt = excerpt;
 		this.maxLimit = maxLimit;
 	}
 
@@ -50,12 +48,8 @@ public class HighlightService {
 		}
 		return new HighlightList(this.postRepository.listOfHighlightRows(new OffsetPage(0, limit))
 			.stream()
-			.map((row) -> highlightOf(row, origin))
+			.map((highlight) -> highlight.withThumbnail(this.excerpt.absoluteOf(highlight.thumbnail(), origin)))
 			.toList());
-	}
-
-	private PostHighlight highlightOf(HighlightRow row, String origin) {
-		return PostHighlight.of(this.rows.cardOf(row.post(), origin), row.likes());
 	}
 
 }

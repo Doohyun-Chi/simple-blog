@@ -71,6 +71,14 @@ public class Post {
 	@Column(name = "MODIFIED_SOURCE")
 	private PostSource modifiedSource;
 
+	/** The source of the first image of the content as written there; filled by the post processing, null until then. */
+	@Column(name = "THUMBNAIL_URL")
+	private String thumbnailUrl;
+
+	/** The first 200 characters of the content as plain text; filled by the post processing, null until then. */
+	@Column(name = "POST_SUMMARY")
+	private String postSummary;
+
 	protected Post() {
 	}
 
@@ -191,6 +199,16 @@ public class Post {
 	/** Where the last save came from; null for a row saved before it was recorded. */
 	public PostSource modifiedSource() {
 		return this.modifiedSource;
+	}
+
+	/** The first image as written in the content, relative or absolute; null when it has none or is not processed yet. */
+	public String thumbnailUrl() {
+		return this.thumbnailUrl;
+	}
+
+	/** The summary of the content; null while the row is not processed yet. */
+	public String postSummary() {
+		return this.postSummary;
 	}
 
 }

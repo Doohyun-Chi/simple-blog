@@ -1,5 +1,8 @@
 package com.simpleblog.service;
 
+import java.util.Objects;
+import java.util.Optional;
+
 import com.simpleblog.component.PostExcerpt;
 import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.component.ViewLinks;
@@ -11,7 +14,10 @@ import com.simpleblog.repository.PostRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The tags of a link preview for a published post or page; a template has none. */
+/**
+ * The tags of a link preview for a published post or page; a template has none. The description and the image are what the post
+ * processing kept, the same as the cards show: a post not processed yet has no description, and the default image.
+ */
 @Service
 public class ShareService {
 
@@ -42,9 +48,9 @@ public class ShareService {
 			.filter(ShareService::shareable)
 			.orElseThrow(() -> new PostNotFoundException(slug));
 		String frontend = this.viewLinks.frontendOrigin(backendOrigin);
-		String image = this.excerpt.firstImageOf(post.content(), backendOrigin).orElse(frontend + FALLBACK_IMAGE);
+		String image = Optional.ofNullable(this.excerpt.absoluteOf(post.thumbnailUrl(), backendOrigin)).orElse(frontend + FALLBACK_IMAGE);
 		String url = frontend + this.viewLinks.pathOf(post.type(), post.slug());
-		return new ShareTags(post.title(), this.excerpt.descriptionOf(post.content()), image, url);
+		return new ShareTags(post.title(), Objects.requireNonNullElse(post.postSummary(), ""), image, url);
 	}
 
 	/**

@@ -12,6 +12,7 @@ import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostConflict;
 import com.simpleblog.dto.PostInput;
+import com.simpleblog.dto.PostSaved;
 import com.simpleblog.dto.PostVersion;
 import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostSource;
@@ -26,6 +27,7 @@ import com.simpleblog.exception.PostNotFoundException;
 import com.simpleblog.repository.PostRepository;
 import com.simpleblog.repository.PostTemplateRepository;
 import com.simpleblog.repository.UserSettingRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,12 +56,15 @@ public class PostService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	/** The most slugs one save may name in PostInput.replacedMedia, as in be/apispec.yaml. */
 	private static final int REPLACED_MEDIA_MAX = 100;
 
 	public PostService(PostRepository postRepository, PostTemplateRepository templateRepository, SlugEncoder slugEncoder, UserService userService,
 			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
-			UserSettingRepository settingRepository, PostFieldRules fieldRules, Clock clock) {
+			UserSettingRepository settingRepository, PostFieldRules fieldRules, Clock clock,
+			ApplicationEventPublisher events) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.slugEncoder = slugEncoder;
@@ -71,6 +76,7 @@ public class PostService {
 		this.settingRepository = settingRepository;
 		this.fieldRules = fieldRules;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	/** A published post to anyone; a draft or private one only to its author, to anyone else it is as if it did not exist. */
@@ -114,6 +120,7 @@ public class PostService {
 		Post saved = this.postRepository.save(post);
 		this.mediaService.discardUnused(authorId, replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
+		this.events.publishEvent(new PostSaved(saved.id()));
 		return PostBody.from(saved, authorId, null);
 	}
 
@@ -137,6 +144,7 @@ public class PostService {
 		save(post, input, newSlug, source);
 		this.mediaService.discardUnused(viewerId, replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
+		this.events.publishEvent(new PostSaved(post.id()));
 		return PostBody.from(post, viewerId, bookmarkIdOf(viewerId, post));
 	}
 

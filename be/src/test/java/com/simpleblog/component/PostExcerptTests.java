@@ -52,23 +52,33 @@ class PostExcerptTests {
 	}
 
 	@Test
-	void findsTheFirstImageOfEitherKind() {
-		assertThat(this.excerpt.firstImageOf("text ![a](https://cdn.example/1.jpg) <img src=\"/2.png\">", ORIGIN))
+	void findsTheSourceOfTheFirstImageOfEitherKind() {
+		assertThat(this.excerpt.firstImageSourceOf("text ![a](https://cdn.example/1.jpg) <img src=\"/2.png\">"))
 			.contains("https://cdn.example/1.jpg");
-		assertThat(this.excerpt.firstImageOf("<p><img class=\"x\" src='https://cdn.example/2.png'></p> ![a](/1.jpg)", ORIGIN))
+		assertThat(this.excerpt.firstImageSourceOf("<p><img class=\"x\" src='https://cdn.example/2.png'></p> ![a](/1.jpg)"))
 			.contains("https://cdn.example/2.png");
 	}
 
 	@Test
-	void resolvesARelativeSourceAgainstTheOrigin() {
-		assertThat(this.excerpt.firstImageOf("![a](/public/api/v1/media/thumb)", ORIGIN)).contains(ORIGIN + "/public/api/v1/media/thumb");
+	void keepsARelativeSourceAsWritten() {
+		assertThat(this.excerpt.firstImageSourceOf("![a](/public/api/v1/media/thumb)")).contains("/public/api/v1/media/thumb");
+		assertThat(this.excerpt.firstImageSourceOf("![a](//cdn.example/a.png)")).contains("//cdn.example/a.png");
+	}
+
+	@Test
+	void resolvesAStoredSourceAgainstTheOrigin() {
+		assertThat(this.excerpt.absoluteOf("/public/api/v1/media/thumb", ORIGIN)).isEqualTo(ORIGIN + "/public/api/v1/media/thumb");
+		assertThat(this.excerpt.absoluteOf("media/thumb", ORIGIN)).isEqualTo(ORIGIN + "/media/thumb");
+		assertThat(this.excerpt.absoluteOf("//cdn.example/a.png", ORIGIN)).isEqualTo("https://cdn.example/a.png");
+		assertThat(this.excerpt.absoluteOf("https://cdn.example/a.png", ORIGIN)).isEqualTo("https://cdn.example/a.png");
+		assertThat(this.excerpt.absoluteOf(null, ORIGIN)).isNull();
 	}
 
 	@Test
 	void skipsAnImageThatIsNotAWebAddress() {
-		assertThat(this.excerpt.firstImageOf("![a](data:image/png;base64,AAAA) ![b](https://cdn.example/b.png)", ORIGIN))
+		assertThat(this.excerpt.firstImageSourceOf("![a](data:image/png;base64,AAAA) ![b](https://cdn.example/b.png)"))
 			.contains("https://cdn.example/b.png");
-		assertThat(this.excerpt.firstImageOf("no image here", ORIGIN)).isEmpty();
+		assertThat(this.excerpt.firstImageSourceOf("no image here")).isEmpty();
 	}
 
 	@Test
@@ -81,8 +91,8 @@ class PostExcerptTests {
 				```
 				![shown](/public/api/v1/media/shown)
 				""";
-		assertThat(this.excerpt.firstImageOf(content, ORIGIN)).contains(ORIGIN + "/public/api/v1/media/shown");
-		assertThat(this.excerpt.firstImageOf("`<img src=\"/only-code.png\">`", ORIGIN)).isEmpty();
+		assertThat(this.excerpt.firstImageSourceOf(content)).contains("/public/api/v1/media/shown");
+		assertThat(this.excerpt.firstImageSourceOf("`<img src=\"/only-code.png\">`")).isEmpty();
 	}
 
 }

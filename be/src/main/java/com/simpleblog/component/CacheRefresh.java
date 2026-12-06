@@ -24,6 +24,15 @@ public class CacheRefresh {
 		runAfterCommit(this::dropCaches);
 	}
 
+	/**
+	 * Drops the post list and the highlights, the only caches that hold what the post processing writes. The processing has
+	 * committed by now, so nothing waits for a transaction.
+	 */
+	public void afterPostProcessed() {
+		this.cacheManager.getCache(CacheConfig.POST_LIST_CACHE).clear();
+		this.cacheManager.getCache(CacheConfig.HIGHLIGHT_CACHE).clear();
+	}
+
 	/** Runs the action once the transaction commits, or right away when there is no transaction. */
 	private static void runAfterCommit(Runnable action) {
 		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
