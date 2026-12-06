@@ -122,7 +122,7 @@
   {
     "name": "update_post_section",
     "title": "Update one section of a draft post",
-    "description": "Changes one section of a draft the key's user wrote, by the rules of update_post. Only the content changes and only in that section; the headings of the post stay as they are, so a change of structure is made with update_post. Answers the new version.",
+    "description": "Changes one section of a draft the key's user wrote, by the rules of update_post. Only the content changes and only in that section: its heading line with newHeading, and its body, whose headings must all be deeper than the section, so subsections can be added, removed, renamed and reordered. The headings outside the section stay as they are, so a change of them is made with update_post. Answers the new version.",
     "inputSchema": {
       "type": "object",
       "required": ["slug", "baseVersion", "heading", "mode", "content"],
@@ -131,7 +131,8 @@
         "baseVersion": { "type": "integer", "minimum": 0, "description": "The version of the post as read_post or read_post_section gave it. A post saved since is refused: read the section again and redo the edit." },
         "heading": { "type": "string", "minLength": 1, "description": "The name of the section: its heading line as read_post_section_structure lists it." },
         "mode": { "type": "string", "enum": ["replace", "append"], "description": "replace: the lines after the heading line, up to the end of the section, become content. append: content is put on new lines after the last non-blank line of the section, subsections included." },
-        "content": { "type": "string", "description": "Markdown. For replace the new body of the section without its heading line, in which any headings must be the section's subsection headings as they are; for append the lines to add, without a heading." }
+        "content": { "type": "string", "description": "Markdown. For replace the new body of the section without its heading line; for append the lines to add. Any heading in it must be deeper than the section (a ## section takes ### and deeper); a heading of the level of the section or higher is refused." },
+        "newHeading": { "type": "string", "minLength": 1, "description": "Optional. The new heading line of the section, such as '## Flows'. It must have the level of the section, and no other heading of the post may have that name. Left out, the heading stays. content is still required: a rename alone is a replace with the body the section has now." }
       }
     },
     "annotations": { "readOnlyHint": false, "destructiveHint": true }

@@ -148,20 +148,16 @@ public class McpPostTools {
 		String heading = args.requiredText("heading");
 		SectionMode mode = SectionMode.of(args.requiredText("mode"));
 		String content = args.requiredText("content");
+		String newHeading = args.optionalText("newHeading");
 		PostBody saved = this.postService.reviseContent(args.requiredText("slug"), args.requiredLong("baseVersion"),
-				(current) -> edited(current, heading, mode, content), PostSource.MCP);
+				(current) -> edited(current, heading, mode, content, newHeading), PostSource.MCP);
 		return new McpPostVersion(saved.slug(), saved.version());
 	}
 
-	/** The content with the section changed, which must leave the headings of the post as they are: they change with update_post. */
-	private String edited(String current, String heading, SectionMode mode, String content) {
+	/** The content with the section changed, which leaves the headings outside the section as they are: they change with update_post. */
+	private String edited(String current, String heading, SectionMode mode, String content, String newHeading) {
 		PostSections sections = new PostSections(current);
-		String result = mode.apply(sections, sections.named(heading), content);
-		if (!new PostSections(result).listOfHeadings().equals(sections.listOfHeadings())) {
-			throw new McpToolException("The content would change the headings of the post. Change the structure with update_post: "
-					+ "replace may only hold the subsection headings of the section as they are, and append no heading");
-		}
-		return result;
+		return sections.edited(sections.named(heading), mode, content, newHeading);
 	}
 
 	/** The answer of an update that lost a race with another save between its read and its write. */

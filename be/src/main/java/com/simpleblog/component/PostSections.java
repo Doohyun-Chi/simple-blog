@@ -2,6 +2,7 @@ package com.simpleblog.component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
@@ -81,10 +82,66 @@ public final class PostSections {
 		return head + (text.isEmpty() ? "" : eol() + text) + this.content.substring(section.bodyEnd());
 	}
 
+	/**
+	 * The content with the section changed by {@code mode} and, when {@code newHeading} is given, its heading line replaced. Only
+	 * the section changes: every heading in {@code content} must be deeper than the section, the new heading is one of the level of
+	 * the section that no other heading has, and the headings before and after the section must come out as they went in.
+	 */
+	public String edited(Section section, SectionMode mode, String content, String newHeading) {
+		String name = newHeading == null ? null : checkedName(section, newHeading);
+		checkDeeperHeadings(section, content);
+		String result = mode.apply(this, section, content);
+		if (name != null) {
+			result = result.substring(0, section.start()) + name + result.substring(section.headingEnd());
+		}
+		checkOutsideUnchanged(section, result);
+		return result;
+	}
+
 	/** The content with {@code lines} on new lines right after the last non-blank line of the section. */
 	public String appended(Section section, String lines) {
 		String added = trimmedEnd(lineBreaksOf(lines));
 		return this.content.substring(0, section.bodyEnd()) + eol() + added + this.content.substring(section.bodyEnd());
+	}
+
+	private String checkedName(Section section, String newHeading) {
+		String name = newHeading.stripTrailing();
+		Matcher matcher = HEADING.matcher(name);
+		if (!matcher.matches() || matcher.group(1).length() != section.level()) {
+			throw new McpToolException("newHeading must be one heading line of the level of the section, such as '"
+					+ "#".repeat(section.level()) + " Name': another level changes the sibling sections, which only update_post can do");
+		}
+		if (this.sections.stream().anyMatch((other) -> other.start() != section.start() && other.heading().equals(name))) {
+			throw new McpToolException("Another heading is already named '" + name + "'. The headings are: " + quoted(listOfHeadings()));
+		}
+		return name;
+	}
+
+	private void checkDeeperHeadings(Section section, String content) {
+		new PostSections(content).sections()
+			.stream()
+			.filter((heading) -> heading.level() <= section.level())
+			.findFirst()
+			.ifPresent((heading) -> {
+				throw new McpToolException("The content has the heading '" + heading.heading() + "', which is not deeper than the section '"
+						+ section.heading() + "'. Only headings deeper than the section are allowed; change the other headings with update_post");
+			});
+	}
+
+	private void checkOutsideUnchanged(Section section, String result) {
+		List<String> before = listOfHeadingsWhere((other) -> other.start() < section.start());
+		List<String> after = listOfHeadingsWhere((other) -> other.start() >= section.end());
+		List<String> now = new PostSections(result).listOfHeadings();
+		boolean kept = now.size() > before.size() + after.size() && now.subList(0, before.size()).equals(before)
+				&& now.subList(now.size() - after.size(), now.size()).equals(after);
+		if (!kept) {
+			throw new McpToolException("The content would change the headings outside the section, for example with a fenced block "
+					+ "that is not closed. Close it, or change the structure with update_post");
+		}
+	}
+
+	private List<String> listOfHeadingsWhere(Predicate<Section> test) {
+		return this.sections.stream().filter(test).map(Section::heading).toList();
 	}
 
 	private String eol() {
