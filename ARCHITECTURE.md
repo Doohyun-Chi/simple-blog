@@ -6,3 +6,4 @@
 | --- | --- | --- | --- |
 | 덮어쓰기 방지 - 편집 충돌 감지 | [architecture-for-post-overwrite-protection](https://www.chidoo.me/post/architecture-for-post-overwrite-protection) | 구현 완료 (main) | [retro-post-overwrite-protection](https://www.chidoo.me/post/retro-post-overwrite-protection) |
 | 첫 화면의 주목할 글 (좋아요 상위) | [architecture-for-post-highlights](https://www.chidoo.me/post/architecture-for-post-highlights) | 구현 완료 (main, 운영 인덱스 적용) | [retro-post-highlights](https://www.chidoo.me/post/retro-post-highlights) |
+| 포스트 후처리 - 썸네일·요약의 비동기 생성 | [architecture-for-post-processing-for-post](https://www.chidoo.me/post/architecture-for-post-processing-for-post) | 구현 완료 (main, 운영 반영) | [retro-post-processing-for-post](https://www.chidoo.me/post/retro-post-processing-for-post) |
