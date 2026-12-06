@@ -122,9 +122,14 @@ interface PostDraftOptions {
   onRemove: () => Promise<RemoveResult>
 }
 
-/** Whether the session has ended: the keep-alive found nobody signed in, or the last save was refused for it. */
-function sessionExpiredOf(keepAliveExpired: boolean, saveState: SaveState): boolean {
-  return keepAliveExpired || (saveState.status === 'failed' && saveState.failure === 'expired')
+/** Tells the keep-alive the session has ended once a save is refused for it, so signing in again can be noticed. */
+function useExpireOnRefusedSave(saveState: SaveState, expire: () => void) {
+  const refused = saveState.status === 'failed' && saveState.failure === 'expired'
+  useEffect(() => {
+    if (refused) {
+      expire()
+    }
+  }, [refused, expire])
 }
 
 /**
@@ -136,6 +141,7 @@ function sessionExpiredOf(keepAliveExpired: boolean, saveState: SaveState): bool
  */
 export function usePostDraft({ initial, existing, saveState, onSave, onRemove }: PostDraftOptions) {
   const keepAlive = useSessionKeepAlive()
+  useExpireOnRefusedSave(saveState, keepAlive.expire)
   const fields = useDraftFields(initial, keepAlive.touch)
   const record = useSavedPost(initial, existing)
   const removal = useRemoval(onRemove)
@@ -182,7 +188,7 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
     canSave: isSavable(input, record.saved.slug),
     canRemove: record.exists && !removal.removed,
     exists: record.exists,
-    sessionExpired: sessionExpiredOf(keepAlive.expired, saveState),
+    sessionExpired: keepAlive.expired,
     removeFailure: removal.removeFailure,
     save: () => saveWith(),
     publish: () => saveWith(PostStatus.PUBLISH),

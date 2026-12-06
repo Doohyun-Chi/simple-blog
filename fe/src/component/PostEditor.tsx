@@ -53,7 +53,7 @@ import { EditConflict } from './EditConflict.tsx'
 import { FullScreenToggle } from './FullScreenToggle.tsx'
 import { HintedField, PostEditorField } from './PostEditorField.tsx'
 import { PostEditorActions } from './PostEditorActions.tsx'
-import { FieldHint, SessionExpiredNote, SlugNote, TitleNote } from './PostEditorNotes.tsx'
+import { FieldHint, SlugNote, TitleNote } from './PostEditorNotes.tsx'
 import { TemplateInfoFields } from './TemplateInfoFields.tsx'
 import { TemplateMaking } from './TemplateMaking.tsx'
 import { ViewModeToggle } from './ViewModeToggle.tsx'
@@ -217,7 +217,7 @@ export function PostEditor(props: PostEditorProps) {
             value={draft.title}
             onEdit={draft.editTitle}
             note={<TitleNote saveState={saveState} unsaved={draft.unsaved} published={draft.published} contentType={contentType}
-              removeFailure={draft.removeFailure} />}
+              removeFailure={draft.removeFailure} sessionExpired={draft.sessionExpired} />}
           />
           {initial === undefined && (
             <NewPostTemplates title={draft.title} slug={draft.slug} content={draft.content} saved={draft.exists} fill={draft.fill}
@@ -263,7 +263,6 @@ export function PostEditor(props: PostEditorProps) {
           />
         </ReplacedMediaContext>
         {imageNote !== null && <FieldHint note={imageNote} />}
-        {draft.sessionExpired && <SessionExpiredNote />}
         <PostEditorField
           name="hashtags"
           label="해시태그"
