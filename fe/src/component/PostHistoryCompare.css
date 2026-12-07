@@ -1,0 +1,11 @@
+/* The version combo box and 비교 beside the slug input; they keep their own width and the input takes the rest of the line. */
+.post-history-compare {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.post-history-compare select {
+  max-width: 14rem;
+}

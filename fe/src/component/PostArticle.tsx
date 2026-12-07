@@ -29,6 +29,10 @@ interface PostArticleProps {
   shareHref?: string
   /** The slug the SLUG button copies, after the share buttons; without it the button is not shown. */
   slug?: string
+  /** The history icon with its popup, right of the SLUG button; without it nothing is shown. */
+  history?: ReactNode
+  /** The 원본 글 보기 link, where 편집하기 goes while a past version is shown; without it nothing is shown. */
+  original?: ReactNode
   /** The star that bookmarks the post, shown first under the title; without it nothing is shown. */
   bookmark?: ReactNode
   /** The like box at the right end of the date line; without it nothing is shown. */
@@ -82,7 +86,7 @@ function articleLinkOf(entries: TocEntry[]) {
  * sanitizing. Classic-editor content keeps its line breaks. A body with headings has its table of contents left of the like
  * box in the date line, floating at the upper right of the body once the date line has scrolled away.
  */
-export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, likeAtEnd, writeFromHref }: PostArticleProps) {
+export function PostArticle({ post, editHref, shareHref, slug, history, original, bookmark, like, likeAtEnd, writeFromHref }: PostArticleProps) {
   const { readBody, entries } = useTableOfContents()
   useHashedHeading(entries)
   const { watch, inView } = useInView()
@@ -100,12 +104,14 @@ export function PostArticle({ post, editHref, shareHref, slug, bookmark, like, l
         <time className="post-article-date" dateTime={shownDateOf(post)}>{shortDayOf(shownDateOf(post))}</time>
         {shareHref !== undefined && <ShareLinks url={shareHref} />}
         {slug !== undefined && <SlugCopyButton slug={slug} />}
+        {history}
         {editHref !== undefined && (
           <a className="post-article-edit" href={editHref}>
             <IconEdit size="1.1em" aria-hidden="true" />
             <span className="post-article-meta-label">편집하기</span>
           </a>
         )}
+        {original}
         {writeFromHref !== undefined && (
           <a className="post-article-edit" href={writeFromHref}>
             <IconTemplate size="1.1em" aria-hidden="true" />

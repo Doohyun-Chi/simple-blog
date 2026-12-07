@@ -22,12 +22,12 @@ function conflictOfSave(saveState: SaveState): PostConflict | null {
 }
 
 /** The title, body and tags of a post, which is what a merge works on. */
-function baseOf({ title, content, hashTags }: PostBase): PostBase {
+export function baseOf({ title, content, hashTags }: PostBase): PostBase {
   return { title, content, hashTags }
 }
 
 /** The writer's text merged with the latest post over the base the editor read, once there is a base to merge over. */
-function useMerge(latest: PostConflict | null, base: PostBase | null, mine: PostBase) {
+export function useMerge(latest: PostConflict | null, base: PostBase | null, mine: PostBase) {
   const { title, content, hashTags } = mine
   return useMemo(
     () => (latest === null || base === null ? null : mergePost({ title, content, hashTags }, base, baseOf(latest))),
