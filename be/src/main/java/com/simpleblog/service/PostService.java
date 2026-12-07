@@ -11,6 +11,7 @@ import com.simpleblog.component.PostFieldRules;
 import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostConflict;
+import com.simpleblog.dto.PostDeleted;
 import com.simpleblog.dto.PostInput;
 import com.simpleblog.dto.PostSaved;
 import com.simpleblog.dto.PostVersion;
@@ -192,7 +193,7 @@ public class PostService {
 
 	/**
 	 * Deletes the post, page or template with this slug on behalf of the user of the current session, who must be its author.
-	 * A template's row of the template list goes with it.
+	 * A template's row of the template list goes with it, and its history once the deletion commits.
 	 */
 	@Transactional
 	public void deletePost(String slug) {
@@ -206,6 +207,7 @@ public class PostService {
 		this.templateRepository.findById(post.id()).ifPresent(this.templateRepository::delete);
 		this.postRepository.delete(post);
 		this.cacheRefresh.afterPostChange();
+		this.events.publishEvent(new PostDeleted(post.id()));
 	}
 
 	/** Keeps the template list's row of a template equal to the template just saved. */

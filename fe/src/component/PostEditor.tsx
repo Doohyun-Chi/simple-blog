@@ -52,6 +52,7 @@ import type { TemplateInfo } from '../model/useTemplateSave.ts'
 import { EditConflict } from './EditConflict.tsx'
 import { FullScreenToggle } from './FullScreenToggle.tsx'
 import { HintedField, PostEditorField } from './PostEditorField.tsx'
+import { PostHistoryCompare } from './PostHistoryCompare.tsx'
 import { PostEditorActions } from './PostEditorActions.tsx'
 import { FieldHint, SlugNote, TitleNote } from './PostEditorNotes.tsx'
 import { TemplateInfoFields } from './TemplateInfoFields.tsx'
@@ -236,14 +237,17 @@ export function PostEditor(props: PostEditorProps) {
           />
         </div>
         <TemplateMaking making={making} />
-        <HintedField
-          name="slug"
-          label="Slug"
-          placeholder={`Slug (최대 ${POST_SLUG_MAX_LENGTH}자)`}
-          value={draft.slug}
-          onEdit={draft.editSlug}
-          note={<SlugNote slug={draft.slug} savedSlug={draft.savedSlug} />}
-        />
+        <div className="post-editor-title-line">
+          <HintedField
+            name="slug"
+            label="Slug"
+            placeholder={`Slug (최대 ${POST_SLUG_MAX_LENGTH}자)`}
+            value={draft.slug}
+            onEdit={draft.editSlug}
+            note={<SlugNote slug={draft.slug} savedSlug={draft.savedSlug} />}
+          />
+          {draft.exists && <PostHistoryCompare slug={draft.savedSlug} draft={draft} postVersion={postVersion} />}
+        </div>
         <ReplacedMediaContext value={draft.replaceMedia}>
           <MDXEditor
             key={draft.filled}

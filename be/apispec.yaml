@@ -792,6 +792,87 @@ paths:
                 $ref: '#/components/schemas/PostVersion'
         '404':
           description: No post is visible with the slug. The response body is not part of the contract.
+  /public/api/v1/post/{slug}/history:
+    get:
+      summary: List the saved versions of a post
+      description: >
+        Lists the versions of the post, page or template with this slug that were saved as a backup, the newest version first.
+        Every save leaves a backup of that version (see `PostHistoryVersion`), so the list is the history of the row.
+        The list is built from the file names of the backups and their timestamps only, so it carries no content.
+        Who may see the history: the author of the row (`PostBody.canEdit`) sees every version; anyone else, who can only
+        read a published row, sees the versions that were saved with the status `publish` and none other, so what was written
+        before publishing is never shown to a reader. Whoever may not read the row at all (a draft or private row of another
+        author, or an anonymous visitor) gets 404, as for `GET /public/api/v1/post/{slug}`.
+        A row that has no backup yet has an empty list.
+      operationId: postHistory
+      tags:
+        - Posts
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: The current slug of the post, encoded as in the GET operation of the post.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The versions of the post the requester may see
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostHistory'
+              example:
+                versions:
+                  - version: 13
+                    status: draft
+                    saved: '2026-12-08T10:21:05'
+                  - version: 12
+                    status: publish
+                    saved: '2026-12-07T21:44:40'
+        '404':
+          description: No post is visible with the slug. The response body is not part of the contract.
+  /public/api/v1/post/{slug}/history/{version}:
+    get:
+      summary: Read one saved version of a post
+      description: >
+        The post as it was at this version: what was saved then, not the post as it is now. Who may see it is the same as for
+        `GET /public/api/v1/post/{slug}/history`: the author sees every version, anyone else only a version saved with the
+        status `publish`.
+        Reading a version never changes the post, and the version of the editor stays what it was: the version of this answer
+        is the past one, so a client that edits does not send it back as `PostUpdate.version`.
+      operationId: postHistoryVersion
+      tags:
+        - Posts
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: The current slug of the post, encoded as in the GET operation of the post.
+          schema:
+            type: string
+        - name: version
+          in: path
+          required: true
+          description: A `PostHistoryEntry.version` of the list.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+      responses:
+        '200':
+          description: The post at that version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostHistoryVersion'
+        '404':
+          description: >
+            No post is visible with the slug, the post has no backup of this version, or the version is one the requester may not
+            see. The response body is not part of the contract.
   /public/api/v1/post/{slug}/like:
     get:
       summary: Read the likes of a post
@@ -2084,6 +2165,78 @@ components:
           oneOf:
             - $ref: '#/components/schemas/PostSource'
             - type: 'null'
+    PostHistoryEntry:
+      type: object
+      required:
+        - version
+        - status
+        - saved
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The tb_post.version the backup was taken at.
+        status:
+          type: string
+          enum:
+            - draft
+            - publish
+            - private
+          description: The tb_post.status the post had at that version.
+        saved:
+          type: string
+          description: >
+            When the backup file was written (its file timestamp, not a time kept in the file), KST, in the same local format as
+            `PostBody.date`. A backup made by the migration is stamped with the time of the migration.
+    PostHistory:
+      type: object
+      required:
+        - versions
+      properties:
+        versions:
+          type: array
+          description: The versions the requester may see, the highest version first. Empty when there is none.
+          items:
+            $ref: '#/components/schemas/PostHistoryEntry'
+    PostHistoryVersion:
+      type: object
+      required:
+        - version
+        - status
+        - title
+        - slug
+        - hashTags
+        - content
+        - saved
+      description: The post as it was when this version was saved.
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The version of the backup. It is not the version to send as `PostUpdate.version`; see `PostBody.version`.
+        status:
+          type: string
+          enum:
+            - draft
+            - publish
+            - private
+          description: The tb_post.status at that version.
+        title:
+          type: string
+        slug:
+          type: string
+          description: The slug at that version, which may differ from the slug now.
+        hashTags:
+          type: string
+          description: As `PostBody.hashTags`, at that version.
+        content:
+          type: string
+          description: As `PostBody.content`, at that version.
+        saved:
+          type: string
+          description: As `PostHistoryEntry.saved`.
     PostBody:
       type: object
       required:

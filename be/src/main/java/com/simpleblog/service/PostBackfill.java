@@ -17,8 +17,9 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 /**
- * The migration of the posts saved before the post processing: when {@code ENFORCE_POST_MIGRATION} is true, every post and page is
- * queued once the application is ready, those already processed too, so a changed rule or a new processor reaches them all. Left on, it
+ * The migration of the posts saved before the post processing and the history: when {@code ENFORCE_POST_MIGRATION} is true, every post,
+ * page and template is queued once the application is ready, those already processed too, so a changed rule or a new processor
+ * (the backup of the history, BackupProcessor) reaches them all. Left on, it
  * does so at each start. It queues the same event as a save, so the processing does not know the difference. When the last queued post
  * has been processed it logs that the migration is done, with the number of posts that failed.
  */
@@ -52,13 +53,13 @@ public class PostBackfill {
 		if (!this.enforced) {
 			return;
 		}
-		List<Long> ids = this.postRepository.listOfProcessedIds();
+		List<Long> ids = this.postRepository.listOfAllIds();
 		this.total = ids.size();
 		this.pending.addAll(ids);
-		log.info("ENFORCE_POST_MIGRATION is true: {} posts and pages are queued for processing; turn it off once they are done", ids.size());
+		log.info("ENFORCE_POST_MIGRATION is true: {} posts, pages and templates are queued for processing; turn it off once they are done", ids.size());
 		ids.forEach((id) -> this.events.publishEvent(new PostSaved(id)));
 		if (ids.isEmpty()) {
-			log.info("The post migration is done: there is no post or page");
+			log.info("The post migration is done: there is no post, page or template");
 		}
 	}
 
@@ -69,7 +70,7 @@ public class PostBackfill {
 			this.failures.incrementAndGet();
 		}
 		if (this.pending.remove(event.postId()) && this.pending.isEmpty()) {
-			log.info("The post migration is done: {} posts and pages processed, {} failed; see the warnings above for those", this.total,
+			log.info("The post migration is done: {} posts, pages and templates processed, {} failed; see the warnings above for those", this.total,
 					this.failures.get());
 		}
 	}
