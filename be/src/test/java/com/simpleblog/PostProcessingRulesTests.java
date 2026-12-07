@@ -130,7 +130,10 @@ class PostProcessingRulesTests {
 			backfill.countDone(new PostProcessed(2001L, false));
 			assertThat(doneMessages(logs)).isEmpty();
 			backfill.countDone(new PostProcessed(2002L, true));
-			assertThat(doneMessages(logs)).containsExactly("The post migration is done: 2 posts and pages processed, 1 failed; see the warnings above for those");
+			assertThat(doneMessages(logs)).isEmpty();
+			backfill.countDone(new PostProcessed(2003L, false));
+			assertThat(doneMessages(logs)).containsExactly(
+					"The post migration is done: 3 posts, pages and templates processed, 1 failed; see the warnings above for those");
 		}
 		finally {
 			backfillLog.detachAppender(logs);
@@ -142,12 +145,12 @@ class PostProcessingRulesTests {
 	}
 
 	@Test
-	void queuesEveryPostAndPageButNoTemplateWhenTheMigrationIsEnforced() {
+	void queuesEveryPostPageAndTemplateWhenTheMigrationIsEnforced() {
 		ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
 		new PostBackfill(this.postRepository, events, true).queueAllWhenEnforced();
 		verify(events).publishEvent(new PostSaved(2001L));
 		verify(events).publishEvent(new PostSaved(2002L));
-		verify(events, never()).publishEvent(new PostSaved(2003L));
+		verify(events).publishEvent(new PostSaved(2003L));
 	}
 
 	@Test

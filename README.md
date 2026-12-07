@@ -140,10 +140,11 @@ Profiles: `local` for development, `prod` for production. Main keys:
 | `simpleblog.auth.frontend-url`                    | Where the browser returns after sign-in                                                 |
 | `simpleblog.cors.allowed-origin-patterns`         | The frontend origin                                                                     |
 | `simpleblog.media.directory`                      | Where uploaded media files are stored                                                   |
+| `simpleblog.history.directory` (`HISTORY_DIR`)    | Where the backup of each saved version of a post is stored (the post history)           |
 | `simpleblog.aws.profile`, `simpleblog.aws.region` | AWS access for the like queue (production uses the instance role, no profile)           |
 | `simpleblog.social.queue-url`                     | The like queue. Absent → in-memory queue                                                |
 | `concurrent.max`                                  | How many saved posts are processed at once (thumbnail and summary). Default 4           |
-| `ENFORCE_POST_MIGRATION` (blog.env)               | `true` → queue every post and page for processing at start. Default false               |
+| `ENFORCE_POST_MIGRATION` (blog.env)               | `true` → queue every post, page and template for processing and backup at start. Default false |
 
 Secrets (OAuth client secret, database password, AWS keys) are kept out of the repository.
 
@@ -160,6 +161,23 @@ Deploying it to an existing database:
 2. Add `ENFORCE_POST_MIGRATION=true` to `blog.env` and restart. Every post and page is processed once the application is ready.
 3. When the log has no more `Post N was not processed` warnings, set it back to `false` or remove it. Left on, each start processes
    every post again; the result is the same, it only costs.
+
+### Post history
+
+Every save of a post, page or template leaves a backup of that version as a file, `{HISTORY_DIR}/{postId}/{version}-{status}.json`
+(`status` is the code of the status: `draft`, `publish` or `private`). The backup is written after the save commits, off the request,
+and nothing else records it: the version list is made from the file names and the timestamps of the files, and the time a reader sees
+is the file's timestamp. Saves that follow one another before the backup ran leave out the version in between, and what waits in the
+queue when the server stops is lost. Deleting a post removes its directory once the deletion commits. The author reads every version
+at `GET /public/api/v1/post/{slug}/history`; anyone else only those saved as `publish`.
+
+Deploying it:
+
+1. Set `HISTORY_DIR` in `blog.env` (`deploy/blog.sh` creates the directory, and fails without the variable, as it does for `MEDIA_DIR`).
+2. To back up what exists, add `ENFORCE_POST_MIGRATION=true` and restart: each post, page and template gets a backup of its current
+   version, stamped with the time of the migration. A version that has a backup is never written again, so it may be run twice. Turn it off
+   afterwards, as for the post processing above.
+3. Moving the directory (or the files to another store) changes the timestamps; the `modifiedAt` in each file is the original save time.
 
 ## Development Conventions
 

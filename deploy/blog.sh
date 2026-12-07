@@ -14,7 +14,7 @@ start() {
   if running; then echo "already running (pid $(cat "$PID_FILE"))"; return; fi
   [[ -f "$ENV_FILE" ]] || { echo "missing $ENV_FILE" >&2; exit 1; }
   set -a; source "$ENV_FILE"; set +a          # export the secrets to the java process only
-  mkdir -p "$MEDIA_DIR"
+  mkdir -p "$MEDIA_DIR" "$HISTORY_DIR"
   nohup java -Xmx512m -jar "$JAR" --spring.profiles.active=prod \
     >> "$LOG_FILE" 2>&1 &
   echo $! > "$PID_FILE"

@@ -119,9 +119,9 @@ public interface PostRepository extends Repository<Post, Long> {
 	@Query("select new com.simpleblog.dto.PostContent(p.content, p.version) from Post p where p.id = :id")
 	Optional<PostContent> contentOf(Long id);
 
-	/** The ids of every post and page, the rows that are processed; a template is not. */
-	@Query("select p.id from Post p where p.type in (com.simpleblog.entity.PostType.POST, com.simpleblog.entity.PostType.PAGE) order by p.id")
-	List<Long> listOfProcessedIds();
+	/** The ids of every post, page and template, the rows the migration queues. */
+	@Query("select p.id from Post p order by p.id")
+	List<Long> listOfAllIds();
 
 	/**
 	 * Sets the thumbnail and the summary of the row at this version, and nothing else: the version, the modification time and

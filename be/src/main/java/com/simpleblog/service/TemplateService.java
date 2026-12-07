@@ -16,6 +16,7 @@ import com.simpleblog.component.MediaCopier.CopiedContent;
 import com.simpleblog.component.MediaSlug;
 import com.simpleblog.component.PostFieldRules;
 import com.simpleblog.component.SlugEncoder;
+import com.simpleblog.dto.PostSaved;
 import com.simpleblog.dto.TemplateInput;
 import com.simpleblog.dto.TemplateList;
 import com.simpleblog.dto.TemplatePost;
@@ -35,6 +36,7 @@ import com.simpleblog.exception.PostNotFoundException;
 import com.simpleblog.repository.PostRepository;
 import com.simpleblog.repository.PostTemplateRepository;
 import com.simpleblog.repository.UserSettingRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -70,9 +72,11 @@ public class TemplateService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	public TemplateService(PostRepository postRepository, PostTemplateRepository templateRepository,
 			UserSettingRepository settingRepository, MediaCopier mediaCopier, MediaSlug mediaSlug, PostFieldRules fieldRules,
-			SlugEncoder slugEncoder, UserService userService, Clock clock) {
+			SlugEncoder slugEncoder, UserService userService, Clock clock, ApplicationEventPublisher events) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.settingRepository = settingRepository;
@@ -82,6 +86,7 @@ public class TemplateService {
 		this.slugEncoder = slugEncoder;
 		this.userService = userService;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	/** The signed-in user's own templates, then the published templates of others; each group newest first, with its author's nick. */
@@ -123,6 +128,7 @@ public class TemplateService {
 		template.signedAs(nickOf(authorId));
 		Post saved = this.postRepository.save(template);
 		PostTemplate row = this.templateRepository.save(PostTemplate.of(saved, input.name(), purposeOf(input.purpose())));
+		this.events.publishEvent(new PostSaved(saved.id()));
 		return TemplateSummary.from(row, authorId, nickOf(authorId));
 	}
 
@@ -138,6 +144,7 @@ public class TemplateService {
 		requireValidName(update.name(), update.purpose());
 		if (!update.name().equals(template.title())) {
 			template.revise(update.name(), template.slug(), template.content(), null, PostSource.EDITOR, utcNow());
+			this.events.publishEvent(new PostSaved(template.id()));
 		}
 		row.rename(update.name(), purposeOf(update.purpose()));
 		row.follow(template);
