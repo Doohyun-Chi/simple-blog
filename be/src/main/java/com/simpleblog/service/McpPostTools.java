@@ -24,6 +24,7 @@ import com.simpleblog.exception.NotPostAuthorException;
 import com.simpleblog.exception.PostConflictException;
 import com.simpleblog.exception.PostNotFoundException;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -78,6 +79,11 @@ public class McpPostTools {
 		catch (ObjectOptimisticLockingFailureException ex) {
 			return failureOf(staleText(ex));
 		}
+	}
+
+	/** The names of the tools that can be called. */
+	public Set<String> toolNames() {
+		return this.tools.keySet();
 	}
 
 	private Object dataOf(String name, McpArguments args) {
