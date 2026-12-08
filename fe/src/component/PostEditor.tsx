@@ -189,7 +189,9 @@ interface PostEditorProps {
  * filling the rest, and the hashtags on the last line. The title and slug limits appear as placeholders only; the
  * backend refuses longer ones. The slug is limited to the characters the spec allows as it is typed. 공개 saves
  * the post as published, 공개 취소 takes it back to draft and 삭제 deletes it, both after asking. The hashtags are typed
- * with or without # and sent as the comma separated stored text. What the post holds and what the buttons do lives in usePostDraft.
+ * with or without # and sent as the comma separated stored text. A new post opens with the focus in the title, which the tab key
+ * takes on to the template button, the slug and the body; a saved post opens with it in the body.
+ * What the post holds and what the buttons do lives in usePostDraft.
  */
 export function PostEditor(props: PostEditorProps) {
   const { saveState, onSave, onRemove, initial, contentType = PostType.POST, starter, initialTemplate, templateInfo } = props
@@ -214,6 +216,7 @@ export function PostEditor(props: PostEditorProps) {
           <HintedField
             name="title"
             label="제목"
+            autoFocus={initial === undefined}
             placeholder={`제목 (최대 ${POST_TITLE_MAX_LENGTH}자)`}
             value={draft.title}
             onEdit={draft.editTitle}
@@ -263,6 +266,7 @@ export function PostEditor(props: PostEditorProps) {
               updateImageNote(null)
             }}
             placeholder="본문"
+            autoFocus={initial !== undefined}
             plugins={plugins}
           />
         </ReplacedMediaContext>
