@@ -23,6 +23,9 @@ import com.simpleblog.exception.McpToolException;
 import com.simpleblog.exception.NotPostAuthorException;
 import com.simpleblog.exception.PostConflictException;
 import com.simpleblog.exception.PostNotFoundException;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
@@ -50,6 +53,8 @@ public class McpPostTools {
 
 	private final ObjectMapper mapper;
 
+	private final Map<String, Function<McpArguments, Object>> tools;
+
 	public McpPostTools(PostService postService, PostListService postListService, UserService userService, MediaService mediaService,
 			TemplateService templateService, ObjectMapper mapper) {
 		this.postService = postService;
@@ -58,6 +63,7 @@ public class McpPostTools {
 		this.mediaService = mediaService;
 		this.templateService = templateService;
 		this.mapper = mapper;
+		this.tools = toolsByName();
 	}
 
 	/** The result of the tool: its data, or the reason it failed. An unknown tool or malformed arguments are a {@link McpException}. */
@@ -75,20 +81,32 @@ public class McpPostTools {
 		}
 	}
 
+	/** The names of the tools that can be called. */
+	public Set<String> toolNames() {
+		return this.tools.keySet();
+	}
+
 	private Object dataOf(String name, McpArguments args) {
-		return switch (name) {
-			case "list_posts" -> summaries(null, args);
-			case "search_posts" -> summaries(args.requiredText("query"), args);
-			case "list_templates" -> this.templateService.listOfTemplates();
-			case "read_post" -> contentOf(visible(args.requiredText("slug")));
-			case "read_media_source" -> this.mediaService.sourceText(args.requiredText("slug"));
-			case "create_post" -> contentOf(create(args));
-			case "update_post" -> contentOf(update(args));
-			case "read_post_section_structure" -> structureOf(args.requiredText("slug"));
-			case "read_post_section" -> sectionOf(args.requiredText("slug"), args.requiredText("heading"));
-			case "update_post_section" -> updateSection(args);
-			default -> throw McpException.invalidParams("Unknown tool: " + name);
-		};
+		Function<McpArguments, Object> tool = this.tools.get(name);
+		if (tool == null) {
+			throw McpException.invalidParams("Unknown tool: " + name);
+		}
+		return tool.apply(args);
+	}
+
+	/** What each tool of be/mcpapispec.yaml does with its arguments. */
+	private Map<String, Function<McpArguments, Object>> toolsByName() {
+		return Map.ofEntries(
+				Map.entry("list_posts", (McpArguments args) -> summaries(null, args)),
+				Map.entry("search_posts", (McpArguments args) -> summaries(args.requiredText("query"), args)),
+				Map.entry("list_templates", (McpArguments args) -> this.templateService.listOfTemplates()),
+				Map.entry("read_post", (McpArguments args) -> contentOf(visible(args.requiredText("slug")))),
+				Map.entry("read_media_source", (McpArguments args) -> this.mediaService.sourceText(args.requiredText("slug"))),
+				Map.entry("create_post", (McpArguments args) -> contentOf(create(args))),
+				Map.entry("update_post", (McpArguments args) -> contentOf(update(args))),
+				Map.entry("read_post_section_structure", (McpArguments args) -> structureOf(args.requiredText("slug"))),
+				Map.entry("read_post_section", (McpArguments args) -> sectionOf(args.requiredText("slug"), args.requiredText("heading"))),
+				Map.entry("update_post_section", this::updateSection));
 	}
 
 	private McpPostSummaries summaries(String query, McpArguments args) {
