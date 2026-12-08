@@ -7,13 +7,16 @@ interface PostEditorFieldProps {
   placeholder: string
   value: string
   onEdit: (value: string) => void
+  /** Takes the focus when the editor opens. */
+  autoFocus?: boolean
 }
 
 /** A single line text input of the editor. */
-export function PostEditorField({ name, label, placeholder, value, onEdit }: PostEditorFieldProps) {
+export function PostEditorField({ name, label, placeholder, value, onEdit, autoFocus }: PostEditorFieldProps) {
   return (
     <TextInput
       name={name}
+      autoFocus={autoFocus}
       placeholder={placeholder}
       aria-label={label}
       value={value}
