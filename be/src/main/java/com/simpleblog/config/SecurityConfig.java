@@ -1,6 +1,7 @@
 package com.simpleblog.config;
 
 import com.simpleblog.component.AllowedOidcUserService;
+import com.simpleblog.component.InternalAccessFilter;
 import com.simpleblog.component.LoginReturn;
 import com.simpleblog.component.McpAccessFilter;
 import com.simpleblog.repository.UserRepository;
@@ -37,7 +38,8 @@ import org.springframework.security.web.savedrequest.NullRequestCache;
  * <p>
  * Creating and updating posts and registering media need the signed-in session; reads stay public. Because the session cookie authorizes
  * those writes, CSRF protection is on: the token is published in the {@code XSRF-TOKEN} cookie on every response and the
- * frontend echoes it in the {@code X-XSRF-TOKEN} header. A write without it is answered with 403.
+ * frontend echoes it in the {@code X-XSRF-TOKEN} header. A write without it is answered with 403. {@code /internal/**} is for the server's own
+ * shell and is guarded by the address instead (InternalAccessFilter), so it takes no CSRF token.
  */
 @Configuration
 @EnableWebSecurity
@@ -57,8 +59,9 @@ public class SecurityConfig {
 		http.cors(Customizer.withDefaults())
 			.csrf((csrf) -> csrf.csrfTokenRepository(csrfTokens(csrfCookieDomain))
 				.csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
-				.ignoringRequestMatchers("/mcp/**"))
+				.ignoringRequestMatchers("/mcp/**", "/internal/**"))
 			.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
+			.addFilterBefore(new InternalAccessFilter(), CsrfFilter.class)
 			.addFilterBefore(new McpAccessFilter(settings, users, allowedOriginPatterns), UsernamePasswordAuthenticationFilter.class)
 			.authorizeHttpRequests((requests) -> requests.requestMatchers("/public/api/v1/me")
 				.authenticated()

@@ -263,12 +263,6 @@ class PostListControllerTests {
 	}
 
 	@Test
-	void answersNotImplementedForTag() throws Exception {
-		this.mockMvc.perform(get(POSTS).param("queryType", "tag").param("query", "kpi"))
-			.andExpect(status().isNotImplemented());
-	}
-
-	@Test
 	void tellsWhichPostsTheSignedInVisitorLikes() throws Exception {
 		this.jdbcTemplate.update("""
 				insert into tb_post_social (POST_ID, USER_ID, ISSUED_KEY, IS_VALID, REQUESTED_DATETIME) values

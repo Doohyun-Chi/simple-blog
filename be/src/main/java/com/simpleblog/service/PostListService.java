@@ -13,7 +13,6 @@ import com.simpleblog.dto.PostQueryType;
 import com.simpleblog.dto.PostSummary;
 import com.simpleblog.entity.PostSocialStat;
 import com.simpleblog.exception.InvalidPostQueryException;
-import com.simpleblog.exception.UnsupportedPostQueryTypeException;
 import com.simpleblog.repository.PostRepository;
 import com.simpleblog.repository.PostSocialRepository;
 import com.simpleblog.repository.PostSocialStatRepository;
@@ -82,9 +81,6 @@ public class PostListService {
 		if (request.query() != null && request.query().isBlank()) {
 			throw new InvalidPostQueryException("query must contain at least one non-whitespace character");
 		}
-		if (request.queryType() != PostQueryType.KEYWORD) {
-			throw new UnsupportedPostQueryTypeException(request.queryType());
-		}
 		if (request.limit() != null && (request.limit() < MIN_LIMIT || request.limit() > MAX_LIMIT)) {
 			throw new InvalidPostQueryException("limit must be from " + MIN_LIMIT + " to " + MAX_LIMIT);
 		}
@@ -93,10 +89,16 @@ public class PostListService {
 		}
 	}
 
-	/** The rows of the list; those everyone sees alike, an anonymous visitor's without a query, come from the cache. */
+	/**
+	 * The rows of the list; those everyone sees alike, an anonymous visitor's without a query, come from the cache. A tag query reads
+	 * the posts of the tag; without a query the type makes no difference.
+	 */
 	private List<PostSummary> rowsOf(String pattern, long viewerId, PostListRequest request) {
 		if (viewerId == UserService.ANONYMOUS && request.query() == null && !request.scope().mine()) {
 			return this.rows.listOfPublishedRows(request);
+		}
+		if (request.queryType() == PostQueryType.TAG && request.query() != null) {
+			return this.rows.listOfTaggedRows(request.query(), viewerId, request);
 		}
 		return this.rows.listOfRows(pattern, viewerId, request);
 	}
