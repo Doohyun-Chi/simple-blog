@@ -10,4 +10,9 @@
 .hash-tag {
   font-weight: 700;
   color: var(--ds-color-success-text);
+  text-decoration: none;
+}
+
+.hash-tag:hover {
+  text-decoration: underline;
 }

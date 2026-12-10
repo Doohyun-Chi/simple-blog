@@ -1,7 +1,8 @@
 /** Values of the `queryType` parameter of `GET /public/api/v1/posts` in be/apispec.yaml. */
-export type PostQueryType = 'keyword' | 'tag'
+export const PostQueryType = { KEYWORD: 'keyword', TAG: 'tag' } as const
+export type PostQueryType = (typeof PostQueryType)[keyof typeof PostQueryType]
 
-export const DEFAULT_POST_QUERY_TYPE: PostQueryType = 'keyword'
+export const DEFAULT_POST_QUERY_TYPE: PostQueryType = PostQueryType.KEYWORD
 
 /**
  * Values of `PostBody.type` in be/apispec.yaml. Each is also the first path segment readers open it at: /post/{slug},
@@ -68,7 +69,7 @@ export interface PostBody {
   /** When the post was first published, kept when it went back to draft; null when it never was. See shownDateOf. */
   published: string | null
   modified: string
-  /** Comma separated, without the # prefix; empty when there are none. See hashTagsOf. */
+  /** Comma or whitespace separated, without the # prefix; empty when there are none. See hashTagsOf. */
   hashTags: string
   /** Whether the visitor may revise and delete this post: signed in and its author. Decided by the backend. */
   canEdit: boolean
@@ -82,9 +83,14 @@ export interface PostBody {
   modifiedSource: PostSource | null
 }
 
-/** The hash tags of the comma separated stored text: each trimmed, empty ones skipped. */
+/**
+ * The hash tags of the stored text, by the rule the backend follows too (HashTagTokens): the text is split by commas or whitespace,
+ * the leading # of a token is dropped, and an empty token is dropped. A tag written again in another case is the same tag and is kept
+ * once, with its first spelling.
+ */
 export function hashTagsOf(hashTags: string): string[] {
-  return hashTags.split(',').map((tag) => tag.trim()).filter((tag) => tag !== '')
+  const words = hashTags.split(/[,\s]+/).map((token) => token.replace(/^#+/, '')).filter((word) => word !== '')
+  return words.filter((word, index) => words.findIndex((other) => other.toLowerCase() === word.toLowerCase()) === index)
 }
 
 /** The text a writer typed as hash tags (`#a, #b c`) in the stored form: tags without #, trimmed, joined by commas. */
@@ -103,7 +109,7 @@ export function typedHashTags(hashTags: string): string {
 
 /** Narrows a raw query string value to a known query type, falling back to the spec default. */
 export function postQueryTypeOf(value: string | null): PostQueryType {
-  return value === 'tag' || value === 'keyword' ? value : DEFAULT_POST_QUERY_TYPE
+  return Object.values(PostQueryType).find((type) => type === value) ?? DEFAULT_POST_QUERY_TYPE
 }
 
 /**

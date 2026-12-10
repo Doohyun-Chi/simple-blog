@@ -1,12 +1,13 @@
-import { hashTagsOf } from '../model/Post.ts'
+import { hashTagsOf, PostQueryType } from '../model/Post.ts'
+import { searchPath } from '../model/route.ts'
 import './HashTagList.css'
 
 interface HashTagListProps {
-  /** The comma separated hash tags as the backend stores them, without the # prefix. */
+  /** The hash tags as the backend stores them, separated by commas or whitespace, without the # prefix. */
   hashTags: string
 }
 
-/** The hash tags of a post, each with a # prefix. Nothing when there are none. They are not links yet. */
+/** The hash tags of a post, each a link with a # prefix to the posts of the tag. Nothing when there are none. */
 export function HashTagList({ hashTags }: HashTagListProps) {
   const tags = hashTagsOf(hashTags)
   if (tags.length === 0) {
@@ -15,7 +16,7 @@ export function HashTagList({ hashTags }: HashTagListProps) {
   return (
     <ul className="hash-tag-list">
       {tags.map((tag) => (
-        <li key={tag} className="hash-tag">#{tag}</li>
+        <li key={tag.toLowerCase()}><a className="hash-tag" href={searchPath(tag, PostQueryType.TAG)}>#{tag}</a></li>
       ))}
     </ul>
   )
