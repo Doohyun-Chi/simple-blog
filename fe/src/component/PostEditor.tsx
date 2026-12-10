@@ -208,13 +208,13 @@ export function PostEditor(props: PostEditorProps) {
     [Hotkeys.FULL_SCREEN, () => updateFullScreen((on) => !on)],
   ])
   const { title: titleInput, focusTitle } = useTitleFocus()
-  const { editor: bodyEditor, onFocus: focusBodyOnTab } = useBodyFocusOnTab()
+  const { editor: bodyEditor, onFocusCapture: focusBodyOnTab } = useBodyFocusOnTab()
   const making = useTemplateMaking({ title: draft.title, savedSlug: draft.savedSlug, unsaved: draft.unsaved, save: draft.save })
   return (
     <FullScreenContext value={{ on: fullScreen, toggle: () => updateFullScreen((on) => !on) }}>
       <form className={fullScreen ? 'post-editor post-editor-full-screen' : 'post-editor'} aria-label="글 작성"
         onSubmit={(event) => event.preventDefault()} onKeyDown={conflict.activity}
-        onFocus={focusBodyOnTab}>
+        onFocusCapture={focusBodyOnTab}>
         <EditConflict conflict={conflict} mine={draft.content} />
         <TemplateInfoFields info={templateInfo} />
         <div className="post-editor-title-line">

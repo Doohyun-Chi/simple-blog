@@ -20,24 +20,31 @@ export function useTitleFocus() {
   return { title, focusTitle }
 }
 
-/** Whether the focus came by the keyboard from outside the editor onto its toolbar. */
-function tabbedIntoToolbar(event: FocusEvent<HTMLElement>): boolean {
-  const { target, relatedTarget } = event
-  const fromOutside = !(relatedTarget instanceof Element && relatedTarget.closest(EDITOR))
-  return target.closest(TOOLBAR) !== null && target.matches(':focus-visible') && fromOutside
+/** Whether the focus came from an element outside the editor, or from nowhere. */
+function cameFromOutside(from: EventTarget | null): boolean {
+  return !(from instanceof Element) || from.closest(EDITOR) === null
 }
 
 /**
  * Tab from the field above the body lands in the body, not on a toolbar button. The editor of the body is given as `editor`,
- * and `onFocus` goes on the element that holds it. Shift+Tab from the body still reaches the toolbar, and a click on a
- * toolbar button keeps its own focus.
+ * and `onFocusCapture` goes on the element that holds it. Shift+Tab from the body still reaches the toolbar, and a click on a
+ * toolbar button keeps its own focus. Tab reaches the toolbar's own element first and the toolbar passes the focus on to a
+ * button, so where the focus came from into the toolbar element is kept for the button.
  */
 export function useBodyFocusOnTab() {
   const editor = useRef<MDXEditorMethods>(null)
-  const onFocus = useCallback((event: FocusEvent<HTMLElement>) => {
-    if (tabbedIntoToolbar(event)) {
+  const enteredFromOutside = useRef(false)
+  const onFocusCapture = useCallback((event: FocusEvent<HTMLElement>) => {
+    const { target, relatedTarget } = event
+    if (target.matches(TOOLBAR)) {
+      enteredFromOutside.current = cameFromOutside(relatedTarget)
+      return
+    }
+    const fromToolbar = relatedTarget instanceof Element && relatedTarget.matches(TOOLBAR)
+    const outside = fromToolbar ? enteredFromOutside.current : cameFromOutside(relatedTarget)
+    if (target.closest(TOOLBAR) !== null && target.matches(':focus-visible') && outside) {
       editor.current?.focus()
     }
   }, [])
-  return { editor, onFocus }
+  return { editor, onFocusCapture }
 }
