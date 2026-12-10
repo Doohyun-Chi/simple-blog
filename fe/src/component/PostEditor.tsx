@@ -43,7 +43,7 @@ import { Hotkeys, useHotkeys } from '../model/hotkeys.ts'
 import { ReplacedMediaContext } from '../model/ReplacedMedia.ts'
 import { uploadFailureText } from '../model/Media.ts'
 import { mediaFileUrl, uploadImage } from '../model/mediaApi.ts'
-import { useBodyFocusOnTab, useTitleFocusAfterFill } from '../model/useEditorFocus.ts'
+import { useBodyFocusOnTab, useTitleFocus } from '../model/useEditorFocus.ts'
 import { useEditConflict } from '../model/useEditConflict.ts'
 import { usePostDraft } from '../model/usePostDraft.ts'
 import type { PostVersionHandle } from '../model/usePostVersion.ts'
@@ -207,7 +207,7 @@ export function PostEditor(props: PostEditorProps) {
     [Hotkeys.SAVE, () => draft.canSave && void draft.save()],
     [Hotkeys.FULL_SCREEN, () => updateFullScreen((on) => !on)],
   ])
-  const titleInput = useTitleFocusAfterFill(draft.filled)
+  const { title: titleInput, focusTitle } = useTitleFocus()
   const { editor: bodyEditor, onFocus: focusBodyOnTab } = useBodyFocusOnTab()
   const making = useTemplateMaking({ title: draft.title, savedSlug: draft.savedSlug, unsaved: draft.unsaved, save: draft.save })
   return (
@@ -231,7 +231,7 @@ export function PostEditor(props: PostEditorProps) {
           />
           {initial === undefined && (
             <NewPostTemplates title={draft.title} slug={draft.slug} content={draft.content} saved={draft.exists} fill={draft.fill}
-              initialTemplate={initialTemplate} />
+              onStarted={focusTitle} initialTemplate={initialTemplate} />
           )}
           <PostEditorActions
             canSave={draft.canSave}

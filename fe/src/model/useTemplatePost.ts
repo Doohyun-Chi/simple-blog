@@ -23,6 +23,8 @@ interface TemplatePostOptions {
   saved: boolean
   /** Puts the copied template into the editor. */
   fill: (filled: TemplateFill) => void
+  /** Called when a start has finished and the popup closed, whether or not it changed the editor. */
+  onStarted?: () => void
 }
 
 /**
@@ -31,7 +33,7 @@ interface TemplatePostOptions {
  * template. Replacing what is written asks first. While the post has never been saved the images copied for it are
  * discarded when another start replaces them or the page is left.
  */
-export function useTemplatePost({ written, saved, fill }: TemplatePostOptions) {
+export function useTemplatePost({ written, saved, fill, onStarted }: TemplatePostOptions) {
   const [choosing, updateChoosing] = useState(false)
   const [first, updateFirst] = useState(false)
   const [chosen, updateChosen] = useState<string | null>(null)
@@ -57,6 +59,7 @@ export function useTemplatePost({ written, saved, fill }: TemplatePostOptions) {
     updateChosen(template?.slug ?? null)
     updateChoosing(false)
     updateFirst(false)
+    onStarted?.()
   }
   function open(atFirst: boolean) {
     updateFirst(atFirst)

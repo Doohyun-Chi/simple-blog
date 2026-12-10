@@ -1,20 +1,23 @@
 import type { MDXEditorMethods } from '@mdxeditor/editor'
-import { type FocusEvent, useCallback, useEffect, useRef } from 'react'
+import { type FocusEvent, useCallback, useEffect, useRef, useState } from 'react'
 
 const TOOLBAR = '.mdxeditor-toolbar'
 const EDITOR = '.mdxeditor'
 
-/** The input to put the focus back in the title, and the template fill (count of fills) that asks for it. */
-export function useTitleFocusAfterFill(filled: number) {
+/**
+ * The input to put the focus in the title, and `focusTitle` to ask for it. The focus moves in an effect after the render
+ * that closed the template popup, so the popup's own return of the focus to its button does not take it back.
+ */
+export function useTitleFocus() {
   const title = useRef<HTMLInputElement>(null)
+  const [asked, updateAsked] = useState(0)
   useEffect(() => {
-    if (filled === 0) {
-      return
+    if (asked > 0) {
+      title.current?.focus()
     }
-    const frame = requestAnimationFrame(() => title.current?.focus())
-    return () => cancelAnimationFrame(frame)
-  }, [filled])
-  return title
+  }, [asked])
+  const focusTitle = useCallback(() => updateAsked((count) => count + 1), [])
+  return { title, focusTitle }
 }
 
 /** Whether the focus came by the keyboard from outside the editor onto its toolbar. */

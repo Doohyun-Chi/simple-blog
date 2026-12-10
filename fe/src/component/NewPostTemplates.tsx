@@ -16,6 +16,8 @@ interface NewPostTemplatesProps {
   /** Whether the post has been saved; from then on there is nothing to choose. */
   saved: boolean
   fill: (filled: TemplateFill) => void
+  /** Called when the popup closed after a start, 빈 글 included. */
+  onStarted?: () => void
   /** The slug of the template to choose at first, as /write?template=... asks. */
   initialTemplate?: string
 }
@@ -65,10 +67,10 @@ function cancelOf(first: boolean, close: () => void): () => void {
  * from, and 취소 there goes back to the page the writer came from. The button opens it again until the post is saved, and
  * 취소 then only closes it, so what is written stays. Nothing is shown when there is no template.
  */
-export function NewPostTemplates({ title, slug, content, saved, fill, initialTemplate }: NewPostTemplatesProps) {
+export function NewPostTemplates({ title, slug, content, saved, fill, onStarted, initialTemplate }: NewPostTemplatesProps) {
   const list = useListOfTemplates()
   const written = content.trim() !== ''
-  const post = useTemplatePost({ written, saved, fill })
+  const post = useTemplatePost({ written, saved, fill, onStarted })
   const templates = loadedTemplates(list)
   useOpenAtFirst(templates, written, post.openAtFirst)
   if (!offersTemplates(templates, saved)) {
