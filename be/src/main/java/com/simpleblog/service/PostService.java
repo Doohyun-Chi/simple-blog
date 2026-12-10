@@ -114,7 +114,7 @@ public class PostService {
 		if (this.postRepository.slugInUse(slug)) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
-		LocalDateTime now = utcNow();
+		LocalDateTime now = siteNow();
 		Post post = Post.draftOf(authorId, input.title(), slug, input.content(), input.hashTags(), source, now);
 		post.signedAs(nickOf(authorId));
 		applyStatus(post, input, now);
@@ -183,7 +183,7 @@ public class PostService {
 	}
 
 	private void save(Post post, PostInput input, String newSlug, PostSource source) {
-		LocalDateTime now = utcNow();
+		LocalDateTime now = siteNow();
 		post.revise(input.title(), newSlug, input.content(), input.hashTags(), source, now);
 		post.signedAs(nickOf(this.userService.currentViewerId()));
 		applyStatus(post, input, now);
@@ -232,15 +232,15 @@ public class PostService {
 		return input.replacedMedia() == null ? List.of() : input.replacedMedia();
 	}
 
-	/** Applies the status of the input when it has one; a first publish is recorded at {@code utcNow}. */
-	private void applyStatus(Post post, PostInput input, LocalDateTime utcNow) {
+	/** Applies the status of the input when it has one; a first publish is recorded at {@code now}. */
+	private void applyStatus(Post post, PostInput input, LocalDateTime now) {
 		if (input.status() != null) {
-			post.moveTo(input.status(), utcNow);
+			post.moveTo(input.status(), now);
 		}
 	}
 
 	/** Now in KST, in whole seconds like the spec's date format. */
-	private LocalDateTime utcNow() {
+	private LocalDateTime siteNow() {
 		return LocalDateTime.now(this.clock).truncatedTo(ChronoUnit.SECONDS);
 	}
 

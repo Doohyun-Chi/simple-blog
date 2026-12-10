@@ -82,22 +82,22 @@ public class Post {
 	protected Post() {
 	}
 
-	/** A new draft post. The slug is the stored form; see SlugEncoder. {@code utcNow} is both of its times. */
+	/** A new draft post. The slug is the stored form; see SlugEncoder. {@code now} is both of its times. */
 	public static Post draftOf(long authorId, String title, String slug, String content, String hashTags,
-			PostSource source, LocalDateTime utcNow) {
+			PostSource source, LocalDateTime now) {
 		Post post = new Post();
 		post.authorId = authorId;
 		post.type = PostType.POST;
 		post.status = PostStatus.DRAFT;
-		post.createdAt = utcNow;
-		post.revise(title, slug, content, hashTags, source, utcNow);
+		post.createdAt = now;
+		post.revise(title, slug, content, hashTags, source, now);
 		return post;
 	}
 
 	/** A new draft template, which starts new posts; otherwise like {@link #draftOf}. */
 	public static Post templateOf(long authorId, String title, String slug, String content, String hashTags,
-			PostSource source, LocalDateTime utcNow) {
-		Post template = draftOf(authorId, title, slug, content, hashTags, source, utcNow);
+			PostSource source, LocalDateTime now) {
+		Post template = draftOf(authorId, title, slug, content, hashTags, source, now);
 		template.type = PostType.TEMPLATE;
 		return template;
 	}
@@ -109,12 +109,12 @@ public class Post {
 
 	/**
 	 * Sets the status, which the service has checked to be one a client may set (see PostStatus#settable). The first move to
-	 * {@link PostStatus#PUBLISH} records {@code utcNow} as the publish time; it stays when the row goes back to draft.
+	 * {@link PostStatus#PUBLISH} records {@code now} as the publish time; it stays when the row goes back to draft.
 	 */
-	public void moveTo(PostStatus status, LocalDateTime utcNow) {
+	public void moveTo(PostStatus status, LocalDateTime now) {
 		this.status = status;
 		if (status == PostStatus.PUBLISH && this.publishedAt == null) {
-			this.publishedAt = utcNow;
+			this.publishedAt = now;
 		}
 	}
 
@@ -122,14 +122,14 @@ public class Post {
 	 * Replaces title, slug and content and records the modification time and where the save came from. The status stays as
 	 * it is, and so do the hash tags when none are given (null).
 	 */
-	public void revise(String title, String slug, String content, String hashTags, PostSource source, LocalDateTime utcNow) {
+	public void revise(String title, String slug, String content, String hashTags, PostSource source, LocalDateTime now) {
 		if (hashTags != null) {
 			this.hashTags = hashTags;
 		}
 		this.title = title;
 		this.slug = slug;
 		this.content = content;
-		this.modifiedAt = utcNow;
+		this.modifiedAt = now;
 		this.modifiedSource = source;
 	}
 

@@ -90,7 +90,7 @@ public class UserSetting {
 
 	/** Replaces what the user may edit; the key stays. */
 	public void change(String nick, String mainTheme, String subTheme, LinkSetting about, LinkSetting working,
-			int idleInterval, LocalDateTime utcNow) {
+			int idleInterval, LocalDateTime now) {
 		this.nick = nick;
 		this.mainTheme = mainTheme;
 		this.subTheme = subTheme;
@@ -99,7 +99,7 @@ public class UserSetting {
 		this.workingName = working.name();
 		this.workingSlug = working.slug();
 		this.idleInterval = idleInterval;
-		this.modifiedDate = utcNow;
+		this.modifiedDate = now;
 	}
 
 	/** The display text and the post slug of one navigation link. */
@@ -107,9 +107,9 @@ public class UserSetting {
 	}
 
 	/** Puts a new MCP access key in place of the old one, which stops working. */
-	public void renewKey(String key, LocalDateTime utcNow) {
+	public void renewKey(String key, LocalDateTime now) {
 		this.mcpAccessKey = key;
-		this.modifiedDate = utcNow;
+		this.modifiedDate = now;
 	}
 
 	public Long userId() {
