@@ -43,6 +43,7 @@ import { Hotkeys, useHotkeys } from '../model/hotkeys.ts'
 import { ReplacedMediaContext } from '../model/ReplacedMedia.ts'
 import { uploadFailureText } from '../model/Media.ts'
 import { mediaFileUrl, uploadImage } from '../model/mediaApi.ts'
+import { useBodyFocusOnTab, useTitleFocusAfterFill } from '../model/useEditorFocus.ts'
 import { useEditConflict } from '../model/useEditConflict.ts'
 import { usePostDraft } from '../model/usePostDraft.ts'
 import type { PostVersionHandle } from '../model/usePostVersion.ts'
@@ -190,7 +191,7 @@ interface PostEditorProps {
  * backend refuses longer ones. The slug is limited to the characters the spec allows as it is typed. 공개 saves
  * the post as published, 공개 취소 takes it back to draft and 삭제 deletes it, both after asking. The hashtags are typed
  * with or without # and sent as the comma separated stored text. A new post opens with the focus in the title, which the tab key
- * takes on to the template button, the slug and the body; a saved post opens with it in the body.
+ * takes on to the template button, the slug and the body, not the toolbar buttons; choosing a template puts it back in the title; a saved post opens with it in the body.
  * What the post holds and what the buttons do lives in usePostDraft.
  */
 export function PostEditor(props: PostEditorProps) {
@@ -205,11 +206,14 @@ export function PostEditor(props: PostEditorProps) {
     [Hotkeys.SAVE, () => draft.canSave && void draft.save()],
     [Hotkeys.FULL_SCREEN, () => updateFullScreen((on) => !on)],
   ])
+  const titleInput = useTitleFocusAfterFill(draft.filled)
+  const { editor: bodyEditor, onFocus: focusBodyOnTab } = useBodyFocusOnTab()
   const making = useTemplateMaking({ title: draft.title, savedSlug: draft.savedSlug, unsaved: draft.unsaved, save: draft.save })
   return (
     <FullScreenContext value={{ on: fullScreen, toggle: () => updateFullScreen((on) => !on) }}>
       <form className={fullScreen ? 'post-editor post-editor-full-screen' : 'post-editor'} aria-label="글 작성"
-        onSubmit={(event) => event.preventDefault()} onKeyDown={conflict.activity}>
+        onSubmit={(event) => event.preventDefault()} onKeyDown={conflict.activity}
+        onFocus={focusBodyOnTab}>
         <EditConflict conflict={conflict} mine={draft.content} />
         <TemplateInfoFields info={templateInfo} />
         <div className="post-editor-title-line">
@@ -217,6 +221,7 @@ export function PostEditor(props: PostEditorProps) {
             name="title"
             label="제목"
             autoFocus={initial === undefined}
+            inputRef={titleInput}
             placeholder={`제목 (최대 ${POST_TITLE_MAX_LENGTH}자)`}
             value={draft.title}
             onEdit={draft.editTitle}
@@ -253,6 +258,7 @@ export function PostEditor(props: PostEditorProps) {
         </div>
         <ReplacedMediaContext value={draft.replaceMedia}>
           <MDXEditor
+            ref={bodyEditor}
             key={draft.filled}
             className="post-editor-body mdxeditor-full-height"
             contentEditableClassName="post-editor-content"
