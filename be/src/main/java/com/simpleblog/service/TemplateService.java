@@ -124,7 +124,7 @@ public class TemplateService {
 		CopiedContent copied = source == null ? new CopiedContent("", List.of())
 				: this.mediaCopier.copy(source.content(), authorId, (image) -> this.mediaSlug.copiedForTemplate(image, slug));
 		Post template = Post.templateOf(authorId, input.name(), slug, copied.content(), source == null ? null : source.hashTags(), PostSource.EDITOR,
-				utcNow());
+				siteNow());
 		template.signedAs(nickOf(authorId));
 		Post saved = this.postRepository.save(template);
 		PostTemplate row = this.templateRepository.save(PostTemplate.of(saved, input.name(), purposeOf(input.purpose())));
@@ -143,7 +143,7 @@ public class TemplateService {
 			.orElseThrow(() -> new PostNotFoundException(slug));
 		requireValidName(update.name(), update.purpose());
 		if (!update.name().equals(template.title())) {
-			template.revise(update.name(), template.slug(), template.content(), null, PostSource.EDITOR, utcNow());
+			template.revise(update.name(), template.slug(), template.content(), null, PostSource.EDITOR, siteNow());
 			this.events.publishEvent(new PostSaved(template.id()));
 		}
 		row.rename(update.name(), purposeOf(update.purpose()));
@@ -199,7 +199,8 @@ public class TemplateService {
 		return purpose == null || purpose.isBlank() ? null : purpose.strip();
 	}
 
-	private LocalDateTime utcNow() {
+	/** Now in KST, in whole seconds like the spec's date format. */
+	private LocalDateTime siteNow() {
 		return LocalDateTime.now(this.clock).truncatedTo(ChronoUnit.SECONDS);
 	}
 

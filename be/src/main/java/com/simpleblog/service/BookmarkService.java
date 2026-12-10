@@ -74,7 +74,7 @@ public class BookmarkService {
 		if (this.bookmarkRepository.existsByOwnerIdAndPostId(ownerId, post.id())) {
 			throw new DuplicateBookmarkException("The post is bookmarked already: " + slug);
 		}
-		Bookmark saved = this.bookmarkRepository.save(Bookmark.of(ownerId, post, nameOfTitle(post.title()), utcNow()));
+		Bookmark saved = this.bookmarkRepository.save(Bookmark.of(ownerId, post, nameOfTitle(post.title()), siteNow()));
 		return BookmarkInfo.from(saved);
 	}
 
@@ -82,7 +82,7 @@ public class BookmarkService {
 	@Transactional
 	public BookmarkInfo rename(long ownerId, long id, String name) {
 		Bookmark bookmark = owned(ownerId, id);
-		bookmark.rename(validName(name), utcNow());
+		bookmark.rename(validName(name), siteNow());
 		return BookmarkInfo.from(bookmark);
 	}
 
@@ -167,7 +167,8 @@ public class BookmarkService {
 		return text;
 	}
 
-	private LocalDateTime utcNow() {
+	/** Now in KST, in whole seconds like the spec's date format. */
+	private LocalDateTime siteNow() {
 		return LocalDateTime.now(this.clock).truncatedTo(ChronoUnit.SECONDS);
 	}
 

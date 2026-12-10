@@ -48,20 +48,20 @@ public class Bookmark {
 	}
 
 	/** A bookmark of the post, not pinned, named as given. */
-	public static Bookmark of(long ownerId, Post post, String name, LocalDateTime utcNow) {
+	public static Bookmark of(long ownerId, Post post, String name, LocalDateTime now) {
 		Bookmark bookmark = new Bookmark();
 		bookmark.ownerId = ownerId;
 		bookmark.postId = post.id();
 		bookmark.postSlug = post.slug();
 		bookmark.name = name;
-		bookmark.createdAt = utcNow;
+		bookmark.createdAt = now;
 		return bookmark;
 	}
 
 	/** A new name, which counts as a modification. */
-	public void rename(String name, LocalDateTime utcNow) {
+	public void rename(String name, LocalDateTime now) {
 		this.name = name;
-		this.modifiedAt = utcNow;
+		this.modifiedAt = now;
 	}
 
 	/** A new name and order from arranging the display, which is not a modification. */

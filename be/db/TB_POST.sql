@@ -12,9 +12,9 @@ CREATE TABLE IF NOT EXISTS TB_POST (
   AUTHOR_NICK VARCHAR(60) NULL,
   HASH_TAGS VARCHAR(200) NULL,
   SNS_LINK VARCHAR(2048) NULL,
-  CREATED_DATETIME DATETIME(6) NOT NULL COMMENT 'UTC',
-  PUBLISHED_DATETIME DATETIME(6) NULL COMMENT 'UTC; first published, kept when back to draft',
-  MODIFIED_DATETIME DATETIME(6) NOT NULL COMMENT 'UTC',
+  CREATED_DATETIME DATETIME(6) NOT NULL COMMENT 'KST',
+  PUBLISHED_DATETIME DATETIME(6) NULL COMMENT 'KST; first published, kept when back to draft',
+  MODIFIED_DATETIME DATETIME(6) NOT NULL COMMENT 'KST',
   VERSION BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'saves so far; the optimistic lock',
   MODIFIED_SOURCE VARCHAR(20) NULL COMMENT 'editor or mcp; null before it was recorded',
   THUMBNAIL_URL VARCHAR(2048) NULL COMMENT 'source of the first image as written in the content; null until processed',
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS TB_POST (
 
 -- A table created before the publish time was kept gets its column and index, and its published rows count as published
 -- when they were created:
--- ALTER TABLE TB_POST ADD COLUMN PUBLISHED_DATETIME DATETIME(6) NULL COMMENT 'UTC; first published, kept when back to draft'
+-- ALTER TABLE TB_POST ADD COLUMN PUBLISHED_DATETIME DATETIME(6) NULL COMMENT 'KST; first published, kept when back to draft'
 --   AFTER CREATED_DATETIME, ADD INDEX IDX_TB_POST_PUBLISHED_DATETIME (PUBLISHED_DATETIME DESC);
 -- UPDATE TB_POST SET PUBLISHED_DATETIME = CREATED_DATETIME WHERE STATUS = 'publish';
 

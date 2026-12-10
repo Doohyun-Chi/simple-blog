@@ -22,7 +22,7 @@ columns
   itself is not in the table: it is a file in the media directory named like location with the type's extension
   (`{uuid}.png` → `{uuid}.drawio`). Beside it is the source made simple for an AI reader, with the type's simplified
   extension (`{uuid}.drawio.ai`)
-- date: registered zoned datetime
+- date: registered datetime in KST
 - owner_id: registered User ID
 
 indexes
@@ -36,7 +36,7 @@ columns
 - id: unique identifier, 1~100 are reserved and increment begins from 101
 - email: unique user's email
 - provider: google or naver or etc.
-- registered_date: registered date
+- registered_date: registered datetime in KST
 
 indexes
 - unique index for id as the primary key
@@ -59,9 +59,9 @@ columns
 - author_nick: user's nick name configured in the tb_user. If not specified, null as well.
 - hash_tags: hash tags in text, split by comma or whitespace, each token with its leading # removed (see Hashtag scheme). Kept as the author wrote it; tb_hashtag and tb_hashtag_ref are derived from it
 - sns_link: linked LinkedIn link if exists
-- created_datetime: zoned datetime
-- published_datetime: zoned datetime, set when the post is first published and kept when it goes back to draft; null until then
-- modified_datetime: zoned datetime
+- created_datetime: datetime in KST
+- published_datetime: datetime in KST, set when the post is first published and kept when it goes back to draft; null until then
+- modified_datetime: datetime in KST
 - version: bigint unsigned, 0 for a new post and 1 more with each save; the optimistic lock (JPA `@Version`) and the number the editor and MCP send back to prove what they read. Default 0.
 - modified_source: where the last save came from, `editor` or `mcp` (PostSource); null for a row saved before it was recorded. No check constraint.
 - thumbnail_url: the source of the first image of the content, as written there (internal, external or relative; a relative one is kept as is and completed with the request origin when read). Null until the post is processed or when the content has no image. Filled after each save by the post processing, never by the save itself
@@ -104,7 +104,7 @@ columns
 - post_slug: slug for the post, redundency for performance
 - name: bookmark name, not null and it comes from the post's title at the registration time.
 - sort_order: display order, integer and default is 0
-- created_date: created date and time
+- created_date: created date and time in KST
 - owner_id: owner's user id
 
 indexes
@@ -145,7 +145,7 @@ columns:
 - working_slug: slug for the working place, default is 'my-working-places'
 - idle_interval: minutes without typing after which the editor counts as idle and checks the post's version at the next keystroke. 1 to 60, checked by the backend, no check constraint. Default 5.
 - mcp_access_key: access key such as jwt token, backend only manipulate it with revoke request.
-- modified_date: datetime for creation and modification.
+- modified_date: datetime in KST for creation and modification.
 
 ## Post social (like) scheme
 See the blog post `architecture-for-social-features`. A like is a request put on a queue; one consumer applies the
@@ -193,7 +193,7 @@ columns
 - tag_key: tag_word in lower case (`Locale.ROOT`), what lookups and the uniqueness use
 - ref_count: number of the rows of tb_hashtag_ref of the tag, never negative. Changed only when a ref row is really inserted or deleted
   (`ref_count = ref_count + 1`, `- 1` only while above 0); never recounted with a group by except by the rebuild API
-- created_datetime: zoned datetime
+- created_datetime: datetime in KST
 
 indexes
 - unique index for id
