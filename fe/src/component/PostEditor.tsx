@@ -191,7 +191,8 @@ interface PostEditorProps {
  * backend refuses longer ones. The slug is limited to the characters the spec allows as it is typed. 공개 saves
  * the post as published, 공개 취소 takes it back to draft and 삭제 deletes it, both after asking. The hashtags are typed
  * with or without # and sent as the comma separated stored text. A new post opens with the focus in the title, which the tab key
- * takes on to the template button, the slug and the body, not the toolbar buttons; choosing a template puts it back in the title; a saved post opens with it in the body.
+ * takes on to the template button, the slug and the body, not the toolbar buttons; choosing a template puts it back in
+ * the title. A saved post opens with the focus in the body.
  * What the post holds and what the buttons do lives in usePostDraft.
  */
 export function PostEditor(props: PostEditorProps) {
