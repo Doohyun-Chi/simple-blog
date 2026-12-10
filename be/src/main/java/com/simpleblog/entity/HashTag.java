@@ -24,10 +24,10 @@ public class HashTag {
 	@Column(name = "ID")
 	private Long id;
 
-	@Column(name = "TAG_WORD", nullable = false)
+	@Column(name = "TAG_WORD", nullable = false, length = 200)
 	private String word;
 
-	@Column(name = "TAG_KEY", nullable = false)
+	@Column(name = "TAG_KEY", nullable = false, length = 200)
 	private String tagKey;
 
 	@Column(name = "REF_COUNT", nullable = false)
