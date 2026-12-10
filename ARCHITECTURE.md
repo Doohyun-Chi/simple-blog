@@ -8,4 +8,4 @@
 | 첫 화면의 주목할 글 (좋아요 상위) | [architecture-for-post-highlights](https://www.chidoo.me/post/architecture-for-post-highlights) | 구현 완료 (main, 운영 인덱스 적용) | [retro-post-highlights](https://www.chidoo.me/post/retro-post-highlights) |
 | 포스트 후처리 - 썸네일·요약의 비동기 생성 | [architecture-for-post-processing-for-post](https://www.chidoo.me/post/architecture-for-post-processing-for-post) | 구현 완료 (main, 운영 반영) | [retro-post-processing-for-post](https://www.chidoo.me/post/retro-post-processing-for-post) |
 | 포스트 버전 관리 - 저장 시 버전 백업과 이력 조회 | [architecture-for-post-content-versioning](https://www.chidoo.me/post/architecture-for-post-content-versioning) | 구현 완료 (main) | [retro-post-content-versioning](https://www.chidoo.me/post/retro-post-content-versioning) |
-| 해시태그 - 태그 링크, 태그별 글 목록, 태그 클라우드 | [architecture-for-hashtag](https://www.chidoo.me/post/architecture-for-hashtag) | 설계 중 | |
+| 해시태그 - 태그 링크, 태그별 글 목록, 태그 클라우드 | [architecture-for-hashtag](https://www.chidoo.me/post/architecture-for-hashtag) | 구현 완료 (main, 운영 반영 전) | [retro-hashtag](https://www.chidoo.me/post/retro-hashtag) |
