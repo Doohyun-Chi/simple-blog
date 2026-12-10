@@ -9,6 +9,7 @@ export type Route =
   | { kind: 'books' }
   | { kind: 'user' }
   | { kind: 'bookmark' }
+  | { kind: 'tags' }
   | { kind: 'edit'; slug: string }
   | { kind: 'search'; queryType: PostQueryType; query: string }
   | { kind: 'notFound'; path: string }
@@ -27,6 +28,9 @@ export const USER_PATH = '/user'
 
 /** The management page of the signed-in user's bookmarks, linked as `책갈피` from the navigation. */
 export const BOOKMARK_PATH = '/bookmark'
+
+/** The tag cloud, linked as `태그` from the navigation. */
+export const TAGS_PATH = '/tags'
 
 /** Matches /edit/{slug}: the area for revising an existing post, linked as `편집하기` from the post. */
 const EDIT_PATH = /^\/edit\/([^/]+)\/?$/
@@ -54,7 +58,7 @@ function homeRoute(pathname: string, search: string): Route | null {
 }
 
 /** A route at a fixed path, with or without a trailing slash. */
-function fixedRoute(path: string, kind: 'list' | 'books' | 'user' | 'bookmark'): RouteMatcher {
+function fixedRoute(path: string, kind: 'list' | 'books' | 'user' | 'bookmark' | 'tags'): RouteMatcher {
   return (pathname) => (trimmedPath(pathname) === path ? { kind } : null)
 }
 
@@ -99,6 +103,7 @@ const ROUTE_MATCHERS: RouteMatcher[] = [
   fixedRoute(BOOKS_PATH, 'books'),
   fixedRoute(USER_PATH, 'user'),
   fixedRoute(BOOKMARK_PATH, 'bookmark'),
+  fixedRoute(TAGS_PATH, 'tags'),
   searchRoute,
   slugRoute(EDIT_PATH, 1, (_match, slug) => ({ kind: 'edit', slug })),
   slugRoute(CONTENT_PATH, SLUG_INDEX, (match, slug) => ({ kind: 'content', type: match[TYPE_INDEX] as PostType, slug })),

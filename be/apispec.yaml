@@ -462,7 +462,12 @@ paths:
             How query is matched. keyword: case-insensitive substring match against tb_post.title or
             tb_post.content; a post matches if either contains the query. The content match runs on the
             stored content, so it can also hit block comments and markup.
-            tag: reserved; the matching rule is not defined yet and the server responds with 501.
+            tag: the posts that carry the hash tag in query, a hash tag being one token of tb_post.hash_tags (split by comma or
+            whitespace, the leading # removed). query is one token, without the #, matched exactly but ignoring case; the
+            posts come from tb_hashtag_ref, so every post of type post that carries the tag is a candidate, and the rest of
+            the rules (published posts plus the signed-in user's own, scope, order, limit, offset, view, the response) are
+            those of keyword. A tag no post carries gives an empty list, not an error. A query with a comma, whitespace or a
+            leading # is not a token and matches nothing. Without query, tag lists the same posts as keyword does.
           schema:
             type: string
             enum:
@@ -553,8 +558,75 @@ paths:
           description: >
             query is present but empty or whitespace-only, queryType is not one of the allowed values, or limit is
             not an integer from 1 to 100, offset is negative or not an integer, or view is not one of the allowed values. The response body is not part of the contract.
-        '501':
-          description: queryType is tag, which is not implemented yet. The response body is not part of the contract.
+  /public/api/v1/hashtags:
+    get:
+      summary: List the hash tags, the most used first
+      description: >
+        Returns the hash tags that at least one post carries (tb_hashtag.ref_count above 0), for the tag cloud. Order:
+        ref_count descending, then word ascending. `word` is the spelling the tag was first saved with, `count` its ref_count, the
+        number of posts of type post that carry it, whatever their status: a tag only a draft carries is listed too. The
+        answer is the same for every requester and needs no sign-in. A tag is not listed until the post processing that follows a
+        save has recorded it, shortly after the save.
+      operationId: listOfHashtags
+      tags:
+        - Hashtags
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: >
+            How many hash tags at most, 1 to 200. A missing or empty limit is the default, 100. A value outside 1 to 200, or
+            not an integer, is rejected with 400.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 100
+          example: 50
+      responses:
+        '200':
+          description: The hash tags, an empty list when no post carries one
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HashtagList'
+              example:
+                hashtags:
+                  - word: Java
+                    count: 12
+                  - word: spring
+                    count: 7
+        '400':
+          description: limit is not an integer from 1 to 200. The response body is not part of the contract.
+  /internal/api/v1/hashtags:
+    put:
+      summary: Rebuild the hash tags from the posts
+      description: >
+        Builds tb_hashtag_ref and tb_hashtag again from the current tb_post.hash_tags of every post of type post, whatever its
+        status, in one transaction and before the answer: it deletes every tb_hashtag_ref row, makes the tags of the posts
+        (a tag matches a tb_hashtag row by tag_key, the lower case of its word, and a missing one is added with the spelling met
+        first), inserts the refs, and sets every tb_hashtag.ref_count to the number of its refs, 0 for a tag no post carries. No
+        tb_hashtag row is deleted. It never reads the history of a post. Running it again gives the same result, so it
+        introduces the hash tags and mends refs and counts that a failed post processing left wrong. A save made while it runs may
+        be counted wrongly; run it when the blog is quiet and run it again if so.
+        Only a call from the server itself is served: the remote address must be the loopback address and the request must have
+        no `X-Real-IP` header, which every request through nginx has. Any other request is answered with 404, as if the path did
+        not exist. The call needs no sign-in and no CSRF token, e.g. `curl -X PUT http://localhost:8080/internal/api/v1/hashtags`.
+      operationId: rebuildHashtags
+      tags:
+        - Hashtags
+      responses:
+        '200':
+          description: The rebuild is done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HashtagRebuild'
+              example:
+                postCount: 214
+                tagCount: 96
+        '404':
+          description: The request did not come from the server itself. The response body is not part of the contract.
   /public/api/v1/highlights:
     get:
       summary: List the posts readers like most
@@ -1899,8 +1971,8 @@ components:
           type: string
           maxLength: 200
           description: >
-            Optional. tb_post.hash_tags: the hash tags separated by commas, without the `#` prefix (e.g. `경영,KPI`),
-            stored as sent, at most 200 characters in all (the column is VARCHAR(200)); a longer text is rejected with 400. An empty string removes every tag. Left out, a created post has none and an updated post
+            Optional. tb_post.hash_tags: the hash tags separated by commas or whitespace, without the `#` prefix (e.g. `경영,KPI`; a
+            leading `#` of a tag is ignored, so are empty tags), stored as sent, at most 200 characters in all (the column is VARCHAR(200)); a longer text is rejected with 400. An empty string removes every tag. Left out, a created post has none and an updated post
             keeps its tags.
           examples:
             - 경영,KPI
@@ -1932,6 +2004,42 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PostSummary'
+    HashtagList:
+      type: object
+      required:
+        - hashtags
+      properties:
+        hashtags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hashtag'
+    Hashtag:
+      type: object
+      required:
+        - word
+        - count
+      properties:
+        word:
+          type: string
+          description: The spelling the tag was saved with first, without the #.
+        count:
+          type: integer
+          minimum: 1
+          description: The number of posts of type post that carry the tag, whatever their status.
+    HashtagRebuild:
+      type: object
+      required:
+        - postCount
+        - tagCount
+      properties:
+        postCount:
+          type: integer
+          minimum: 0
+          description: The number of posts of type post that were read, with or without hash tags.
+        tagCount:
+          type: integer
+          minimum: 0
+          description: The number of tb_hashtag rows after the rebuild, those with a ref_count of 0 included.
     HighlightList:
       type: object
       required:

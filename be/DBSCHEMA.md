@@ -57,7 +57,7 @@ columns
 - content: longtext for markdown contents
 - author_id: user id referenced from tb_user
 - author_nick: user's nick name configured in the tb_user. If not specified, null as well.
-- hash_tags: comma separated hash tags in text
+- hash_tags: hash tags in text, split by comma or whitespace, each token with its leading # removed (see Hashtag scheme). Kept as the author wrote it; tb_hashtag and tb_hashtag_ref are derived from it
 - sns_link: linked LinkedIn link if exists
 - created_datetime: zoned datetime
 - published_datetime: zoned datetime, set when the post is first published and kept when it goes back to draft; null until then
@@ -178,3 +178,38 @@ indexes
 - index for social_count: reads the posts with the most likes without sorting every row (GET /public/api/v1/highlights). The DDL is applied to production by hand.
 
 Deleting a post removes its rows of both tables; no foreign key holds post_id.
+
+## Hashtag scheme
+See the blog post `architecture-for-hashtag`. The tags of the posts of type post (any status; pages and templates have none) are
+derived from tb_post.hash_tags after each save, and rebuilt on demand by `PUT /internal/api/v1/hashtags`.
+
+A tag is a token of hash_tags: split by comma or whitespace, the leading # removed, empty tokens dropped. Tags are the same word
+regardless of case; the spelling saved first is the one shown.
+
+table name: tb_hashtag
+columns
+- id: unique identifier
+- tag_word: the spelling the tag was saved with first, kept for display
+- tag_key: tag_word in lower case (`Locale.ROOT`), what lookups and the uniqueness use
+- ref_count: number of the rows of tb_hashtag_ref of the tag, never negative. Changed only when a ref row is really inserted or deleted
+  (`ref_count = ref_count + 1`, `- 1` only while above 0); never recounted with a group by except by the rebuild API
+- created_datetime: zoned datetime
+
+indexes
+- unique index for id
+- unique index for tag_key: case-insensitive uniqueness that does not depend on the collation (H2 in tests behaves the same)
+- index for ref_count: reads the tags with the most posts without sorting every row (GET /public/api/v1/hashtags)
+
+A row stays when its ref_count reaches 0; the tag cloud shows only the tags with ref_count above 0.
+
+table name: tb_hashtag_ref
+columns
+- tag_id: tag ID from tb_hashtag
+- post_id: post ID from tb_post
+
+indexes
+- primary key composite with tag_id and post_id: one row per tag and post, and the tag's posts are read by it
+- index for post_id: finds the tags of a post when it is deleted
+
+No foreign key and no CHECK constraint hold tag_id and post_id. Deleting a post removes its rows of tb_hashtag_ref and takes 1 from
+the ref_count of each of their tags. The DDL is applied to production by hand.

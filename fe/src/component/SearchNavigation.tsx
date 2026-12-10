@@ -1,10 +1,10 @@
-import { IconBookmarks, IconBooks, IconLogin, IconMenu2 } from '@tabler/icons-react'
+import { IconBookmarks, IconBooks, IconLogin, IconMenu2, IconTags } from '@tabler/icons-react'
 import { Icon, IconButton, TextInput } from 'design-system'
 import { type FormEvent, useState } from 'react'
 import { googleLoginUrl, returnPathOf } from '../model/identityApi.ts'
 import type { LoginFailure, SessionState } from '../model/Identity.ts'
 import { PostType } from '../model/Post.ts'
-import { BOOKMARK_PATH, BOOKS_PATH, contentPath, searchPath, USER_PATH } from '../model/route.ts'
+import { BOOKMARK_PATH, BOOKS_PATH, contentPath, searchPath, TAGS_PATH, USER_PATH } from '../model/route.ts'
 import type { BlogTheme } from '../model/UserSetting.ts'
 import './SearchNavigation.css'
 
@@ -19,6 +19,8 @@ interface SearchNavigationProps {
   booksShown: boolean
   /** Whether the bookmark page is the content shown; its link is marked as the current page. */
   bookmarkShown: boolean
+  /** Whether the tag cloud is the content shown; its link is marked as the current page. */
+  tagsShown: boolean
   /** Who is signed in; shown at the right end of the area. */
   session: SessionState
 }
@@ -70,7 +72,7 @@ function submitSearch(event: FormEvent<HTMLFormElement>) {
  * The search box and the navigation items: the about and working links, the bookshelf and the user. On a narrow screen the
  * items are behind a menu button (see SearchNavigation.css).
  */
-export function SearchNavigation({ theme, currentSlug, currentQuery, booksShown, bookmarkShown, session }: SearchNavigationProps) {
+export function SearchNavigation({ theme, currentSlug, currentQuery, booksShown, bookmarkShown, tagsShown, session }: SearchNavigationProps) {
   const [open, updateOpen] = useState(false)
   return (
     <nav className="search-nav" aria-label="Site">
@@ -84,6 +86,9 @@ export function SearchNavigation({ theme, currentSlug, currentQuery, booksShown,
         <PostLink name={theme.workingName} slug={theme.workingSlug} currentSlug={currentSlug} />
         <a className="search-nav-link search-nav-item" href={BOOKMARK_PATH} page-current={bookmarkShown ? 'selected' : undefined}>
           <Icon icon={IconBookmarks} />책갈피
+        </a>
+        <a className="search-nav-link search-nav-item" href={TAGS_PATH} page-current={tagsShown ? 'selected' : undefined}>
+          <Icon icon={IconTags} />태그
         </a>
         <a className="search-nav-link search-nav-item" href={BOOKS_PATH} page-current={booksShown ? 'selected' : undefined}>
           <Icon icon={IconBooks} />내서재

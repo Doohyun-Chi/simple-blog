@@ -20,6 +20,7 @@ import { useReplayPending } from '../model/useReplayPending.ts'
 import { useSession } from '../model/useSession.ts'
 import { BookmarkPage } from './BookmarkPage.tsx'
 import { BookShelf } from './BookShelf.tsx'
+import { HashTagCloudPage } from './HashTagCloudPage.tsx'
 import { HomePage } from './HomePage.tsx'
 import { PostList } from './PostList.tsx'
 import { PostReader } from './PostReader.tsx'
@@ -54,6 +55,7 @@ const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
   books: (_route, { session }) => <BookShelf canWrite={session.status === 'signedIn'} />,
   edit: (route, { session }) => <SignInGate session={session} need="글을 쓰려면"><PostReviser key={route.slug} slug={route.slug} /></SignInGate>,
   bookmark: (_route, { session }) => <SignInGate session={session} need="책갈피를 보려면"><BookmarkPage /></SignInGate>,
+  tags: () => <HashTagCloudPage />,
   user: (_route, { session }) => <SignInGate session={session} need="사용자 정보를 보려면"><UserSettingPage /></SignInGate>,
   notFound: (route) => <StatusMessage>Not found: <code>{route.path}</code></StatusMessage>,
   search: (route) => <PostSearch key={`${route.queryType}:${route.query}`} queryType={route.queryType} query={route.query} />,
@@ -116,6 +118,7 @@ export function MainPage() {
           currentQuery={currentQuery(route)}
           booksShown={route.kind === 'books'}
           bookmarkShown={route.kind === 'bookmark'}
+          tagsShown={route.kind === 'tags'}
           session={context.session}
         />
         <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)}>

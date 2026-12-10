@@ -1,0 +1,17 @@
+.hash-tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25em 0.75em;
+  margin-top: 1.5em;
+}
+
+.hash-tag-cloud-word {
+  font-weight: 700;
+  color: var(--ds-color-success-text);
+  text-decoration: none;
+}
+
+.hash-tag-cloud-word:hover {
+  text-decoration: underline;
+}

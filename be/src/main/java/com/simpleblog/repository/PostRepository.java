@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import com.simpleblog.dto.FeedRow;
 import com.simpleblog.dto.PostContent;
+import com.simpleblog.dto.PostHashTags;
 import com.simpleblog.dto.PostHighlight;
 import com.simpleblog.dto.SitemapRow;
 import com.simpleblog.dto.PostSummary;
@@ -52,6 +53,32 @@ public interface PostRepository extends Repository<Post, Long> {
 			  and (lower(p.title) like :pattern escape '\\' or lower(p.content) like :pattern escape '\\')
 			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
 	List<PostSummary> listOfPostCardsContaining(String pattern, long viewerId, boolean mine, Pageable pageable);
+
+	/**
+	 * The posts that carry the tag with this key, with the exposure and the order of {@link #listOfPostsContaining}. The tag comes from
+	 * TB_HASHTAG_REF, so a post of type post that carries it is found whatever its status; the status decides who sees it.
+	 */
+	@Query("""
+			select new com.simpleblog.dto.PostSummary(p.id, p.title, p.slug, p.status, p.createdAt, p.publishedAt, p.authorNick)
+			from Post p, HashTagRef r, HashTag t
+			where t.tagKey = :tagKey and r.tagId = t.id and r.postId = p.id
+			  and p.type = com.simpleblog.entity.PostType.POST
+			  and (p.status = com.simpleblog.entity.PostStatus.PUBLISH or p.authorId = :viewerId)
+			  and (:mine = false or p.authorId = :viewerId)
+			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
+	List<PostSummary> listOfPostsTagged(String tagKey, long viewerId, boolean mine, Pageable pageable);
+
+	/** The same posts as {@link #listOfPostsTagged} with the thumbnail and the excerpt the post processing kept, for the card view. */
+	@Query("""
+			select new com.simpleblog.dto.PostSummary(p.id, p.title, p.slug, p.status, p.createdAt, p.publishedAt, p.authorNick,
+			  p.thumbnailUrl, p.postSummary)
+			from Post p, HashTagRef r, HashTag t
+			where t.tagKey = :tagKey and r.tagId = t.id and r.postId = p.id
+			  and p.type = com.simpleblog.entity.PostType.POST
+			  and (p.status = com.simpleblog.entity.PostStatus.PUBLISH or p.authorId = :viewerId)
+			  and (:mine = false or p.authorId = :viewerId)
+			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
+	List<PostSummary> listOfPostCardsTagged(String tagKey, long viewerId, boolean mine, Pageable pageable);
 
 	/**
 	 * The published posts with at least one like, most liked first, then the latest published, then the highest id. The pageable only
@@ -118,6 +145,18 @@ public interface PostRepository extends Repository<Post, Long> {
 	/** The content and the version of the row with this id; empty when it is gone. */
 	@Query("select new com.simpleblog.dto.PostContent(p.content, p.version) from Post p where p.id = :id")
 	Optional<PostContent> contentOf(Long id);
+
+	/** The hash tags and the version of the post with this id; empty when it is gone or is not of type post, which has no tags. */
+	@Query("""
+			select new com.simpleblog.dto.PostHashTags(p.id, p.version, p.hashTags) from Post p
+			where p.id = :id and p.type = com.simpleblog.entity.PostType.POST""")
+	Optional<PostHashTags> hashTagsOf(Long id);
+
+	/** The hash tags of every post of type post, whatever its status, which the rebuild of the tags reads. */
+	@Query("""
+			select new com.simpleblog.dto.PostHashTags(p.id, p.version, p.hashTags) from Post p
+			where p.type = com.simpleblog.entity.PostType.POST order by p.id""")
+	List<PostHashTags> listOfHashTags();
 
 	/** The ids of every post, page and template, the rows the migration queues. */
 	@Query("select p.id from Post p order by p.id")
