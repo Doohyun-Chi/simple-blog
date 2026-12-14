@@ -41,6 +41,7 @@ import {
 import { FullScreenContext } from '../model/FullScreen.ts'
 import { Hotkeys, useHotkeys } from '../model/hotkeys.ts'
 import { ReplacedMediaContext } from '../model/ReplacedMedia.ts'
+import { contentPath } from '../model/route.ts'
 import { uploadFailureText } from '../model/Media.ts'
 import { mediaFileUrl, uploadImage } from '../model/mediaApi.ts'
 import { useBodyFocusOnTab, useTitleFocus } from '../model/useEditorFocus.ts'
@@ -206,6 +207,7 @@ export function PostEditor(props: PostEditorProps) {
   useHotkeys([
     [Hotkeys.SAVE, () => draft.canSave && void draft.save()],
     [Hotkeys.FULL_SCREEN, () => updateFullScreen((on) => !on)],
+    [Hotkeys.TOGGLE_VIEW, () => initial !== undefined && window.location.assign(contentPath(contentType, draft.savedSlug))],
   ])
   const { title: titleInput, focusTitle } = useTitleFocus()
   const { editor: bodyEditor, onFocusCapture: focusBodyOnTab } = useBodyFocusOnTab()
