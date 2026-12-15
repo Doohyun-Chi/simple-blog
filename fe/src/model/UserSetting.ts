@@ -47,7 +47,7 @@ export interface BlogTheme {
 /** The theme of a visitor who is not signed in, and of the user until it is saved (fe/DESIGN.md, Navigation). Same as the backend's defaults. */
 export const DEFAULT_THEME: BlogTheme = {
   mainTheme: 'For Vibers',
-  subTheme: 'from Architecture to daily logs',
+  subTheme: 'from Architecture to Daily logs',
   aboutName: '나의 꿈',
   aboutSlug: 'about',
   workingName: '제가 일하는 곳은?',
