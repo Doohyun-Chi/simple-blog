@@ -19,7 +19,7 @@ public class UserSetting {
 
 	public static final String DEFAULT_MAIN_THEME = "For Vibers";
 
-	public static final String DEFAULT_SUB_THEME = "from Architecture to daily logs";
+	public static final String DEFAULT_SUB_THEME = "from Architecture to Daily logs";
 
 	public static final String DEFAULT_ABOUT_NAME = "나의 꿈";
 

@@ -48,7 +48,7 @@ class UserSettingControllerTests {
 			.andExpect(jsonPath("$.email").value("a@example.com"))
 			.andExpect(jsonPath("$.nick").value(org.hamcrest.Matchers.nullValue()))
 			.andExpect(jsonPath("$.mainTheme").value("For Vibers"))
-			.andExpect(jsonPath("$.subTheme").value("from Architecture to daily logs"))
+			.andExpect(jsonPath("$.subTheme").value("from Architecture to Daily logs"))
 			.andExpect(jsonPath("$.aboutName").value("나의 꿈"))
 			.andExpect(jsonPath("$.aboutSlug").value("about"))
 			.andExpect(jsonPath("$.workingName").value("제가 일하는 곳은?"))
