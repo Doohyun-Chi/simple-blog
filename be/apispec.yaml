@@ -371,8 +371,8 @@ paths:
               example:
                 email: owner@example.com
                 nick: Dreaming for the Future
-                mainTheme: Dreaming for the Future
-                subTheme: 영원한 개발자를 향해
+                mainTheme: For Vibers
+                subTheme: from Architecture to daily logs
                 aboutName: 나의 꿈
                 aboutSlug: about
                 workingName: 제가 일하는 곳은?
@@ -1715,11 +1715,11 @@ components:
         mainTheme:
           type: string
           maxLength: 256
-          description: tb_user_setting.main_theme, the main title of the blog shown in the header. Default `Dreaming for the Future`.
+          description: tb_user_setting.main_theme, the main title of the blog shown in the header. Default `For Vibers`.
         subTheme:
           type: string
           maxLength: 256
-          description: tb_user_setting.sub_theme, the sub title shown under it, linked to the about page. Default `영원한 개발자를 향해`.
+          description: tb_user_setting.sub_theme, the sub title shown under it, linked to the about page. Default `from Architecture to daily logs`.
         aboutName:
           type: string
           maxLength: 100
