@@ -372,7 +372,7 @@ paths:
                 email: owner@example.com
                 nick: Dreaming for the Future
                 mainTheme: For Vibers
-                subTheme: from Architecture to daily logs
+                subTheme: from Architecture to Daily logs
                 aboutName: 나의 꿈
                 aboutSlug: about
                 workingName: 제가 일하는 곳은?
@@ -1719,7 +1719,7 @@ components:
         subTheme:
           type: string
           maxLength: 256
-          description: tb_user_setting.sub_theme, the sub title shown under it, linked to the about page. Default `from Architecture to daily logs`.
+          description: tb_user_setting.sub_theme, the sub title shown under it, linked to the about page. Default `from Architecture to Daily logs`.
         aboutName:
           type: string
           maxLength: 100
