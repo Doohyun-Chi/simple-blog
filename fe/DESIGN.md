@@ -10,8 +10,8 @@
 별도의 페이지 지정이 없는 루트(`/` 혹은 표시 없음)로 지정된 경우, 전체 페이지 목록을 카드 형식으로 표시한다.
 
 ### Header
-'Dreaming for the Future' 라는 표제어를 표시하고, 바로 이어 '영원한 개발자를 향해'라는 부제어 문구를 표시한다.
-표제어(main theme): Dreaming for the Future: 2.5em
+'For Vibers' 라는 표제어를 표시하고, 바로 이어 'from Architecture to daily logs'라는 부제어 문구를 표시한다.
+표제어(main theme): For Vibers: 2.5em
 부제어(sub theme): 영원한 개발자를 향해: 1.2em
 영역 높이: 6em
 텍스트는 영역의 중간에 배치한다.
