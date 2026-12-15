@@ -137,8 +137,8 @@ table name: tb_user_setting
 columns:
 - user_id: unique identifier from the user table
 - nick: personal nick name, default is null. Less than 60 chars. 
-- main_theme: main title for the blog, less than 256 chars. Default is 'Dreaming for the Future'.
-- sub_theme: sub title for the blog, less than 256 chars. Default is '영원한 개발자를 향해'.
+- main_theme: main title for the blog, less than 256 chars. Default is 'For Vibers'.
+- sub_theme: sub title for the blog, less than 256 chars. Default is 'from Architecture to Daily logs'.
 - about_name: display text for the about in the heading area, default is '나의 꿈'
 - about_slug: slug for the about, default is 'about';
 - working_name: display text for the working palce in the heading area, default is '제가 일하는 곳은?'

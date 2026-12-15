@@ -47,8 +47,8 @@ class UserSettingControllerTests {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.email").value("a@example.com"))
 			.andExpect(jsonPath("$.nick").value(org.hamcrest.Matchers.nullValue()))
-			.andExpect(jsonPath("$.mainTheme").value("Dreaming for the Future"))
-			.andExpect(jsonPath("$.subTheme").value("영원한 개발자를 향해"))
+			.andExpect(jsonPath("$.mainTheme").value("For Vibers"))
+			.andExpect(jsonPath("$.subTheme").value("from Architecture to Daily logs"))
 			.andExpect(jsonPath("$.aboutName").value("나의 꿈"))
 			.andExpect(jsonPath("$.aboutSlug").value("about"))
 			.andExpect(jsonPath("$.workingName").value("제가 일하는 곳은?"))
@@ -131,7 +131,7 @@ class UserSettingControllerTests {
 	void keepsEachUsersSettingsApart() throws Exception {
 		this.mockMvc.perform(update(BODY, owner())).andExpect(status().isOk());
 		this.mockMvc.perform(get(USER).with(TestUsers.signedInWithId("b@example.com", 102)))
-			.andExpect(jsonPath("$.mainTheme").value("Dreaming for the Future"))
+			.andExpect(jsonPath("$.mainTheme").value("For Vibers"))
 			.andExpect(jsonPath("$.email").value("b@example.com"));
 	}
 

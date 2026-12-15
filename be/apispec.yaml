@@ -240,7 +240,7 @@ paths:
 
         Feed level elements:
 
-        - `title` is the blog's name, `Dreaming for the Future`.
+        - `title` is the blog's name, `For Vibers`.
 
         - `id` and the `link rel="alternate"` are the frontend's origin (`simpleblog.auth.frontend-url`) with `/`; the
         `link rel="self"` is this feed's own URL.
@@ -260,7 +260,7 @@ paths:
         - There is no `summary` or `content`: an entry carries only the title and the link, so a reader follows the link
         to read the post.
 
-        - `author` has the `name` of the blog's writer, `Dreaming for the Future`, as the posts hold no author name yet.
+        - `author` has the `name` of the blog's writer, `For Vibers`, as the posts hold no author name yet.
       operationId: atomFeed
       tags:
         - Feed
@@ -274,7 +274,7 @@ paths:
               example: |
                 <?xml version="1.0" encoding="utf-8"?>
                 <feed xmlns="http://www.w3.org/2005/Atom">
-                  <title>Dreaming for the Future</title>
+                  <title>For Vibers</title>
                   <id>https://www.chidoo.me/</id>
                   <link rel="alternate" href="https://www.chidoo.me/" />
                   <link rel="self" href="https://blog.chidoo.me/public/feed" />
@@ -285,7 +285,7 @@ paths:
                     <link rel="alternate" href="https://www.chidoo.me/post/kpi-power-in-big-company" />
                     <published>2026-11-05T09:45:11+09:00</published>
                     <updated>2026-11-06T10:00:00+09:00</updated>
-                    <author><name>Dreaming for the Future</name></author>
+                    <author><name>For Vibers</name></author>
                   </entry>
                 </feed>
   /public/sitemap.xml:
@@ -371,8 +371,8 @@ paths:
               example:
                 email: owner@example.com
                 nick: Dreaming for the Future
-                mainTheme: Dreaming for the Future
-                subTheme: 영원한 개발자를 향해
+                mainTheme: For Vibers
+                subTheme: from Architecture to Daily logs
                 aboutName: 나의 꿈
                 aboutSlug: about
                 workingName: 제가 일하는 곳은?
@@ -1715,11 +1715,11 @@ components:
         mainTheme:
           type: string
           maxLength: 256
-          description: tb_user_setting.main_theme, the main title of the blog shown in the header. Default `Dreaming for the Future`.
+          description: tb_user_setting.main_theme, the main title of the blog shown in the header. Default `For Vibers`.
         subTheme:
           type: string
           maxLength: 256
-          description: tb_user_setting.sub_theme, the sub title shown under it, linked to the about page. Default `영원한 개발자를 향해`.
+          description: tb_user_setting.sub_theme, the sub title shown under it, linked to the about page. Default `from Architecture to Daily logs`.
         aboutName:
           type: string
           maxLength: 100
