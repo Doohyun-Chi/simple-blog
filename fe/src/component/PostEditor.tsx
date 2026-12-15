@@ -44,7 +44,7 @@ import { ReplacedMediaContext } from '../model/ReplacedMedia.ts'
 import { contentPath } from '../model/route.ts'
 import { uploadFailureText } from '../model/Media.ts'
 import { mediaFileUrl, uploadImage } from '../model/mediaApi.ts'
-import { useBodyFocusOnTab, useTitleFocus } from '../model/useEditorFocus.ts'
+import { useBodyFocusOnOpen, useBodyFocusOnTab, useTitleFocus } from '../model/useEditorFocus.ts'
 import { useEditConflict } from '../model/useEditConflict.ts'
 import { usePostDraft } from '../model/usePostDraft.ts'
 import type { PostVersionHandle } from '../model/usePostVersion.ts'
@@ -211,6 +211,7 @@ export function PostEditor(props: PostEditorProps) {
   ])
   const { title: titleInput, focusTitle } = useTitleFocus()
   const { editor: bodyEditor, onFocusCapture: focusBodyOnTab } = useBodyFocusOnTab()
+  useBodyFocusOnOpen(bodyEditor, initial !== undefined)
   const making = useTemplateMaking({ title: draft.title, savedSlug: draft.savedSlug, unsaved: draft.unsaved, save: draft.save })
   return (
     <FullScreenContext value={{ on: fullScreen, toggle: () => updateFullScreen((on) => !on) }}>
@@ -275,7 +276,6 @@ export function PostEditor(props: PostEditorProps) {
               updateImageNote(null)
             }}
             placeholder="본문"
-            autoFocus={initial !== undefined}
             plugins={plugins}
           />
         </ReplacedMediaContext>
