@@ -1069,7 +1069,9 @@ paths:
         Every template of the signed-in user, whatever its status, and the published templates of other users, read from
         tb_post_template only (no content). The user's own come first, then the others', each group by the last
         modification (tb_post_template.modified_datetime), newest first; at most 50 of each. A template is a row of
-        tb_post whose type is template; it is never listed by `GET /public/api/v1/posts`, the feed or the sitemap.
+        tb_post whose type is template; it is never listed by `GET /public/api/v1/posts`, the feed or the sitemap. Each item
+        also carries the title and slug a post started from it would get today (`startTitle`, `startSlug`), filled by the
+        backend with today's date in KST and the requester's nick name, never the client's clock.
       operationId: listOfTemplates
       tags:
         - Templates
@@ -1093,6 +1095,7 @@ paths:
         content, owned by the user) named `{slug}-by-{template slug}`, with its file and, for a draw.io diagram, its source
         copied, and the content is changed to show the copy. Videos and other content are left as they are. The source row
         is not changed. Without sourceSlug, the template starts empty. The title of the template's row is its name.
+        `titlePattern` and `slugPattern` are kept as given, a blank one as null.
       operationId: createTemplate
       tags:
         - Templates
@@ -1114,6 +1117,8 @@ paths:
         '400':
           description: >
             The name is missing, blank or longer than 130 characters, the purpose is longer than 500 characters, or the slug
+            breaks the slug rule of PostInput; or a pattern is invalid: the title pattern is longer than 130 characters, the
+            slug pattern is longer than 200 characters or contains `{author}`, or the slug pattern filled with today's values
             breaks the slug rule of PostInput. The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
@@ -1127,10 +1132,11 @@ paths:
           description: Another row of tb_post already has the slug. The response body is not part of the contract.
   /public/api/v1/templates/{slug}:
     put:
-      summary: Change the name and purpose of a template
+      summary: Change the name, purpose and patterns of a template
       description: >
-        Replaces tb_post_template.template_name and purpose of the template with this slug; the title of its tb_post row
-        follows the name. Its content is changed with `PUT /public/api/v1/post/{slug}` like any post. Only its author may
+        Replaces tb_post_template.template_name, purpose, title_pattern and slug_pattern of the template with this slug; the
+        title of its tb_post row follows the name. The replacement is full: a purpose or pattern that is left out or null is
+        removed, so a client that keeps one sends it back. Its content is changed with `PUT /public/api/v1/post/{slug}` like any post. Only its author may
         change it. When the name already equals the title, tb_post is not touched and its `version` stays; only a name that
         differs from the title changes the row and adds 1 to its version.
       operationId: updateTemplate
@@ -1159,7 +1165,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/TemplateSummary'
         '400':
-          description: The name is missing, blank or too long, or the purpose is too long. The response body is not part of the contract.
+          description: >
+            The name is missing, blank or too long, the purpose is too long, or a pattern is invalid: the title pattern is
+            longer than 130 characters, the slug pattern is longer than 200 characters or contains `{author}`, or the slug
+            pattern filled with today's values breaks the slug rule of PostInput. The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
@@ -1177,7 +1186,9 @@ paths:
         owned by the user) named `{existing}-in-{new post slug}`, where `{existing}` is the image's slug before its last
         `-by-` (the whole slug when it has none); the returned content shows the copies. No row of tb_post is created: the
         client puts the answer in the editor and creates the post with `POST /public/api/v1/post` when the writer saves.
-        The copies a writer leaves without saving are deleted by the client with `DELETE /public/api/v1/media/{slug}`.
+        The copies a writer leaves without saving are deleted by the client with `DELETE /public/api/v1/media/{slug}`. The
+        template's hash tags come back with their placeholders filled by today's date in KST and the requester's nick name;
+        the request is unchanged, and the title and slug are still the writer's to decide.
       operationId: createPostOfTemplate
       tags:
         - Templates
@@ -2475,6 +2486,10 @@ components:
         - status
         - mine
         - author
+        - titlePattern
+        - slugPattern
+        - startTitle
+        - startSlug
         - modified
       properties:
         slug:
@@ -2505,6 +2520,29 @@ components:
           description: >
             The nick name the author has set now (tb_user_setting.nick), so the published templates of others show who wrote
             them; null when the author has set none.
+        titlePattern:
+          type:
+            - string
+            - 'null'
+          description: tb_post_template.title_pattern; null when none
+        slugPattern:
+          type:
+            - string
+            - 'null'
+          description: tb_post_template.slug_pattern; null when none
+        startTitle:
+          type:
+            - string
+            - 'null'
+          description: >
+            titlePattern filled with today's date (KST, the backend's clock) and the requester's nick name (not the
+            author's), stripped; the placeholders are those of TemplateInput.titlePattern. null when titlePattern is null.
+        startSlug:
+          type:
+            - string
+            - 'null'
+          description: >
+            slugPattern filled with today's date (KST, the backend's clock). null when slugPattern is null.
         modified:
           type: string
           description: tb_post_template.modified_datetime (KST), formatted like PostBody.modified
@@ -2539,6 +2577,26 @@ components:
             - 'null'
           maxLength: 500
           description: Optional. tb_post_template.purpose, what the template is for
+        titlePattern:
+          type:
+            - string
+            - 'null'
+          maxLength: 130
+          description: >
+            Optional. tb_post_template.title_pattern, the title a post started from this template begins with. A blank
+            value is kept as null. It may hold the placeholders `{yyyy}` (year, 4 digits), `{mm}` (month), `{dd}` (day),
+            `{ww}` (ISO-8601 week, 2 digits) and `{author}` (the nick name of the user starting the post, not the
+            template's author; empty when they have set none, and the filled title is stripped). Any other `{...}` is left as
+            written.
+        slugPattern:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+          description: >
+            Optional. tb_post_template.slug_pattern, the slug a post started from this template begins with. A blank value
+            is kept as null. It may hold `{yyyy}`, `{mm}`, `{dd}` and `{ww}` as titlePattern does, but not `{author}`. The
+            slug pattern filled with today's values must satisfy the slug rule of PostInput.
     TemplateUpdate:
       type: object
       required:
@@ -2556,6 +2614,18 @@ components:
             - 'null'
           maxLength: 500
           description: tb_post_template.purpose; null or left out removes it
+        titlePattern:
+          type:
+            - string
+            - 'null'
+          maxLength: 130
+          description: tb_post_template.title_pattern, as in TemplateInput; null or left out removes it
+        slugPattern:
+          type:
+            - string
+            - 'null'
+          maxLength: 200
+          description: tb_post_template.slug_pattern, as in TemplateInput; null or left out removes it
     TemplatePostInput:
       type: object
       required:
@@ -2586,7 +2656,11 @@ components:
           description: The template's content, showing the copied images instead of the template's
         hashTags:
           type: string
-          description: The template's hash tags as stored, an empty string when it has none
+          description: >
+            The template's hash tags (tb_post.hash_tags of the template) with the placeholders `{yyyy}`, `{mm}`, `{dd}`,
+            `{ww}` and `{author}` filled by today's date (KST) and the nick name of the requester, an empty string when it
+            has none. In a hash tag the nick name's whitespace and commas are removed so that it stays one tag. A template
+            without placeholders gives its hash tags as stored.
         medias:
           type: array
           items:

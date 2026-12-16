@@ -73,7 +73,9 @@ paths:
 
         - `list_templates` (no arguments): the templates the key's user may write from, as `GET /public/api/v1/templates` of
         apispec.yaml: the user's own, whatever their status, then the published ones of others. It answers `TemplateList`. A
-        template is read with `read_post` by its slug, like any post.
+        template is read with `read_post` by its slug, like any post. Each item also carries the template's `titlePattern` and
+        `slugPattern` and the title and slug a post started from it would get today (`startTitle`, `startSlug`, filled with
+        today's date in KST and the key's user's nick name); all four are null when the template has no such pattern.
 
         - `create_post` (`CreatePostArguments`): writes a new post, as `POST /public/api/v1/post`. It is always a draft.
 
@@ -776,6 +778,10 @@ components:
               - status
               - mine
               - author
+              - titlePattern
+              - slugPattern
+              - startTitle
+              - startSlug
               - modified
             properties:
               slug:
@@ -795,6 +801,22 @@ components:
               mine:
                 type: boolean
               author:
+                type:
+                  - string
+                  - 'null'
+              titlePattern:
+                type:
+                  - string
+                  - 'null'
+              slugPattern:
+                type:
+                  - string
+                  - 'null'
+              startTitle:
+                type:
+                  - string
+                  - 'null'
+              startSlug:
                 type:
                   - string
                   - 'null'
