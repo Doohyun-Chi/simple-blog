@@ -3,6 +3,7 @@ package com.simpleblog.service;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -103,7 +104,7 @@ public class TemplateService {
 		Pageable first = Pageable.ofSize(LIST_MAX);
 		List<PostTemplate> templates = Stream.concat(this.templateRepository.listOfTemplatesOf(viewerId, first).stream(),
 				this.templateRepository.listOfPublishedTemplatesExceptOf(viewerId, first).stream()).toList();
-		Set<Long> userIds = templates.stream().map(PostTemplate::authorId).collect(Collectors.toSet());
+		Set<Long> userIds = templates.stream().map(PostTemplate::authorId).collect(Collectors.toCollection(HashSet::new));
 		userIds.add(viewerId);
 		Map<Long, String> nicks = nicksOf(userIds);
 		return new TemplateList(templates.stream()
