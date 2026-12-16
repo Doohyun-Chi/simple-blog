@@ -3,7 +3,7 @@ import { Button, Text } from 'design-system'
 import { useState } from 'react'
 import { statusLabelOf } from '../model/Post.ts'
 import { editPath } from '../model/route.ts'
-import { ownTemplatesOf, type TemplateSummary } from '../model/Template.ts'
+import { optionalOf, ownTemplatesOf, type TemplateSummary } from '../model/Template.ts'
 import { createTemplate } from '../model/templateApi.ts'
 import { useListOfTemplates } from '../model/useListOfTemplates.ts'
 import type { TemplateFields } from '../model/useTemplateForm.ts'
@@ -11,11 +11,17 @@ import { TemplateDialog } from './TemplateDialog.tsx'
 import './MyTemplates.css'
 
 /** What 새 템플릿 starts with: no name, and the slug prefix offered for templates. */
-const NEW_TEMPLATE: TemplateFields = { name: '', slug: 'template-', purpose: '' }
+const NEW_TEMPLATE: TemplateFields = { name: '', slug: 'template-', purpose: '', titlePattern: '', slugPattern: '' }
 
 /** Makes an empty template and opens its editor. */
 async function createEmptyTemplate(fields: TemplateFields) {
-  const template = await createTemplate({ name: fields.name, slug: fields.slug, purpose: fields.purpose || undefined })
+  const template = await createTemplate({
+    name: fields.name,
+    slug: fields.slug,
+    purpose: optionalOf(fields.purpose),
+    titlePattern: optionalOf(fields.titlePattern),
+    slugPattern: optionalOf(fields.slugPattern),
+  })
   window.location.assign(editPath(template.slug))
 }
 

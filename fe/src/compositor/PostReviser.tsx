@@ -1,5 +1,6 @@
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import { type PostBody, type PostInput, PostStatus, PostType, type SettablePostStatus } from '../model/Post.ts'
+import { keptOf } from '../model/Template.ts'
 import { useListOfTemplates } from '../model/useListOfTemplates.ts'
 import { usePostBody } from '../model/usePostBody.ts'
 import { PostWriter } from './PostWriter.tsx'
@@ -9,7 +10,7 @@ function statusOf(status: PostStatus): SettablePostStatus {
   return status === PostStatus.PUBLISH ? PostStatus.PUBLISH : PostStatus.DRAFT
 }
 
-/** The editor of a template, once its purpose is read from the template list (none when it is not listed). */
+/** The editor of a template, once its purpose and patterns are read from the template list (none when it is not listed). */
 function TemplateReviser({ initial }: { initial: PostInput }) {
   const list = useListOfTemplates()
   if (list.state === 'loading') {
@@ -17,7 +18,7 @@ function TemplateReviser({ initial }: { initial: PostInput }) {
   }
   const templates = list.state === 'loaded' ? list.value.templates : []
   const listed = templates.find((template) => template.mine && template.slug === initial.slug)
-  return <PostWriter initial={initial} contentType={PostType.TEMPLATE} templatePurpose={listed?.purpose ?? null} />
+  return <PostWriter initial={initial} contentType={PostType.TEMPLATE} templateKept={keptOf(listed)} />
 }
 
 /** The editor with a loaded post, page or template. */

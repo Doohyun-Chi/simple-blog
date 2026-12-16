@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { ApiError } from './apiClient.ts'
 import { cleanSlug, POST_SLUG_MAX_LENGTH } from './Post.ts'
 
-/** What the template dialog asks for: a name (or the title of a new post), a slug, and for a template its purpose. */
+/** What the template dialog asks for: a name (or the title of a new post), a slug, and for a template its purpose and patterns. */
 export interface TemplateFields {
   name: string
   slug: string
   purpose: string
+  titlePattern: string
+  slugPattern: string
 }
 
 /** Why the dialog's request failed, in the terms the writer can act on. */
@@ -49,6 +51,8 @@ export function useTemplateForm(initial: TemplateFields, onSubmit: (fields: Temp
     editName: (name: string) => updateFields((now) => ({ ...now, name })),
     editSlug: (slug: string) => updateFields((now) => ({ ...now, slug: cleanSlug(slug).slice(0, POST_SLUG_MAX_LENGTH) })),
     editPurpose: (purpose: string) => updateFields((now) => ({ ...now, purpose })),
+    editTitlePattern: (titlePattern: string) => updateFields((now) => ({ ...now, titlePattern })),
+    editSlugPattern: (slugPattern: string) => updateFields((now) => ({ ...now, slugPattern })),
     canSubmit: fields.name.trim() !== '' && fields.slug !== '' && !busy,
     busy,
     failure,
