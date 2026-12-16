@@ -7,14 +7,16 @@ import com.simpleblog.entity.PostTemplate;
 
 /**
  * A template in the template list of be/apispec.yaml. {@code mine} tells whether the requester wrote it, {@code author} is the
- * nick name its author has set (null when none); {@code modified} is the site's local time, as in PostBody.
+ * nick name its author has set (null when none); {@code startTitle} and {@code startSlug} are the patterns filled for a post
+ * the requester starts today (null without a pattern); {@code modified} is the site's local time, as in PostBody.
  */
 public record TemplateSummary(String slug, String name, String purpose, PostStatus status, boolean mine, String author,
-		LocalDateTime modified) {
+		String titlePattern, String slugPattern, String startTitle, String startSlug, LocalDateTime modified) {
 
-	public static TemplateSummary from(PostTemplate template, long viewerId, String author) {
+	public static TemplateSummary from(PostTemplate template, long viewerId, String author, String startTitle, String startSlug) {
 		return new TemplateSummary(template.slug(), template.name(), template.purpose(), template.status(),
-				template.authorId() == viewerId, author, template.modifiedAt());
+				template.authorId() == viewerId, author, template.titlePattern(), template.slugPattern(), startTitle, startSlug,
+				template.modifiedAt());
 	}
 
 }

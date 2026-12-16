@@ -314,7 +314,7 @@ class McpControllerTests {
 		Post post = Post.templateOf(authorId, "Name " + slug, slug, "body of " + slug, "a", PostSource.EDITOR,
 				LocalDateTime.of(2026, 11, 1, 0, 0));
 		post.moveTo(status, LocalDateTime.of(2026, 11, 1, 0, 0));
-		this.templateRepository.save(PostTemplate.of(this.postRepository.save(post), "Name " + slug, "for " + slug));
+		this.templateRepository.save(PostTemplate.of(this.postRepository.save(post), "Name " + slug, "for " + slug, null, null));
 	}
 
 	@Test

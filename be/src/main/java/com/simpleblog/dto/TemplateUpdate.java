@@ -1,5 +1,16 @@
 package com.simpleblog.dto;
 
-/** The request body of changing a template's name and purpose in be/apispec.yaml; a null purpose removes it. */
-public record TemplateUpdate(String name, String purpose) {
+import com.simpleblog.component.TemplatePattern;
+
+/**
+ * The request body of changing a template in be/apispec.yaml. It replaces all of it: a null purpose or pattern removes it.
+ */
+public record TemplateUpdate(String name, String purpose, String titlePattern, String slugPattern) {
+
+	/** A blank pattern is no pattern. */
+	public TemplateUpdate {
+		titlePattern = TemplatePattern.normalized(titlePattern);
+		slugPattern = TemplatePattern.normalized(slugPattern);
+	}
+
 }
