@@ -10,7 +10,8 @@ import { ModalDialog } from './ModalDialog.tsx'
 import { TemplatePatternHint } from './TemplatePatternHint.tsx'
 
 const FAILURE_TEXT: Record<TemplateFormFailure, string> = {
-  invalid: '이름, Slug, 목적, 패턴을 확인해 주세요. Slug 패턴은 채운 값이 Slug 규칙에 맞아야 하고 {author}를 쓸 수 없습니다.',
+  invalid: '이름, Slug, 목적, 패턴을 확인해 주세요. ' +
+    'Slug 패턴은 채운 값이 Slug 규칙에 맞아야 하고 {author}를 쓸 수 없습니다.',
   duplicate: '이미 사용 중인 Slug입니다.',
   expired: '로그인이 만료되었습니다. 다시 로그인한 뒤 시도해 주세요.',
   forbidden: '권한이 없습니다.',

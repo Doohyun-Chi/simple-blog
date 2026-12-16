@@ -21,10 +21,11 @@ export function TemplateInfoFields({ info }: { info?: TemplateInfo }) {
       <Text variant="label" tone="accent">템플릿</Text>
       <PostEditorField name="purpose" label="목적" placeholder={`템플릿의 목적 (선택, 최대 ${TEMPLATE_PURPOSE_MAX_LENGTH}자)`}
         value={info.purpose} onEdit={info.editPurpose} />
-      <HintedField name="title-pattern" label="제목 패턴" placeholder={`새 글의 제목 패턴 (선택, 최대 ${TEMPLATE_TITLE_PATTERN_MAX_LENGTH}자)`}
-        value={info.titlePattern} onEdit={info.editTitlePattern} note={<TemplatePatternHint withAuthor />} />
-      <HintedField name="slug-pattern" label="Slug 패턴" placeholder={`새 글의 Slug 패턴 (선택, 최대 ${TEMPLATE_SLUG_PATTERN_MAX_LENGTH}자)`}
-        value={info.slugPattern} onEdit={info.editSlugPattern} note={<TemplatePatternHint withAuthor={false} />} />
+      <HintedField name="title-pattern" label="제목 패턴" value={info.titlePattern} onEdit={info.editTitlePattern}
+        placeholder={`새 글의 제목 패턴 (선택, 최대 ${TEMPLATE_TITLE_PATTERN_MAX_LENGTH}자)`} note={<TemplatePatternHint withAuthor />} />
+      <HintedField name="slug-pattern" label="Slug 패턴" value={info.slugPattern} onEdit={info.editSlugPattern}
+        placeholder={`새 글의 Slug 패턴 (선택, 최대 ${TEMPLATE_SLUG_PATTERN_MAX_LENGTH}자)`}
+        note={<TemplatePatternHint withAuthor={false} />} />
       {info.failed && (
         <FieldHint note={SAVE_FAILURE_NOTE} />
       )}
