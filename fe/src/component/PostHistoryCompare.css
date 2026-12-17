@@ -6,6 +6,11 @@
   gap: 0.5rem;
 }
 
+/*
+ * A fixed width, so the combo box does not grow when the version of the editor gets more digits and push the text out of
+ * sight: the text of `v00 (현재)` (4.6em), the padding (1.5em) and the arrow of the box (1.3em), and 0.5rem more.
+ */
 .post-history-compare select {
-  max-width: 14rem;
+  flex: 0 0 auto;
+  width: calc(7.4em + 0.5rem);
 }

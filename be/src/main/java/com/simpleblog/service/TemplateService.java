@@ -3,6 +3,7 @@ package com.simpleblog.service;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -16,6 +17,7 @@ import com.simpleblog.component.MediaCopier.CopiedContent;
 import com.simpleblog.component.MediaSlug;
 import com.simpleblog.component.PostFieldRules;
 import com.simpleblog.component.SlugEncoder;
+import com.simpleblog.component.TemplatePattern;
 import com.simpleblog.dto.PostSaved;
 import com.simpleblog.dto.TemplateInput;
 import com.simpleblog.dto.TemplateList;
@@ -68,6 +70,8 @@ public class TemplateService {
 
 	private final SlugEncoder slugEncoder;
 
+	private final TemplatePattern patterns;
+
 	private final UserService userService;
 
 	private final Clock clock;
@@ -76,7 +80,7 @@ public class TemplateService {
 
 	public TemplateService(PostRepository postRepository, PostTemplateRepository templateRepository,
 			UserSettingRepository settingRepository, MediaCopier mediaCopier, MediaSlug mediaSlug, PostFieldRules fieldRules,
-			SlugEncoder slugEncoder, UserService userService, Clock clock, ApplicationEventPublisher events) {
+			SlugEncoder slugEncoder, TemplatePattern patterns, UserService userService, Clock clock, ApplicationEventPublisher events) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.settingRepository = settingRepository;
@@ -84,22 +88,34 @@ public class TemplateService {
 		this.mediaSlug = mediaSlug;
 		this.fieldRules = fieldRules;
 		this.slugEncoder = slugEncoder;
+		this.patterns = patterns;
 		this.userService = userService;
 		this.clock = clock;
 		this.events = events;
 	}
 
-	/** The signed-in user's own templates, then the published templates of others; each group newest first, with its author's nick. */
+	/**
+	 * The signed-in user's own templates, then the published templates of others; each group newest first, with its author's nick
+	 * and the title and slug a post started from it today would get.
+	 */
 	@Transactional(readOnly = true)
 	public TemplateList listOfTemplates() {
 		long viewerId = this.userService.currentWriterId();
 		Pageable first = Pageable.ofSize(LIST_MAX);
 		List<PostTemplate> templates = Stream.concat(this.templateRepository.listOfTemplatesOf(viewerId, first).stream(),
 				this.templateRepository.listOfPublishedTemplatesExceptOf(viewerId, first).stream()).toList();
-		Map<Long, String> nicks = nicksOf(templates.stream().map(PostTemplate::authorId).collect(Collectors.toSet()));
+		Set<Long> userIds = templates.stream().map(PostTemplate::authorId).collect(Collectors.toCollection(HashSet::new));
+		userIds.add(viewerId);
+		Map<Long, String> nicks = nicksOf(userIds);
 		return new TemplateList(templates.stream()
-			.map((template) -> TemplateSummary.from(template, viewerId, nicks.get(template.authorId())))
+			.map((template) -> summaryOf(template, viewerId, nicks.get(template.authorId()), nicks.get(viewerId)))
 			.toList());
+	}
+
+	/** The template as the list shows it, its patterns filled with today's date and the nick name of the user starting a post. */
+	private TemplateSummary summaryOf(PostTemplate template, long viewerId, String author, String viewerNick) {
+		return TemplateSummary.from(template, viewerId, author, this.patterns.titleOf(template.titlePattern(), viewerNick),
+				this.patterns.slugOf(template.slugPattern()));
 	}
 
 	/** The nick names these users have set; a user who has set none is left out. */
@@ -119,7 +135,7 @@ public class TemplateService {
 	public TemplateSummary createTemplate(TemplateInput input) {
 		long authorId = this.userService.currentWriterId();
 		String slug = freeSlugOf(input.slug());
-		requireValidName(input.name(), input.purpose());
+		requireValidFields(input.name(), input.purpose(), input.titlePattern(), input.slugPattern());
 		Post source = input.sourceSlug() == null ? null : ownPostOf(input.sourceSlug(), authorId);
 		CopiedContent copied = source == null ? new CopiedContent("", List.of())
 				: this.mediaCopier.copy(source.content(), authorId, (image) -> this.mediaSlug.copiedForTemplate(image, slug));
@@ -127,12 +143,15 @@ public class TemplateService {
 				siteNow());
 		template.signedAs(nickOf(authorId));
 		Post saved = this.postRepository.save(template);
-		PostTemplate row = this.templateRepository.save(PostTemplate.of(saved, input.name(), purposeOf(input.purpose())));
+		PostTemplate row = this.templateRepository
+			.save(PostTemplate.of(saved, input.name(), purposeOf(input.purpose()), input.titlePattern(), input.slugPattern()));
 		this.events.publishEvent(new PostSaved(saved.id()));
-		return TemplateSummary.from(row, authorId, nickOf(authorId));
+		return summaryOf(row, authorId, nickOf(authorId), nickOf(authorId));
 	}
 
-	/** Changes the name and purpose of the signed-in user's own template; the title of its TB_POST row follows the name. */
+	/**
+	 * Replaces the name, purpose and patterns of the signed-in user's own template; the title of its TB_POST row follows the name.
+	 */
 	@Transactional
 	public TemplateSummary updateTemplate(String slug, TemplateUpdate update) {
 		long authorId = this.userService.currentWriterId();
@@ -141,19 +160,20 @@ public class TemplateService {
 			.filter((found) -> found.type() == PostType.TEMPLATE)
 			.flatMap((found) -> this.templateRepository.findById(found.id()))
 			.orElseThrow(() -> new PostNotFoundException(slug));
-		requireValidName(update.name(), update.purpose());
+		requireValidFields(update.name(), update.purpose(), update.titlePattern(), update.slugPattern());
 		if (!update.name().equals(template.title())) {
 			template.revise(update.name(), template.slug(), template.content(), null, PostSource.EDITOR, siteNow());
 			this.events.publishEvent(new PostSaved(template.id()));
 		}
-		row.rename(update.name(), purposeOf(update.purpose()));
+		row.change(update.name(), purposeOf(update.purpose()), update.titlePattern(), update.slugPattern());
 		row.follow(template);
-		return TemplateSummary.from(row, authorId, nickOf(authorId));
+		return summaryOf(row, authorId, nickOf(authorId), nickOf(authorId));
 	}
 
 	/**
-	 * Copies a template the signed-in user may read, with its images, for a new post with this title and slug. No row of TB_POST
-	 * is made: the writer saves the post with the answer.
+	 * Copies a template the signed-in user may read, with its images, for a new post with this title and slug; the placeholders of
+	 * its hash tags are filled with today's date and the user's nick name. No row of TB_POST is made: the writer saves the post
+	 * with the answer.
 	 */
 	@Transactional
 	public TemplatePost createPostOf(String slug, TemplatePostInput input) {
@@ -166,7 +186,8 @@ public class TemplateService {
 		String postSlug = freeSlugOf(input.slug());
 		CopiedContent copied = this.mediaCopier.copy(template.content(), writerId,
 				(image) -> this.mediaSlug.copiedForPost(image, postSlug));
-		return new TemplatePost(copied.content(), Objects.requireNonNullElse(template.hashTags(), ""), copied.slugs());
+		String hashTags = this.patterns.hashTagsOf(template.hashTags(), nickOf(writerId));
+		return new TemplatePost(copied.content(), Objects.requireNonNullElse(hashTags, ""), copied.slugs());
 	}
 
 	/** The post or template with this slug, which must be the user's own. */
@@ -187,11 +208,12 @@ public class TemplateService {
 		return checked;
 	}
 
-	private void requireValidName(String name, String purpose) {
+	private void requireValidFields(String name, String purpose, String titlePattern, String slugPattern) {
 		this.fieldRules.requireValidTitle(name);
 		if (purpose != null && purpose.codePointCount(0, purpose.length()) > PURPOSE_MAX_LENGTH) {
 			throw new InvalidPostException("purpose is too long: it is limited to " + PURPOSE_MAX_LENGTH);
 		}
+		this.patterns.requireValid(titlePattern, slugPattern);
 	}
 
 	/** The purpose to keep: null for none or a blank one. */

@@ -13,6 +13,7 @@ export const Hotkeys = {
   SAVE: { code: 'KeyS', command: true },
   TOC: { code: 'KeyT', command: false },
   FULL_SCREEN: { code: 'KeyL', command: false },
+  TOGGLE_VIEW: { code: 'KeyV', command: false },
 } as const satisfies Record<string, Hotkey>
 
 function onMac(): boolean {

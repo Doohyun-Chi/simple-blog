@@ -9,7 +9,7 @@ import { mermaidSourceOf } from '../model/mermaid.ts'
 import { headingOfLink } from '../model/postLink.ts'
 import { isClassicContent, type PostBody, shortDayOf, shownDateOf } from '../model/Post.ts'
 import { useInView } from '../model/useInView.ts'
-import { Hotkeys, useHotkeys } from '../model/hotkeys.ts'
+import { hintOf, Hotkeys, useHotkeys } from '../model/hotkeys.ts'
 import { useReaderHeading } from '../model/useCurrentHeading.ts'
 import { entryOfHeading, scrollToEntry, type TocEntry, useHashedHeading, useTableOfContents } from '../model/useTableOfContents.ts'
 import { ArticleH1, ArticleH2, ArticleH3, ArticleH4 } from './ArticleHeading.tsx'
@@ -92,7 +92,10 @@ export function PostArticle({ post, editHref, shareHref, slug, history, original
   const { watch, inView } = useInView()
   const [tocOpen, updateTocOpen] = useState(false)
   const current = useReaderHeading(entries, tocOpen)
-  useHotkeys([[Hotkeys.TOC, () => entries.length > 0 && updateTocOpen((was) => !was)]])
+  useHotkeys([
+    [Hotkeys.TOC, () => entries.length > 0 && updateTocOpen((was) => !was)],
+    [Hotkeys.TOGGLE_VIEW, () => editHref !== undefined && window.location.assign(editHref)],
+  ])
   const components = useMemo(() => ({ ...ARTICLE_COMPONENTS, a: articleLinkOf(entries) }), [entries])
   const toc = (docked: boolean) => <PostToc entries={entries} open={tocOpen} onToggle={updateTocOpen} docked={docked} current={current} />
   return (
@@ -106,7 +109,7 @@ export function PostArticle({ post, editHref, shareHref, slug, history, original
         {slug !== undefined && <SlugCopyButton slug={slug} />}
         {history}
         {editHref !== undefined && (
-          <a className="post-article-edit" href={editHref}>
+          <a className="post-article-edit" href={editHref} title={hintOf('편집하기', Hotkeys.TOGGLE_VIEW)}>
             <IconEdit size="1.1em" aria-hidden="true" />
             <span className="post-article-meta-label">편집하기</span>
           </a>

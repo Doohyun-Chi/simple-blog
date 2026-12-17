@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class FeedDocument {
 
-	static final String BLOG_NAME = "Dreaming for the Future";
+	static final String BLOG_NAME = "For Vibers";
 
 	private static final Pattern HOLDER = Pattern.compile("\\{\\{(\\w+)}}");
 

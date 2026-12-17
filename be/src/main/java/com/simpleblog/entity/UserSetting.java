@@ -17,9 +17,9 @@ import jakarta.persistence.Table;
 @Table(name = "TB_USER_SETTING")
 public class UserSetting {
 
-	public static final String DEFAULT_MAIN_THEME = "Dreaming for the Future";
+	public static final String DEFAULT_MAIN_THEME = "For Vibers";
 
-	public static final String DEFAULT_SUB_THEME = "영원한 개발자를 향해";
+	public static final String DEFAULT_SUB_THEME = "from Architecture to Daily logs";
 
 	public static final String DEFAULT_ABOUT_NAME = "나의 꿈";
 

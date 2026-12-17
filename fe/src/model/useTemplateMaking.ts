@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { TemplateSummary } from './Template.ts'
-import { templateSlugOf } from './Template.ts'
+import { optionalOf, templateSlugOf } from './Template.ts'
 import { createTemplate } from './templateApi.ts'
 import type { TemplateFields } from './useTemplateForm.ts'
 
@@ -15,8 +15,8 @@ interface TemplateMakingOptions {
 }
 
 /**
- * 템플릿으로 만들기 in the editor of a saved post: saves what is not saved yet, then asks for the template's name, slug and
- * purpose (the dialog is open while `asking` is set), and makes the template from the saved post. `made` is the template
+ * 템플릿으로 만들기 in the editor of a saved post: saves what is not saved yet, then asks for the template's name, slug,
+ * purpose and patterns (the dialog is open while `asking` is set), and makes the template from the saved post. `made` is the template
  * made last, for the editor to link to.
  */
 export function useTemplateMaking({ title, savedSlug, unsaved, save }: TemplateMakingOptions) {
@@ -27,10 +27,17 @@ export function useTemplateMaking({ title, savedSlug, unsaved, save }: TemplateM
       return
     }
     updateMade(null)
-    updateAsking({ name: title, slug: templateSlugOf(savedSlug), purpose: '' })
+    updateAsking({ name: title, slug: templateSlugOf(savedSlug), purpose: '', titlePattern: '', slugPattern: '' })
   }
   async function make(fields: TemplateFields) {
-    const template = await createTemplate({ sourceSlug: savedSlug, ...fields, purpose: fields.purpose || undefined })
+    const template = await createTemplate({
+      sourceSlug: savedSlug,
+      name: fields.name,
+      slug: fields.slug,
+      purpose: optionalOf(fields.purpose),
+      titlePattern: optionalOf(fields.titlePattern),
+      slugPattern: optionalOf(fields.slugPattern),
+    })
     updateAsking(null)
     updateMade(template)
   }

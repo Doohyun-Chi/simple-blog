@@ -75,7 +75,7 @@ class FeedControllerTests {
 	void listsOnlyThePublishedPostsNewestFirstWithTheirTitleAndLinkAndNoContent() throws Exception {
 		String feed = feed();
 		assertThat(feed).startsWith("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\">")
-			.contains("<title>Dreaming for the Future</title>")
+			.contains("<title>For Vibers</title>")
 			.contains("<link rel=\"self\" href=\"http://localhost/public/feed\" />")
 			.contains("<link rel=\"alternate\" href=\"https://www.chidoo.me/\" />")
 			.contains("<id>https://www.chidoo.me/post/kpi</id>")

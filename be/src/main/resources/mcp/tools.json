@@ -88,7 +88,7 @@
   {
     "name": "list_templates",
     "title": "List templates",
-    "description": "Lists the templates the key's user may write from: their own, then the published ones of others. Read one with read_post by its slug.",
+    "description": "Lists the templates the key's user may write from: their own, then the published ones of others. Each has its title and slug patterns and the title and slug a post started from it today would get (startTitle, startSlug; null without a pattern). Read one with read_post by its slug.",
     "inputSchema": { "type": "object", "properties": {} },
     "annotations": { "readOnlyHint": true }
   },

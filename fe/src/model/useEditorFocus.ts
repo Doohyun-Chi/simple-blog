@@ -1,8 +1,13 @@
 import type { MDXEditorMethods } from '@mdxeditor/editor'
-import { type FocusEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { type FocusEvent, type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 
 const TOOLBAR = '.mdxeditor-toolbar'
 const EDITOR = '.mdxeditor'
+/** A field the writer has already moved to, which the wait for the body must not take the focus from. */
+const FIELD = 'input, textarea'
+const BODY_INPUT = '[contenteditable="true"]'
+/** Frames to keep asking for the focus: about two seconds, long enough for a slow editor chunk and its first render. */
+const FOCUS_ATTEMPTS = 120
 
 /**
  * The input to put the focus in the title, and `focusTitle` to ask for it. The focus moves in an effect after the render
@@ -18,6 +23,34 @@ export function useTitleFocus() {
   }, [asked])
   const focusTitle = useCallback(() => updateAsked((count) => count + 1), [])
   return { title, focusTitle }
+}
+
+/**
+ * Puts the focus in the body of the editor once it is there, when `wanted`. MDXEditor's own autoFocus asks once, right when it
+ * starts, and Lexical ignores that while the editable area is not yet mounted; the editor of a post opened from its edit link
+ * is loaded lazily and so often starts that way. Hence the focus is asked for on each frame until the body holds it, or the
+ * writer has moved into a field.
+ */
+export function useBodyFocusOnOpen(editor: RefObject<MDXEditorMethods | null>, wanted: boolean) {
+  useEffect(() => {
+    if (!wanted) {
+      return
+    }
+    let frame = 0
+    let attempts = 0
+    const tryFocus = () => {
+      if (document.activeElement?.matches(FIELD) === true) {
+        return
+      }
+      editor.current?.focus(undefined, { defaultSelection: 'rootStart' })
+      attempts += 1
+      if (document.activeElement?.matches(BODY_INPUT) !== true && attempts < FOCUS_ATTEMPTS) {
+        frame = requestAnimationFrame(tryFocus)
+      }
+    }
+    frame = requestAnimationFrame(tryFocus)
+    return () => cancelAnimationFrame(frame)
+  }, [editor, wanted])
 }
 
 /** Whether the focus came from an element outside the editor, or from nowhere. */

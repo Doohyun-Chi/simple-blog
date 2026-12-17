@@ -86,9 +86,13 @@ columns
 - author_id: kept equal to tb_post.author_id
 - template_name: the name shown in the template list; the title of the tb_post row follows it
 - purpose: what the template is for, optional
+- title_pattern: VARCHAR(130), null when none. The title a new post starts with, with the placeholders `{yyyy}` `{mm}` `{dd}` `{ww}` `{author}` filled when the post is started. As long as a title may be
+- slug_pattern: VARCHAR(200), null when none. The slug a new post starts with, with `{yyyy}` `{mm}` `{dd}` `{ww}` filled; `{author}` is not allowed. As long as a slug may be
 - modified_datetime: kept equal to tb_post.modified_datetime
 
 The copied columns are written in the same transaction as the tb_post row; the row is removed with it.
+
+The patterns are the only place a title or slug pattern is kept. The hash tag pattern is not a column: it is the `hash_tags` of the template's tb_post row, whose placeholders are filled when a post is started. A blank pattern is saved as null. Existing rows keep null in both columns.
 
 indexes
 - unique index for post_id as the primary key
@@ -137,8 +141,8 @@ table name: tb_user_setting
 columns:
 - user_id: unique identifier from the user table
 - nick: personal nick name, default is null. Less than 60 chars. 
-- main_theme: main title for the blog, less than 256 chars. Default is 'Dreaming for the Future'.
-- sub_theme: sub title for the blog, less than 256 chars. Default is '영원한 개발자를 향해'.
+- main_theme: main title for the blog, less than 256 chars. Default is 'For Vibers'.
+- sub_theme: sub title for the blog, less than 256 chars. Default is 'from Architecture to Daily logs'.
 - about_name: display text for the about in the heading area, default is '나의 꿈'
 - about_slug: slug for the about, default is 'about';
 - working_name: display text for the working palce in the heading area, default is '제가 일하는 곳은?'

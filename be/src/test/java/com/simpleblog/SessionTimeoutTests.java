@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 
-/** A signed-in session lasts an hour from its last request. */
+/** A signed-in session lasts six hours from its last request. */
 @SpringBootTest
 class SessionTimeoutTests {
 
@@ -16,8 +16,8 @@ class SessionTimeoutTests {
 	private Duration timeout;
 
 	@Test
-	void aSessionEndsAfterAnHourWithoutARequest() {
-		assertThat(this.timeout).isEqualTo(Duration.ofHours(1));
+	void aSessionEndsAfterSixHoursWithoutARequest() {
+		assertThat(this.timeout).isEqualTo(Duration.ofHours(6));
 	}
 
 }
