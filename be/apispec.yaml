@@ -1724,7 +1724,9 @@ components:
         mainTheme:
           type: string
           maxLength: 256
-          description: tb_user_setting.main_theme, the main title of the blog shown in the header. Default `For Vibers`.
+          description: >
+            tb_user_setting.main_theme, the user's own main theme. It is no longer shown in the header, which shows a fixed
+            site name, and is kept until issue #20 decides its future. Default `For Vibers`.
         aboutName:
           type: string
           maxLength: 100
