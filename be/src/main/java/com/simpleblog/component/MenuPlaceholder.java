@@ -28,11 +28,6 @@ public enum MenuPlaceholder {
 		this.saved = saved;
 	}
 
-	/** The name between the braces, which is also the key of the item's {@code default}. */
-	public String key() {
-		return this.key;
-	}
-
 	/** The placeholder with this name, empty for any other name. */
 	public static Optional<MenuPlaceholder> named(String key) {
 		return Arrays.stream(values()).filter((placeholder) -> placeholder.key.equals(key)).findFirst();

@@ -71,6 +71,12 @@ class MenuResolverTests {
 	}
 
 	@Test
+	void stopsTheStartWhenATemplateHasAnUnknownType() {
+		assertThatThrownBy(() -> template("[{\"icon\":\"a\",\"label\":\"x\",\"type\":\"bogus\",\"uri\":\"/x\"}]"))
+			.hasRootCauseMessage("Unknown menu type: bogus");
+	}
+
+	@Test
 	void stopsTheStartWhenATemplateBreaksTheRules() {
 		assertThatThrownBy(() -> template("[{\"icon\":\"a\",\"label\":\"x\",\"type\":\"collection\",\"collection\":"
 				+ "[{\"icon\":\"a\",\"label\":\"y\",\"type\":\"uri\",\"uri\":\"/x\",\"always\":true}]}]"))

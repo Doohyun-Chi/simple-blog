@@ -2,6 +2,7 @@ package com.simpleblog.entity;
 
 import java.util.Arrays;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
@@ -23,7 +24,8 @@ public enum MenuType {
 		return this.code;
 	}
 
-	/** The type with exactly this code; any other value is a menu template this application does not know. */
+	/** The type with exactly this code, read from the template; any other value stops the start, as an unknown type is a template error. */
+	@JsonCreator
 	public static MenuType of(String code) {
 		return Arrays.stream(values())
 			.filter((type) -> type.code.equals(code))
