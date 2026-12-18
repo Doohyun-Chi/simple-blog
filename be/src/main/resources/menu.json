@@ -1,0 +1,82 @@
+[
+  {
+    "icon": "file-plus",
+    "label": "새글",
+    "type": "uri",
+    "uri": "/write",
+    "always": true
+  },
+  {
+    "icon": "tags",
+    "label": "태그",
+    "type": "uri",
+    "uri": "/tags"
+  },
+  {
+    "icon": "bookmarks",
+    "label": "Bookmarks",
+    "type": "uri",
+    "uri": "/bookmark"
+  },
+  {
+    "icon": "books",
+    "label": "Books",
+    "type": "uri",
+    "uri": "/books"
+  },
+  {
+    "icon": "list",
+    "label": "How-To",
+    "type" : "collection",
+    "collection": [
+      {
+        "icon": "edit",
+        "label": "Writing",
+        "type": "slug",
+        "slug": "how-to-use-for-your-effectiveness"
+      },
+      {
+        "icon": "sitemap",
+        "label": "Architecture",
+        "type": "slug",
+        "slug": "architecture-oriented-dev-with-ai-agents"
+      }
+    ]
+  },
+  {
+    "icon": "user",
+    "label": "Profile",
+    "type": "collection",
+    "collection": [
+      {
+        "icon": "user",
+        "label": "{nickname}",
+        "type": "slug",
+        "slug": "{profile}",
+        "default": {
+          "nickname": "Profile",
+          "profile": "about"
+        }
+      },
+      {
+        "icon": "briefcase",
+        "label": "Career",
+        "type": "slug",
+        "slug": "{career}",
+        "default": {
+          "career": "my-working-places"
+        }
+      },
+      {
+        "icon": "settings",
+        "label": "Settings",
+        "type": "uri",
+        "uri": "/user",
+        "anonymous": {
+          "icon": "login",
+          "label": "로그인"
+        }
+      }
+    ]
+  }
+]

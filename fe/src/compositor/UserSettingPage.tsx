@@ -1,6 +1,7 @@
 import { MyTemplates } from '../component/MyTemplates.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import { UserSettingForm } from '../component/UserSettingForm.tsx'
+import { returnToOf } from '../model/returnTo.ts'
 import { returnPathOf } from '../model/route.ts'
 import { userSetting } from '../model/userApi.ts'
 import { useRemote } from '../model/useRemote.ts'
@@ -8,6 +9,16 @@ import { useRemote } from '../model/useRemote.ts'
 /** Goes back to the page the visitor came from, loading it afresh so the header shows the saved titles. */
 function leave() {
   window.location.assign(returnPathOf(document.referrer, window.location.origin))
+}
+
+/** After a save, the page the sign-in started from (`returnTo`) when there is a valid one, else back as before (fe/DESIGN.md, D-3). */
+function leaveAfterSave() {
+  const target = returnToOf(window.location.search)
+  if (target === null) {
+    leave()
+  } else {
+    window.location.assign(target)
+  }
 }
 
 /** After signing out the visitor starts over at home. */
@@ -26,7 +37,7 @@ export function UserSettingPage() {
     case 'loaded':
       return (
         <>
-          <UserSettingForm setting={setting.value} onSaved={leave} onBack={leave} onSignedOut={leaveSignedOut} />
+          <UserSettingForm setting={setting.value} onSaved={leaveAfterSave} onBack={leave} onSignedOut={leaveSignedOut} />
           <MyTemplates />
         </>
       )

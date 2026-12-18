@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * Brings the browser back to the page it signed in from. {@link #remembering} keeps the {@code returnTo} of the sign-in start
@@ -24,6 +25,9 @@ public final class LoginReturn {
 
 	/** The personalization page of the frontend. */
 	private static final String USER_PATH = "/user";
+
+	/** The query parameter of the personalization page that carries the page to return to. */
+	private static final String RETURN_TO = "returnTo";
 
 	private static final int MAX_LENGTH = 2000;
 
@@ -60,8 +64,17 @@ public final class LoginReturn {
 				session.removeAttribute(ATTRIBUTE);
 			}
 			boolean newUser = authentication != null && authentication.getPrincipal() instanceof BlogOidcUser user && isNew.test(user.userId());
-			response.sendRedirect(frontendUrl + (newUser ? USER_PATH : path instanceof String text ? text : "/"));
+			String target = newUser ? personalizationOf(path) : path instanceof String text ? text : "/";
+			response.sendRedirect(frontendUrl + target);
 		};
+	}
+
+	/** The personalization page, carrying the page the sign-in started from as {@code returnTo} when there is one. */
+	private static String personalizationOf(Object path) {
+		if (!(path instanceof String text)) {
+			return USER_PATH;
+		}
+		return UriComponentsBuilder.fromPath(USER_PATH).queryParam(RETURN_TO, "{" + RETURN_TO + "}").encode().buildAndExpand(text).toUriString();
 	}
 
 	private static boolean isPath(String value) {

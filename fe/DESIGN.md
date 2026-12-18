@@ -10,45 +10,100 @@
 별도의 페이지 지정이 없는 루트(`/` 혹은 표시 없음)로 지정된 경우, 전체 페이지 목록을 카드 형식으로 표시한다.
 
 ### Header
-'For Vibers' 라는 표제어를 표시하고, 바로 이어 'from Architecture to Daily logs'라는 부제어 문구를 표시한다.
-표제어(main theme): For Vibers: 2.5em
-부제어(sub theme): 영원한 개발자를 향해: 1.2em
-영역 높이: 6em
-텍스트는 영역의 중간에 배치한다.
-표제어를 링크를 설정하고, 홈 (`/`)으로 이동한다.
-부제어를 링크를 설정하고, 사용자 소개 페이지(`/post/{about slug}`)로 이동한다.
-링크 설정 효과는 없도록 하고, 포인터만 기본 링크 포인터 형식이 되도록 한다.
+헤더는 한 줄이다. 왼쪽에 Main Theme 영역, 오른쪽에 검색과 메뉴 영역을 두고 항시 노출한다.
+(상세 설계: 블로그 글 `architecture-for-header-and-menu-structure`)
 
+#### Main Theme 영역
+- 화면 좌측에 붙이고, 화면 좌측에서 1rem 띄운다.
+- 사이트의 앱 아이콘(favicon)과 Main Theme 텍스트를 나란히 놓고, 둘 사이를 1rem 띄운다. 아이콘 크기는 맨 위 `아이콘`의 규칙대로 텍스트 크기에 맞춘다.
+- Main Theme 텍스트는 `H3` 스타일이다.
+- Main Theme은 사용자 설정이 아니라 사이트 이름 `For Vibers`로 고정한다. FE 상수로 두고 브라우저 탭 제목의 사이트 이름에도 같은 값을 쓴다
+  (글을 열었으면 `{글 제목} | For Vibers`, 아니면 `For Vibers`).
+- 부제어는 표시하지 않는다.
+- 아이콘과 텍스트는 하나의 링크로 홈(`/`)으로 이동한다. 링크 설정 효과는 없도록 하고, 포인터만 기본 링크 포인터 형식이 되도록 한다.
+- 헤더 영역의 높이는 고정하지 않는다. `H3` 크기의 Main Theme 한 줄에 위아래 0.5rem padding을 더한 높이가 된다.
 
-### Search and Navigation
-검색용 입력 박스와 네비게이션 목록이 한줄로 표시한다.
-검색용 입력 박스 크기: 10em
-입력박스 뒤에 1rem 공간을 벌이고, 네비게이션 항목을 표시한다.
-영역 높이: 1.5em
-모바일에서는 검색 옆에 햄버거 아이콘만 노출하고 클릭하면 네비게이션 항목을 노출한다.
-영역의 폰트 크기는 PC 환경에서는 0.75em, 테블릿 모바일에서는 1em이 되도록 한다.
+#### 검색과 메뉴 영역
+- 화면 우측에 붙이고, 화면 우측에서 1rem 띄운다.
+- 검색과 메뉴 사이는 1em 띄운다.
+- 메뉴의 글자 크기는 PC(`64em` 초과)에서 1em, 모바일(`64em` 이하)에서 1.2em이다.
+- 검색 입력은 어느 폭에서나 글자를 페이지의 기본 글자 크기(16px)로 입력받는다. 메뉴의 글자 크기를 따르지 않으므로 모바일의 1.2em 메뉴에도 커지지 않는다.
+  디자인 시스템의 작은 입력(`size="sm"`)의 padding을 그대로 쓰며, 입력 박스의 높이는 메뉴를 따르지 않는다.
+- 검색은 Enter로 키워드 검색을 한다. 비어 있으면 아무것도 보내지 않는다 (지금과 같다).
 
+### Menu
+메뉴 항목은 BE의 `listOfMenus`(`GET /public/api/v1/menus`)가 준 `MenuList.menus`를 순서대로 그린다. 항목의 아이콘과 이름은 모두 응답의 `icon`과 `label`이며,
+목업의 글자나 FE 코드의 글자를 쓰지 않는다. FE는 받은 항목을 그리기만 하고 Placeholder나 로그인 여부를 따지지 않는다.
 
-#### Navigation
-다음의 항목을 노출한다.
-- about 항목의 display text, 링크는 `/post/{about slug}`
-- working 항목의 display text, 링크는 `/post/{working slug}`
-- 책갈피, 책갈피 관리를 위해 제공되고 `/bookmark` 로 링크한다.
-- 태그, 해시태그 클라우드를 위해 제공되고 `/tags` 로 링크한다. 책갈피 다음에 둔다.
-- 내서재
-- 사용자 정보: 로그인 혹은 로그인이 되어있다면 사용자 이메일.
-로그인 되지 않은 상태에서 `로그인` 은 좌우 0.5rem 공간을 둔 Round 버튼으로 배경은 Dark Grey로 폰트색은 대비되는 컬러를 적용해 하이라이팅한다.
-사용자 정보 영역은 충분한 공간이 확보된 상황(예를 들어 PC 혹은 테블릿)에서는 화면 우측에 1em padding을 주고 배치한다.
-로그인된 사용자인 경우 클릭하면 `/user` 로 링크해 사용자 정보 조회 및 정보를 갱신할 수 있도록 한다.
-로그인되지 않은 경우에는, 사용자 인증을 한다.
-기존에 등록되지 않은 첫 사용자 인증이라면 사용자 정보 페이지로 유도한다.
-각 항목은 1rem 정도로 여유 공간을 부여한다.
-로그인되지 않은 상태에서는 about은 `/post/about`, working은 `/post/my-working-places`로 라우팅한다.
-로그인되지 않은 상태에서는 사용자 설정을 조회하지 않고 기본값을 그대로 노출한다.
-- 표제어: Dreaming for the Future
-- 부제어: 영원한 개발자를 향해
-- about 항목의 display text: 나의 꿈
-- working 항목의 display text: 제가 일하는 곳은?
+항목은 아이콘과 이름을 함께 표시한다. `type`에 따라 다음과 같이 동작한다.
+- `uri`: `uri`의 경로로 이동하는 링크.
+- `slug`: `/post/{slug}`로 이동하는 링크.
+- `collection`: 이름 오른쪽에 0.5rem 띄워 `IconCaretDownFilled`를 표시한다 (예: `How-To ▼`). 클릭하면 `collection`의 항목을 하위 메뉴로 열고,
+  바깥을 클릭하거나 `Esc`를 누르거나 하위 항목을 골라 이동하면 닫는다. hover로는 열지 않는다.
+- `login`: 링크가 아니라 버튼이다. 누르면 지금 보던 화면(경로와 query)을 `returnTo`로 해서 Google 로그인을 시작한다. `returnTo`는 query 값으로
+  `URLSearchParams`가 encoding한다. 로그아웃은 지금처럼 사용자 설정 화면(`/user`)에 둔다.
+
+`always`가 true인 항목은 모바일에서 검색 옆에 노출한다 (아래 Mobile). `always`는 최상위 항목에만 있다.
+
+현재 보는 페이지와 맞는 `uri`나 `slug` 항목은 기존 내비게이션의 선택 표시와 같은 모양으로 표시하고, 그 항목을 가진 `collection`도 함께 표시한다.
+`icon`이 알려진 이름이 아니면 아이콘 없이 이름만 표시하며, 오류로 다루지 않는다.
+
+#### 내장 Anonymous 메뉴
+앱이 시작될 때 가장 먼저 `listOfMenus`를 요청한다. 응답이 오기 전과 요청이 실패했을 때는 FE에 내장한 Anonymous 메뉴를 그려 헤더가 비지 않게 하고,
+응답이 오면 받은 메뉴로 다시 그린다. 실패했을 때는 내장 메뉴를 그대로 둔다.
+내장 메뉴는 `be/apispec.yaml`의 `listOfMenus` 예시(Anonymous 응답)와 같아야 하고, BE의 메뉴 JSON을 바꿀 때 함께 바꾼다. 내용은 다음과 같다.
+
+| 항목 | icon | type | 값 | 비고 |
+| --- | --- | --- | --- | --- |
+| 새글 | `file-plus` | `uri` | `/write` | `always` |
+| 태그 | `tags` | `uri` | `/tags` | |
+| Bookmarks | `bookmarks` | `uri` | `/bookmark` | |
+| Books | `books` | `uri` | `/books` | |
+| How-To | `list` | `collection` | | 하위 항목: |
+| ㄴ Writing | `edit` | `slug` | `how-to-use-for-your-effectiveness` | |
+| ㄴ Architecture | `sitemap` | `slug` | `architecture-oriented-dev-with-ai-agents` | |
+| Profile | `user` | `collection` | | 하위 항목: |
+| ㄴ Profile | `user` | `slug` | `about` | |
+| ㄴ Career | `briefcase` | `slug` | `my-working-places` | |
+| ㄴ 로그인 | `login` | `login` | | |
+
+#### 메뉴 아이콘
+`icon`은 Tabler Icons의 이름(kebab-case)이며 FE는 이름을 컴포넌트에 대응시킨다. 아이콘만 보일 때는 `title`과 `aria-label`로 이름을 붙인다.
+
+| icon | 컴포넌트 |
+| --- | --- |
+| `file-plus` | `IconFilePlus` |
+| `tags` | `IconTags` |
+| `bookmarks` | `IconBookmarks` |
+| `books` | `IconBooks` |
+| `list` | `IconList` |
+| `edit` | `IconEdit` |
+| `sitemap` | `IconSitemap` |
+| `user` | `IconUser` |
+| `briefcase` | `IconBriefcase` |
+| `settings` | `IconSettings` |
+| `login` | `IconLogin` |
+| `caret-down-filled` | `IconCaretDownFilled` (collection 표시. 메뉴 항목의 `icon`이 아니다) |
+| `menu-2` | `IconMenu2` (햄버거. 메뉴 항목의 `icon`이 아니다) |
+
+### Mobile
+`64em` 이하에서는 PC와 같은 형태를 유지하되 `always` 항목 외의 항목을 햄버거 레이어로 옮긴다. 폭에 따른 차이는 다음과 같다.
+- `64em` 이하: `always`가 true인 항목(예: 새글)은 검색 입력 뒤에 상시 노출하고 아이콘과 이름을 함께 표시한다. 그 밖의 항목은 `IconMenu2` 햄버거 버튼 아래의
+  레이어에 모은다.
+- `45em` 이하: `always` 항목은 아이콘만 표시한다. 아이콘만 표시할 때도 이름은 `title`과 `aria-label`로 둔다.
+
+햄버거 버튼은 오른쪽 끝, `always` 항목 뒤에 둔다. 레이어는 PC의 collection과 같이 바깥을 클릭하거나 `Esc`를 누르거나 항목을 골라 이동하면 닫는다.
+레이어 안의 collection은 PC와 같은 `IconCaretDownFilled`를 이름 옆에 표시하고(`>`를 쓰지 않는다), 누르면 그 이름 아래에 하위 항목을 펼친다.
+
+### 로그인이 필요한 화면
+`/write`, `/edit/{slug}`, `/bookmark`, `/user`는 `SignInGate`로 감싼다. 인증이 필요한 화면은 메뉴 JSON이 아니라 이 FE 라우트가 정한다.
+- 로그인한 방문자에게는 그 화면을 보여 준다.
+- Anonymous 방문자에게는 "로그인해야 합니다" 문구를 보여 주지 않고, 그 자리에서 지금 경로(와 query)를 `returnTo`로 해서 Google 로그인을 시작한다.
+  이동하는 동안에는 "확인 중…"과 같은 `StatusMessage` 모양으로 `로그인으로 이동합니다…`를 보여 준다.
+- 로그인이 끝나면 BE가 `returnTo`로 돌려보낸다. 사용자 설정이 없는 신규 사용자는 BE가 `/user?returnTo={path}`로 보내며, `/user`(개인화 화면)는
+  설정을 저장한 뒤 `returnTo`가 있으면 그 경로로 이동하고 없으면 지금처럼 이전 화면으로 간다.
+- `returnTo`의 검증은 BE의 `LoginReturn`과 같다. 이 사이트의 경로만 받는다. 즉 하나의 `/`로 시작하고, 역슬래시, 공백, 제어 문자가 없고, 2000자 이하다.
+  맞지 않으면 없는 것으로 본다. `returnTo`는 `URLSearchParams`로 decoding한다.
 
 ### Contents
 나머지 공간을 제외하고 전체 공간을 모두 컨텐츠 공간으로 사용한다.
@@ -337,7 +392,7 @@ Copyright에 대한 기본적인 사항만을 표시한다.
 - 삭제 버튼을 누르면 확인을 거쳐 등록된 책 정보를 삭제한다. 삭제 버튼은 최좌측에, 취소, 확인 버튼은 우측에 배치한다.
 
 ## 개인화
-사용자가 상단의 이메일을 누르면 개인화 설정 페이지를 노출한다.
+사용자가 메뉴의 Profile > Settings를 누르면 개인화 설정 페이지(`/user`)를 노출한다.
 
 ### 개인화 화면
 편집 영역을 사용해 해당 정보를 조회 및 업데이트하고 완료되면 '변경' 혹은 '돌아가기' 버튼을 클릭하면 이전 화면으로 돌아간다.

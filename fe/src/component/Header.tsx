@@ -1,20 +1,27 @@
-import { PostType } from '../model/Post.ts'
-import { contentPath } from '../model/route.ts'
-import type { BlogTheme } from '../model/UserSetting.ts'
+import type { LoginFailure } from '../model/Identity.ts'
+import type { MenuItem } from '../model/Menu.ts'
+import type { CurrentPage } from '../model/menuCurrent.ts'
+import { SearchNavigation } from './SearchNavigation.tsx'
+import { SiteName } from './SiteName.tsx'
 import './Header.css'
 
-/** The main title links to home and the sub title to the about page (fe/DESIGN.md). Both keep the plain text look; see Header.css. */
-export function Header({ theme }: { theme: BlogTheme }) {
+interface HeaderProps {
+  /** The header menu, as it is shown now: the built-in one until the answer comes. */
+  menus: MenuItem[]
+  /** The page shown, so the entry leading to it is marked. */
+  current: CurrentPage
+  /** The query of the search being shown, kept in the search box; empty when not on a search. */
+  currentQuery: string
+  /** Why the last sign-in ended without a session, shown next to the menu; null when there is none. */
+  loginFailure: LoginFailure | null
+}
+
+/** The header, in one row: the site name on the left, the search and the menu on the right (fe/DESIGN.md, Header). */
+export function Header({ menus, current, currentQuery, loginFailure }: HeaderProps) {
   return (
     <header className="header">
-      <h1 className="header-title">
-        <a className="header-link" href="/">{theme.mainTheme}</a>
-      </h1>
-      {theme.subTheme !== '' && (
-        <p className="header-subtitle">
-          <a className="header-link" href={contentPath(PostType.POST, theme.aboutSlug)}>{theme.subTheme}</a>
-        </p>
-      )}
+      <SiteName />
+      <SearchNavigation menus={menus} current={current} currentQuery={currentQuery} loginFailure={loginFailure} />
     </header>
   )
 }

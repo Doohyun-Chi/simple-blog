@@ -76,6 +76,8 @@ paths:
         redirects to Google with the OpenID Connect authorization request (scope openid, profile and email, plus state
         and nonce). Not available (404) when the server has no Google client configured.
         With returnTo the browser comes back to that page of the frontend after a successful sign-in, instead of the home page.
+        A user who has not saved a personalization yet (no row in tb_user_setting) goes to the personalization page
+        `/user?returnTo={path}` instead, so that the page can lead on to returnTo once the personalization is saved.
       operationId: startGoogleLogin
       tags:
         - Authentication
@@ -106,7 +108,10 @@ paths:
       description: >
         The redirect URI registered for the Google OAuth client; only Google's redirect should reach it. The server
         checks state, exchanges the code for tokens with its client secret and validates the ID token. On success it
-        starts a session (cookie JSESSIONID) and redirects to the frontend's personalization page (/user) when the user has not saved a personalization yet (no row in tb_user_setting), else to the frontend's page given as returnTo when the sign-in started, else to its home page. Only Google accounts whose
+        starts a session (cookie JSESSIONID) and redirects to the frontend's personalization page when the user has not
+        saved a personalization yet (no row in tb_user_setting): `/user?returnTo={path}` when a valid returnTo was given
+        when the sign-in started, `/user` otherwise. Else it redirects to the frontend's page given as returnTo, else to
+        its home page. The path in `/user?returnTo={path}` is URL-encoded as a query value. Only Google accounts whose
         verified email is on the server's list of allowed users may sign in; any other account is turned away with the
         query login=unauthorized. On any other failure, including the user declining, it redirects to the frontend's
         home page with the query login=failed. Neither starts a session. The client secret never leaves the server.
@@ -597,6 +602,75 @@ paths:
                     count: 7
         '400':
           description: limit is not an integer from 1 to 200. The response body is not part of the contract.
+  /public/api/v1/menus:
+    get:
+      summary: List the menu items of the header
+      description: >
+        Returns the menu of the header, already resolved for the requester: the placeholders (`{nickname}`, `{profile}`,
+        `{career}`) are filled and the template-only fields `default` and `anonymous` are not part of the answer. It always
+        answers 200, with or without a session cookie. A visitor without a session gets the anonymous menu, in which the
+        placeholders have their defaults and every item that has an `anonymous` replacement shows that `icon` and `label`
+        with type `login`. A signed-in user gets the placeholders filled from their tb_user_setting row (`nick` for
+        `{nickname}`, `aboutSlug` for `{profile}`, `workingSlug` for `{career}`); a placeholder whose value is null (a blank
+        `nick` is stored as null), and every placeholder of a user who has no tb_user_setting row yet, takes its default
+        (`Profile`, `about`, `my-working-places`). A signed-in user never gets a `login` item. The answer depends on the
+        session, so it is not the same for every requester, and it is not cacheable (Cache-Control no-store).
+      operationId: listOfMenus
+      tags:
+        - Menus
+      responses:
+        '200':
+          description: The menu items in the order the header shows them
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuList'
+              example:
+                menus:
+                  - icon: file-plus
+                    label: 새글
+                    type: uri
+                    uri: /write
+                    always: true
+                  - icon: tags
+                    label: 태그
+                    type: uri
+                    uri: /tags
+                  - icon: bookmarks
+                    label: Bookmarks
+                    type: uri
+                    uri: /bookmark
+                  - icon: books
+                    label: Books
+                    type: uri
+                    uri: /books
+                  - icon: list
+                    label: How-To
+                    type: collection
+                    collection:
+                      - icon: edit
+                        label: Writing
+                        type: slug
+                        slug: how-to-use-for-your-effectiveness
+                      - icon: sitemap
+                        label: Architecture
+                        type: slug
+                        slug: architecture-oriented-dev-with-ai-agents
+                  - icon: user
+                    label: Profile
+                    type: collection
+                    collection:
+                      - icon: user
+                        label: Profile
+                        type: slug
+                        slug: about
+                      - icon: briefcase
+                        label: Career
+                        type: slug
+                        slug: my-working-places
+                      - icon: login
+                        label: 로그인
+                        type: login
   /internal/api/v1/hashtags:
     put:
       summary: Rebuild the hash tags from the posts
@@ -2028,6 +2102,64 @@ components:
           type: integer
           minimum: 1
           description: The number of posts of type post that carry the tag, whatever their status.
+    MenuList:
+      type: object
+      required:
+        - menus
+      properties:
+        menus:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuItem'
+    MenuItem:
+      type: object
+      description: >
+        One entry of the menu. `type` says which of `uri`, `slug` and `collection` the entry carries; an entry of type
+        `login` carries none of them. Fields of the other types are absent, not null.
+      required:
+        - icon
+        - label
+        - type
+      properties:
+        icon:
+          type: string
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+          description: >
+            The name of a Tabler icon in kebab-case, such as `file-plus` (`IconFilePlus` in `@tabler/icons-react`).
+        label:
+          type: string
+          description: The name shown beside the icon, with its placeholder already filled.
+        type:
+          type: string
+          enum:
+            - uri
+            - slug
+            - collection
+            - login
+          description: >
+            `uri` links to a function of the blog (see `uri`). `slug` links to a post (see `slug`). `collection` opens a
+            submenu (see `collection`). `login` starts a sign-in that returns to the current page; it is what a visitor
+            without a session sees in place of an item the signed-in user sees, and it has no further field.
+        uri:
+          type: string
+          description: Only for type `uri`. The path of the frontend page the entry links to, such as `/write`.
+          example: /write
+        slug:
+          type: string
+          description: Only for type `slug`. The slug of the post the entry links to; the frontend routes it to `/post/{slug}`.
+          example: about
+        collection:
+          type: array
+          description: Only for type `collection`. The entries of the submenu, in the order they are shown.
+          items:
+            $ref: '#/components/schemas/MenuItem'
+        always:
+          type: boolean
+          const: true
+          description: >
+            Present only when true: on a narrow screen the entry is shown next to the search instead of in the hamburger
+            menu. Absent otherwise, never false. Only a top-level entry can have it; it is absent on the entries inside
+            a `collection`.
     HashtagRebuild:
       type: object
       required:
