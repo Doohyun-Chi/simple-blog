@@ -1,4 +1,6 @@
-/* The search box and the menu, on the right of the header row. The menu text is 1em on a PC and 1.2em on a tablet or a phone; the search text is 1em at every width. */
+/* The search box and the menu, on the right of the header row.
+   The menu text is 1em on a PC and 1.2em on a tablet or a phone.
+   The search text is the page's base size (16px) at every width. */
 .search-nav {
   /* The design system's base makes every box border-box; this one is sized by its items, with nothing outside them. */
   box-sizing: content-box;
@@ -22,6 +24,8 @@
   flex: 0 1 10em;
   min-width: 4em;
   width: 10em;
+  padding-top: 0;
+  padding-bottom: 0;
   font-size: 1em;
 }
 
@@ -128,6 +132,10 @@
 @media (max-width: 64em) {
   .search-nav {
     font-size: 1.2em;
+  }
+
+  .search-nav .search-nav-input {
+    font-size: 0.8333em;
   }
 
   .search-nav-notice {
