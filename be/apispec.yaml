@@ -372,7 +372,6 @@ paths:
                 email: owner@example.com
                 nick: Dreaming for the Future
                 mainTheme: For Vibers
-                subTheme: from Architecture to Daily logs
                 aboutName: 나의 꿈
                 aboutSlug: about
                 workingName: 제가 일하는 곳은?
@@ -1698,7 +1697,6 @@ components:
         - email
         - nick
         - mainTheme
-        - subTheme
         - aboutName
         - aboutSlug
         - workingName
@@ -1727,10 +1725,6 @@ components:
           type: string
           maxLength: 256
           description: tb_user_setting.main_theme, the main title of the blog shown in the header. Default `For Vibers`.
-        subTheme:
-          type: string
-          maxLength: 256
-          description: tb_user_setting.sub_theme, the sub title shown under it, linked to the about page. Default `from Architecture to Daily logs`.
         aboutName:
           type: string
           maxLength: 100
@@ -1763,7 +1757,6 @@ components:
       required:
         - nick
         - mainTheme
-        - subTheme
         - aboutName
         - aboutSlug
         - workingName
@@ -1787,10 +1780,6 @@ components:
           maxLength: 256
           pattern: '\S'
           description: tb_user_setting.main_theme; must contain a non-whitespace character
-        subTheme:
-          type: string
-          maxLength: 256
-          description: tb_user_setting.sub_theme; may be empty, which hides the sub title
         aboutName:
           type: string
           minLength: 1
