@@ -34,26 +34,6 @@ export interface McpAccessKey {
   mcpAccessKey: string
 }
 
-/** What the header and the navigation show: the titles and the two links the user personalizes. */
-export interface BlogTheme {
-  mainTheme: string
-  subTheme: string
-  aboutName: string
-  aboutSlug: string
-  workingName: string
-  workingSlug: string
-}
-
-/** The theme of a visitor who is not signed in, and of the user until it is saved (fe/DESIGN.md, Navigation). Same as the backend's defaults. */
-export const DEFAULT_THEME: BlogTheme = {
-  mainTheme: 'For Vibers',
-  subTheme: 'from Architecture to Daily logs',
-  aboutName: '나의 꿈',
-  aboutSlug: 'about',
-  workingName: '제가 일하는 곳은?',
-  workingSlug: 'my-working-places',
-}
-
 /** The limits of `UserSettingInput` in be/apispec.yaml. */
 export const NICK_MAX_LENGTH = 60
 export const THEME_MAX_LENGTH = 256
@@ -117,18 +97,6 @@ export function canSaveFields(fields: SettingFields): boolean {
 /** Whether this is a user who has not saved anything yet, which sends them to the personalization page once. */
 export function isFirstVisit(setting: UserSetting): boolean {
   return setting.modifiedDate === null
-}
-
-/** The theme part of the personalization. */
-export function themeOf(setting: UserSetting): BlogTheme {
-  return {
-    mainTheme: setting.mainTheme,
-    subTheme: setting.subTheme,
-    aboutName: setting.aboutName,
-    aboutSlug: setting.aboutSlug,
-    workingName: setting.workingName,
-    workingSlug: setting.workingSlug,
-  }
 }
 
 /** What to tell the user when the personalization could not be saved or the key renewed, by what the backend answered. */

@@ -1,85 +1,96 @@
+/* The search box and the menu, on the right of the header row. The menu text is 1.2em; the search box keeps its text at 1em. */
 .search-nav {
-  /* The design system's base makes every box border-box; this one was sized, with its padding and border outside the height. */
+  /* The design system's base makes every box border-box; this one is sized by its items, with nothing outside them. */
   box-sizing: content-box;
   position: relative;
-  flex: 0 0 auto;
-  height: 1.5em;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0 1em;
-  border-block: 1px solid var(--ds-color-border-default);
+  gap: 1em;
+  font-size: 1.2em;
   white-space: nowrap;
-  /* The font size of the navigation items: small beside the search box on a wide screen, full on a tablet or a phone. */
-  --search-nav-font-size: 0.75em;
 }
 
-/* The form only adds Enter-to-submit; it takes no space of its own in the flex row. */
+/* The form only adds Enter-to-submit; it takes no space of its own in the row. */
 .search-nav-form {
   display: contents;
 }
 
 .search-nav-input {
-  flex: 0 0 auto;
+  flex: 0 1 10em;
+  min-width: 4em;
   width: 10em;
-  height: 1.25em;
+  font-size: 0.8333em;
 }
 
-/* The navigation items. On a wide screen they sit in the row itself, after the search box. */
-.search-nav-items {
-  display: contents;
-}
-
-/* The hamburger button that opens the items; only a narrow screen has it. */
-.search-nav-more {
-  display: none;
+.menu-link,
+.menu-collection-toggle,
+.menu-login {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
   flex: 0 0 auto;
-  width: 1.5em;
-  height: 1.5em;
-  font-size: var(--search-nav-font-size);
-}
-
-.search-nav-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   color: var(--ds-color-text-secondary);
   text-decoration: none;
+  cursor: pointer;
 
   &:hover,
   &:focus-visible {
     color: var(--ds-color-accent-default);
   }
-
-  /* The page currently shown in the content area. */
-  &[page-current='selected'] {
-    color: var(--ds-color-accent-default);
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
 }
 
-/* An item of the navigation: the about and working links, and the bookshelf. */
-.search-nav-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25em;
+/* The page currently shown: its entry, and the collection that holds it. */
+.menu-link[page-current='selected'],
+.menu-collection[page-current='selected'] > .menu-collection-toggle {
+  color: var(--ds-color-accent-default);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* A collection: its caret sits 0.5rem after the name. Its entries open below it on a wide screen. */
+.menu-collection {
+  position: relative;
   flex: 0 0 auto;
-  font-size: var(--search-nav-font-size);
 }
 
-/* The right-most item of the area: the sign-in link, or the signed-in email. */
-.search-nav-identity {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25em;
-  flex: 0 0 auto;
-  margin-left: auto;
-  padding-right: 1em;
-  font-size: var(--search-nav-font-size);
+.menu-caret {
+  margin-left: 0.5rem;
+  font-size: 0.8em;
 }
 
-/* 로그인, while nobody is signed in: a round dark grey button with light text, its right space outside the button. */
-.search-nav-identity.search-nav-login {
-  margin-right: 1em;
+.menu-collection-items {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: var(--ds-z-dropdown);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: max-content;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--ds-color-bg-surface);
+  border: 1px solid var(--ds-color-border-default);
+  border-radius: var(--ds-radius-md);
+  box-shadow: var(--ds-shadow-md);
+}
+
+.menu-collection-items[data-open='true'] {
+  display: flex;
+}
+
+/* 로그인, for a visitor without a session: a round dark grey button with light text. */
+.menu-login {
   padding: 0 0.5rem;
   border-radius: var(--ds-radius-full);
   background: var(--ds-palette-neutral-700);
@@ -92,56 +103,75 @@
   }
 }
 
+/* The entries that are not always shown: in a row on a wide screen, so the hamburger is not needed there. */
+.menu-more {
+  display: contents;
+}
+
+.menu-layer {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
+.menu-more-button {
+  display: none;
+}
+
 .search-nav-notice {
   flex: 0 0 auto;
-  margin-left: auto;
-  font-size: var(--search-nav-font-size);
+  font-size: 0.8333em;
   color: var(--ds-color-text-primary);
 }
 
-.search-nav-notice + .search-nav-identity {
-  margin-left: 0.75em;
-}
-
-/* A tablet or a phone shows the navigation items in full size. */
+/* A tablet or a phone: the entries not always shown go into the hamburger layer, which opens under the row. */
 @media (max-width: 64em) {
-  .search-nav {
-    --search-nav-font-size: 1em;
+  .menu-more {
+    display: flex;
+    position: relative;
   }
-}
 
-/* On a narrow screen the items are behind the hamburger button and open as a list under the area. */
-@media (max-width: 45em) {
-  .search-nav-more {
+  .menu-more-button {
     display: inline-flex;
-    margin-left: auto;
+    flex: 0 0 auto;
   }
 
-  .search-nav-items {
+  .menu-layer {
     display: none;
   }
 
-  .search-nav-items[data-open='true'] {
+  .menu-layer[data-open='true'] {
+    display: flex;
     position: absolute;
     top: 100%;
-    left: 0;
     right: 0;
-    z-index: 2;
-    display: flex;
+    z-index: var(--ds-z-dropdown);
     flex-direction: column;
     align-items: flex-start;
     gap: 0.75rem;
+    min-width: 12em;
+    margin-top: 0.5rem;
     padding: 0.75rem 1em;
-    background: var(--ds-color-bg-canvas);
-    border-bottom: 1px solid var(--ds-color-border-default);
+    background: var(--ds-color-bg-surface);
+    border: 1px solid var(--ds-color-border-default);
+    border-radius: var(--ds-radius-md);
+    box-shadow: var(--ds-shadow-md);
   }
 
-  .search-nav-identity {
-    margin-left: 0;
-    padding-right: 0;
+  /* In the layer a collection opens under its name, in place, not on top of the page. */
+  .menu-layer .menu-collection-items {
+    position: static;
+    margin-top: 0.5rem;
+    padding: 0 0 0 1em;
+    border: 0;
+    box-shadow: none;
+    background: none;
   }
+}
 
-  .search-nav-identity.search-nav-login {
-    margin-right: 0;
+/* A phone: the top-level entries beside the search are icon only. Their name is in title and aria-label. */
+@media (max-width: 45em) {
+  .search-nav > .menu-link .menu-label {
+    display: none;
   }
 }

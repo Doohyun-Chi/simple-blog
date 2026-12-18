@@ -3,8 +3,8 @@ import { AdSlot } from '../component/AdSlot.tsx'
 import { Contents } from '../component/Contents.tsx'
 import { Footer } from '../component/Footer.tsx'
 import { Header } from '../component/Header.tsx'
+import { SignInGate } from '../component/SignInGate.tsx'
 import { SiteTitle } from '../component/SiteTitle.tsx'
-import { SearchNavigation } from '../component/SearchNavigation.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { SessionState } from '../model/Identity.ts'
 import type { Bookmark } from '../model/Bookmark.ts'
@@ -12,7 +12,9 @@ import type { PostSummary } from '../model/Post.ts'
 import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd, showsSideAd } from '../model/route.ts'
 import { FEED_AD_MEDIA, SIDE_AD_MEDIA } from '../model/adsense.ts'
 import { useMatchesMedia } from '../model/useMatchesMedia.ts'
-import { useBlogTheme } from '../model/useBlogTheme.ts'
+import { useFirstVisitRedirect } from '../model/useFirstVisitRedirect.ts'
+import { useMenus } from '../model/useMenus.ts'
+import { SITE_NAME } from '../model/siteName.ts'
 import { useListOfRecentBookmarks } from '../model/useBookmarks.ts'
 import { useListOfAsidePosts, useListOfRecentPosts } from '../model/useListOfPosts.ts'
 import { SignedInContext } from '../model/SignedIn.ts'
@@ -50,13 +52,13 @@ type RouteView<K extends Route['kind']> = (route: Extract<Route, { kind: K }>, c
 const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
   home: (route, { session, feedAd }) => <HomePage signedIn={session.status === 'signedIn'} initialTab={route.tab} feedAd={feedAd} />,
   list: (_route, { session }) => <PostList signedIn={session.status === 'signedIn'} />,
-  write: (route, { session }) => <SignInGate session={session} need="글을 쓰려면"><PostWriter starter={route.starter ?? undefined}
+  write: (route, { session }) => <SignInGate session={session}><PostWriter starter={route.starter ?? undefined}
     template={route.template ?? undefined} /></SignInGate>,
   books: (_route, { session }) => <BookShelf canWrite={session.status === 'signedIn'} />,
-  edit: (route, { session }) => <SignInGate session={session} need="글을 쓰려면"><PostReviser key={route.slug} slug={route.slug} /></SignInGate>,
-  bookmark: (_route, { session }) => <SignInGate session={session} need="책갈피를 보려면"><BookmarkPage /></SignInGate>,
+  edit: (route, { session }) => <SignInGate session={session}><PostReviser key={route.slug} slug={route.slug} /></SignInGate>,
+  bookmark: (_route, { session }) => <SignInGate session={session}><BookmarkPage /></SignInGate>,
   tags: () => <HashTagCloudPage />,
-  user: (_route, { session }) => <SignInGate session={session} need="사용자 정보를 보려면"><UserSettingPage /></SignInGate>,
+  user: (_route, { session }) => <SignInGate session={session}><UserSettingPage /></SignInGate>,
   notFound: (route) => <StatusMessage>Not found: <code>{route.path}</code></StatusMessage>,
   search: (route) => <PostSearch key={`${route.queryType}:${route.query}`} queryType={route.queryType} query={route.query} />,
   content: (route, { siteName, session }) => (
@@ -105,21 +107,18 @@ export function MainPage() {
   const asidePosts = useListOfAsidePosts(recent, session.status === 'signedIn')
   const replays = useReplayPending(session)
   const route = routeOf(window.location.pathname, window.location.search)
-  const { theme } = useBlogTheme(session, route.kind === 'user')
-  const context = { bookmarks, session, siteName: theme.mainTheme, feedAd: useFeedAd() }
+  useFirstVisitRedirect(session, route.kind === 'user')
+  const menus = useMenus()
+  const context = { bookmarks, session, siteName: SITE_NAME, feedAd: useFeedAd() }
   return (
     <SignedInContext value={session.status === 'signedIn'}>
       <div className="main-page">
-        {showsSiteTitle(route) && <SiteTitle name={theme.mainTheme} />}
-        <Header theme={theme} />
-        <SearchNavigation
-          theme={theme}
-          currentSlug={currentContentSlug(route)}
+        {showsSiteTitle(route) && <SiteTitle name={SITE_NAME} />}
+        <Header
+          menus={menus}
+          current={{ path: window.location.pathname, slug: currentContentSlug(route) }}
           currentQuery={currentQuery(route)}
-          booksShown={route.kind === 'books'}
-          bookmarkShown={route.kind === 'bookmark'}
-          tagsShown={route.kind === 'tags'}
-          session={context.session}
+          loginFailure={session.status === 'anonymous' ? session.failure : null}
         />
         <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)}>
           <RouteContent key={replays} route={route} {...context} />
@@ -128,16 +127,4 @@ export function MainPage() {
       </div>
     </SignedInContext>
   )
-}
-
-/** Writing, revising and the user's own page need a signed-in visitor: the content opens only then, and anyone else is told to sign in. */
-function SignInGate({ session, need, children }: { session: SessionState; need: string; children: ReactNode }) {
-  switch (session.status) {
-    case 'loading':
-      return <StatusMessage>확인 중…</StatusMessage>
-    case 'anonymous':
-      return <StatusMessage>{need} 로그인해야 합니다.</StatusMessage>
-    case 'signedIn':
-      return children
-  }
 }
