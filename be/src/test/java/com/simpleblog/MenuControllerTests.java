@@ -52,6 +52,7 @@ class MenuControllerTests {
 		this.mockMvc.perform(get(MENUS))
 			.andExpect(status().isOk())
 			.andExpect(header().string("Cache-Control", containsString("no-store")))
+			// Depends on menu.json: it must hold at least one login item for a visitor. Removing every login item fails this check.
 			.andExpect(jsonPath(LOGIN_ITEMS).exists())
 			.andExpect(jsonPath(LOGIN_ITEMS + ".uri").doesNotExist())
 			.andExpect(jsonPath(LOGIN_ITEMS + ".slug").doesNotExist())
