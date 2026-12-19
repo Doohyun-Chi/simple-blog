@@ -7,7 +7,8 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 /**
  * The type of one menu item, see be/apispec.yaml {@code MenuItem}. The code is the JSON form, in the template and in the answer.
- * {@link #LOGIN} only appears in the answer, for a visitor without a session, in place of an item with an anonymous replacement.
+ * {@link #LOGIN} is either a top-level template item that only a visitor without a session sees, or the answer's replacement, for
+ * a visitor, of an item with an anonymous replacement.
  */
 public enum MenuType {
 

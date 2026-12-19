@@ -7,6 +7,12 @@
     "always": true
   },
   {
+    "icon": "login",
+    "label": "로그인",
+    "type": "login",
+    "always": true
+  },
+  {
     "icon": "tags",
     "label": "태그",
     "type": "uri",

@@ -35,9 +35,28 @@ class MenuResolverTests {
 	void theShippedTemplateLoadsAndResolvesForAVisitor() throws Exception {
 		String json = new ClassPathResource(MenuTemplate.RESOURCE).getContentAsString(UTF_8);
 		List<MenuItem> menus = this.resolver.resolve(template(json), null, true);
+		assertThat(menus).hasSize(7);
+		assertThat(menus.get(6).collection()).extracting(MenuItem::type).containsExactly(MenuType.SLUG, MenuType.SLUG, MenuType.LOGIN);
+		assertThat(menus.get(6).collection().get(0).label()).isEqualTo("Profile");
+	}
+
+	@Test
+	void aVisitorSeesTheTopLevelLoginAfterNewPost() throws Exception {
+		String json = new ClassPathResource(MenuTemplate.RESOURCE).getContentAsString(UTF_8);
+		List<MenuItem> menus = this.resolver.resolve(template(json), null, true);
+		assertThat(menus.get(0).label()).isEqualTo("새글");
+		assertThat(menus.get(1)).isEqualTo(new MenuItem("login", "로그인", MenuType.LOGIN, null, null, null, true));
+	}
+
+	@Test
+	void aSignedInUserHasNoLoginItemAnywhereAndKeepsSettings() throws Exception {
+		String json = new ClassPathResource(MenuTemplate.RESOURCE).getContentAsString(UTF_8);
+		List<MenuItem> menus = this.resolver.resolve(template(json), settingWith("Chi", "me", "w"), false);
+		assertThat(menus).noneMatch((item) -> item.type() == MenuType.LOGIN);
 		assertThat(menus).hasSize(6);
-		assertThat(menus.get(5).collection()).extracting(MenuItem::type).containsExactly(MenuType.SLUG, MenuType.SLUG, MenuType.LOGIN);
-		assertThat(menus.get(5).collection().get(0).label()).isEqualTo("Profile");
+		assertThat(menus.get(0).label()).isEqualTo("새글");
+		assertThat(menus.get(5).collection().get(2)).isEqualTo(
+				new MenuItem("settings", "Settings", MenuType.URI, "/user", null, null, null));
 	}
 
 	@Test
