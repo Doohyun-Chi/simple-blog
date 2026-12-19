@@ -47,6 +47,10 @@
 - 동작은 테스트 안에 둔 작은 입력(inline fixture)으로 확인한다. API 테스트는 index가 아니라 종류나 조건(JSONPath filter)으로 항목을 찾는다
   (예: `MenuResolverTests`, `MenuControllerTests`).
 - 내용 파일에 기댈 수밖에 없는 확인은 최소로 두고, 무엇에 기대는지 주석으로 남긴다.
+- API Spec(`be/apispec.yaml` 등)과 `fe/DESIGN.md`는 내용 파일이 아니라 계약이다. 테스트는 계약이 정한 모양(필드, 타입, enum 값, 필수 여부)을 확인하고,
+  계약의 예시 값(항목 순서, 이름)은 확인하지 않는다.
+- 운영에서 읽는 내용 파일(예: `menu.json`)은 실제 파일로 유효성을 확인하는 테스트를 한두 개 둔다. 파일을 읽고 검증을 통과하는지, 그 결과가 동작 규칙
+  (예: 채워지지 않은 placeholder가 없다)을 지키는지만 확인하고, 항목의 순서, 이름, 개수는 확인하지 않는다.
 
 ### BE 구조
 1. MVC 구조를 따라 Controller/Service/Component/Repository 계층을 따른다.
