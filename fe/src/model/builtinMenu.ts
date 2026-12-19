@@ -6,6 +6,7 @@ import { type MenuItem, MenuType } from './Menu.ts'
  */
 export const BUILTIN_MENUS: MenuItem[] = [
   { icon: 'file-plus', label: '새글', type: MenuType.URI, uri: '/write', always: true },
+  { icon: 'login', label: '로그인', type: MenuType.LOGIN, always: true },
   { icon: 'tags', label: '태그', type: MenuType.URI, uri: '/tags' },
   { icon: 'bookmarks', label: 'Bookmarks', type: MenuType.URI, uri: '/bookmark' },
   { icon: 'books', label: 'Books', type: MenuType.URI, uri: '/books' },
@@ -23,7 +24,7 @@ export const BUILTIN_MENUS: MenuItem[] = [
     label: 'Profile',
     type: MenuType.COLLECTION,
     collection: [
-      { icon: 'user', label: 'Profile', type: MenuType.SLUG, slug: 'about' },
+      { icon: 'user', label: 'About', type: MenuType.SLUG, slug: 'about' },
       { icon: 'briefcase', label: 'Career', type: MenuType.SLUG, slug: 'my-working-places' },
       { icon: 'login', label: '로그인', type: MenuType.LOGIN },
     ],

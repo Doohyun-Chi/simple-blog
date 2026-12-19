@@ -611,7 +611,8 @@ paths:
         answers 200, with or without a session cookie. A visitor without a session gets the anonymous menu, in which the
         placeholders have their defaults and every item that has an `anonymous` replacement shows that `icon` and `label`
         with type `login`. A signed-in user gets the placeholders filled from their tb_user_setting row (`nick` for
-        `{nickname}`, `aboutSlug` for `{profile}`, `workingSlug` for `{career}`); a placeholder whose value is null (a blank
+        `{nickname}`, the label of the Profile collection, `aboutSlug` for `{profile}`, the slug of its About item, and
+        `workingSlug` for `{career}`); a placeholder whose value is null (a blank
         `nick` is stored as null), and every placeholder of a user who has no tb_user_setting row yet, takes its default
         (`Profile`, `about`, `my-working-places`). A signed-in user never gets a `login` item. The answer depends on the
         session, so it is not the same for every requester, and it is not cacheable (Cache-Control no-store).
@@ -631,6 +632,10 @@ paths:
                     label: 새글
                     type: uri
                     uri: /write
+                    always: true
+                  - icon: login
+                    label: 로그인
+                    type: login
                     always: true
                   - icon: tags
                     label: 태그
@@ -661,7 +666,7 @@ paths:
                     type: collection
                     collection:
                       - icon: user
-                        label: Profile
+                        label: About
                         type: slug
                         slug: about
                       - icon: briefcase
@@ -2138,8 +2143,10 @@ components:
             - login
           description: >
             `uri` links to a function of the blog (see `uri`). `slug` links to a post (see `slug`). `collection` opens a
-            submenu (see `collection`). `login` starts a sign-in that returns to the current page; it is what a visitor
-            without a session sees in place of an item the signed-in user sees, and it has no further field.
+            submenu (see `collection`). `login` starts a sign-in that returns to the current page and has no further
+            field. It is what a visitor without a session sees in place of an item the signed-in user sees, and it can also
+            be a top-level item of its own (with `always`) that only a visitor without a session gets. The answer for a
+            signed-in user has no `login` item.
         uri:
           type: string
           description: Only for type `uri`. The path of the frontend page the entry links to, such as `/write`.

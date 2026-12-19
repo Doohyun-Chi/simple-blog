@@ -22,7 +22,6 @@
 
 .search-nav .search-nav-input {
   flex: 0 1 10em;
-  min-width: 4em;
   width: 10em;
   font-size: 1em;
 }
@@ -183,9 +182,14 @@
   }
 }
 
-/* A phone: the top-level entries beside the search are icon only. Their name is in title and aria-label. */
+/* A phone: the top-level entries beside the search are icon only. Their name is in title and aria-label.
+   The round 로그인 keeps its name. The gaps between the search, the always items and the hamburger halve. */
 @media (max-width: 45em) {
   .search-nav > .menu-link .menu-label {
     display: none;
+  }
+
+  .search-nav {
+    gap: 0.5em;
   }
 }

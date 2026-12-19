@@ -20,10 +20,13 @@ public class MenuResolver {
 
 	/**
 	 * The menu for a user, with their {@code setting} (null when they have no row yet) or for a visitor, where {@code anonymous} is
-	 * true and the setting is null.
+	 * true and the setting is null. An item of type {@code login} is only for a visitor, so a user's menu leaves it out.
 	 */
 	public List<MenuItem> resolve(List<MenuTemplateItem> items, UserSetting setting, boolean anonymous) {
-		return items.stream().map((item) -> resolved(item, setting, anonymous)).toList();
+		return items.stream()
+			.filter((item) -> anonymous || item.type() != MenuType.LOGIN)
+			.map((item) -> resolved(item, setting, anonymous))
+			.toList();
 	}
 
 	private MenuItem resolved(MenuTemplateItem item, UserSetting setting, boolean anonymous) {

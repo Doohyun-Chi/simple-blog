@@ -5,15 +5,15 @@
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 1em;
   padding: 0.5rem 1rem;
   min-width: 0;
 }
 
-/* The site name is the H3 style of the design system's heading text. */
+/* The site name is the H3 style of the design system's heading text. It never shrinks: the search box gives up the room. */
 .header-title {
+  flex: 0 0 auto;
   margin: 0;
-  min-width: 0;
   font-family: var(--ds-text-heading-family);
   font-size: var(--ds-text-heading-size);
   font-weight: var(--ds-text-heading-weight);

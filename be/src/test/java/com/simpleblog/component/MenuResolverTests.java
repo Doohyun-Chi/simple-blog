@@ -2,7 +2,6 @@ package com.simpleblog.component;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,7 +12,6 @@ import com.simpleblog.entity.MenuType;
 import com.simpleblog.entity.UserSetting;
 import com.simpleblog.entity.UserSetting.LinkSetting;
 import org.junit.jupiter.api.Test;
-import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.ObjectMapper;
 
 class MenuResolverTests {
@@ -32,12 +30,45 @@ class MenuResolverTests {
 	}
 
 	@Test
-	void theShippedTemplateLoadsAndResolvesForAVisitor() throws Exception {
-		String json = new ClassPathResource(MenuTemplate.RESOURCE).getContentAsString(UTF_8);
-		List<MenuItem> menus = this.resolver.resolve(template(json), null, true);
-		assertThat(menus).hasSize(6);
-		assertThat(menus.get(5).collection()).extracting(MenuItem::type).containsExactly(MenuType.SLUG, MenuType.SLUG, MenuType.LOGIN);
-		assertThat(menus.get(5).collection().get(0).label()).isEqualTo("Profile");
+	void aVisitorKeepsATopLevelLoginAsALoginWithoutUriOrSlug() {
+		List<MenuTemplateItem> items = template("[{\"icon\":\"login\",\"label\":\"로그인\",\"type\":\"login\",\"always\":true}]");
+		assertThat(this.resolver.resolve(items, null, true))
+			.containsExactly(new MenuItem("login", "로그인", MenuType.LOGIN, null, null, null, true));
+	}
+
+	@Test
+	void aVisitorKeepsLoginAtAnyLevel() {
+		List<MenuTemplateItem> items = loginAtBothLevels();
+		List<MenuItem> visitor = this.resolver.resolve(items, null, true);
+		assertThat(visitor).extracting(MenuItem::label).containsExactly("로그인", "Profile");
+		assertThat(visitor.get(1).collection()).extracting(MenuItem::type).containsExactly(MenuType.SLUG, MenuType.LOGIN);
+	}
+
+	@Test
+	void aSignedInUserGetsNoLoginItemAtAnyLevelAndKeepsTheOthers() {
+		List<MenuItem> user = this.resolver.resolve(loginAtBothLevels(), settingWith("Chi", "me", "w"), false);
+		assertThat(user).extracting(MenuItem::label).containsExactly("Profile");
+		assertThat(user.get(0).collection()).extracting(MenuItem::label).containsExactly("About");
+		assertThat(user).noneMatch((item) -> item.type() == MenuType.LOGIN);
+	}
+
+	/** A top-level login and a collection with a login inside it, next to an ordinary entry. */
+	private static List<MenuTemplateItem> loginAtBothLevels() {
+		return template("""
+				[{"icon":"login","label":"로그인","type":"login","always":true},
+				 {"icon":"user","label":"Profile","type":"collection","collection":[
+				   {"icon":"user","label":"About","type":"slug","slug":"about"},
+				   {"icon":"login","label":"로그인","type":"login"}]}]""");
+	}
+
+	@Test
+	void aCollectionsOwnLabelIsFilledWithTheSavedNickOrItsDefault() {
+		List<MenuTemplateItem> items = template("""
+				[{"icon":"user","label":"{nickname}","type":"collection","default":{"nickname":"Profile"},"collection":[
+				  {"icon":"user","label":"About","type":"slug","slug":"{profile}","default":{"profile":"about"}}]}]""");
+		assertThat(this.resolver.resolve(items, settingWith("Chi", "me", "w"), false).get(0).label()).isEqualTo("Chi");
+		assertThat(this.resolver.resolve(items, settingWith(null, "me", "w"), false).get(0).label()).isEqualTo("Profile");
+		assertThat(this.resolver.resolve(items, null, true).get(0).label()).isEqualTo("Profile");
 	}
 
 	@Test

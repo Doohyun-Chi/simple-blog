@@ -7,6 +7,12 @@
     "always": true
   },
   {
+    "icon": "login",
+    "label": "로그인",
+    "type": "login",
+    "always": true
+  },
+  {
     "icon": "tags",
     "label": "태그",
     "type": "uri",
@@ -45,16 +51,18 @@
   },
   {
     "icon": "user",
-    "label": "Profile",
+    "label": "{nickname}",
     "type": "collection",
+    "default": {
+      "nickname": "Profile"
+    },
     "collection": [
       {
         "icon": "user",
-        "label": "{nickname}",
+        "label": "About",
         "type": "slug",
         "slug": "{profile}",
         "default": {
-          "nickname": "Profile",
           "profile": "about"
         }
       },
