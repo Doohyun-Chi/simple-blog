@@ -59,11 +59,10 @@
     "collection": [
       {
         "icon": "user",
-        "label": "{nickname}",
+        "label": "About",
         "type": "slug",
         "slug": "{profile}",
         "default": {
-          "nickname": "Profile",
           "profile": "about"
         }
       },
