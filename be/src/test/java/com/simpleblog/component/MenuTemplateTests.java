@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import java.time.LocalDateTime;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import com.simpleblog.dto.MenuItem;
@@ -21,6 +24,23 @@ import tools.jackson.databind.ObjectMapper;
  * unfilled, and that each item has the field its type needs. They never check its order, names or count.
  */
 class MenuTemplateTests {
+
+	/**
+	 * The check of each kind of menu item. A kind without an entry fails the test, so a new kind must add its check here.
+	 * A login item has nothing to check: its icon and label are the answer's, and it has no uri or slug.
+	 */
+	private static final Map<MenuType, Consumer<MenuItem>> FIELD_CHECKS = new EnumMap<>(MenuType.class);
+
+	static {
+		FIELD_CHECKS.put(MenuType.URI, (item) -> assertThat(item.uri()).as("uri item '%s'", item.label()).isNotNull());
+		FIELD_CHECKS.put(MenuType.SLUG, (item) -> assertThat(item.slug()).as("slug item '%s'", item.label()).isNotNull());
+		FIELD_CHECKS.put(MenuType.COLLECTION, (item) -> {
+			assertThat(item.collection()).as("collection '%s'", item.label()).isNotEmpty();
+			assertFieldsOfType(item.collection());
+		});
+		FIELD_CHECKS.put(MenuType.LOGIN, (item) -> {
+		});
+	}
 
 	private final MenuResolver resolver = new MenuResolver();
 
@@ -61,16 +81,9 @@ class MenuTemplateTests {
 
 	private static void assertFieldsOfType(List<MenuItem> menus) {
 		for (MenuItem item : menus) {
-			if (item.type() == MenuType.URI) {
-				assertThat(item.uri()).as("uri item '%s'", item.label()).isNotNull();
-			}
-			if (item.type() == MenuType.SLUG) {
-				assertThat(item.slug()).as("slug item '%s'", item.label()).isNotNull();
-			}
-			if (item.type() == MenuType.COLLECTION) {
-				assertThat(item.collection()).as("collection '%s'", item.label()).isNotEmpty();
-				assertFieldsOfType(item.collection());
-			}
+			Consumer<MenuItem> check = Objects.requireNonNull(FIELD_CHECKS.get(item.type()),
+					() -> "no field check for menu type " + item.type());
+			check.accept(item);
 		}
 	}
 
