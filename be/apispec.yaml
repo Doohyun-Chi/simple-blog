@@ -611,7 +611,8 @@ paths:
         answers 200, with or without a session cookie. A visitor without a session gets the anonymous menu, in which the
         placeholders have their defaults and every item that has an `anonymous` replacement shows that `icon` and `label`
         with type `login`. A signed-in user gets the placeholders filled from their tb_user_setting row (`nick` for
-        `{nickname}`, `aboutSlug` for `{profile}`, `workingSlug` for `{career}`); a placeholder whose value is null (a blank
+        `{nickname}`, the label of the Profile collection, `aboutSlug` for `{profile}`, the slug of its About item, and
+        `workingSlug` for `{career}`); a placeholder whose value is null (a blank
         `nick` is stored as null), and every placeholder of a user who has no tb_user_setting row yet, takes its default
         (`Profile`, `about`, `my-working-places`). A signed-in user never gets a `login` item. The answer depends on the
         session, so it is not the same for every requester, and it is not cacheable (Cache-Control no-store).
@@ -665,7 +666,7 @@ paths:
                     type: collection
                     collection:
                       - icon: user
-                        label: Profile
+                        label: About
                         type: slug
                         slug: about
                       - icon: briefcase
