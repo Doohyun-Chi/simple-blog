@@ -51,8 +51,11 @@
   },
   {
     "icon": "user",
-    "label": "Profile",
+    "label": "{nickname}",
     "type": "collection",
+    "default": {
+      "nickname": "Profile"
+    },
     "collection": [
       {
         "icon": "user",
