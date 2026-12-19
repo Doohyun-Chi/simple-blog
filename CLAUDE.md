@@ -40,6 +40,14 @@
 - 행동을 수행하는 경우 Action에 부합하는 동사를 사용해 명명한다.
 - 메소드 호출의 파라미터가 4개 이하면 한 줄로, 초과하면 항목별로 줄을 나눠 정렬한다. Stream 체이닝은 줄바꿈한다.
 
+### 테스트
+- 테스트는 코드의 기능과 동작을 확인한다.
+- 사람이 언제든 바꾸는 내용 파일(예: `be/src/main/resources/menu.json`, 템플릿, 문구)의 항목 순서, 이름, 값에 기대는 테스트는 두지 않는다.
+  내용을 바꿨다고 테스트가 깨지면 안 된다.
+- 동작은 테스트 안에 둔 작은 입력(inline fixture)으로 확인한다. API 테스트는 index가 아니라 종류나 조건(JSONPath filter)으로 항목을 찾는다
+  (예: `MenuResolverTests`, `MenuControllerTests`).
+- 내용 파일에 기댈 수밖에 없는 확인은 최소로 두고, 무엇에 기대는지 주석으로 남긴다.
+
 ### BE 구조
 1. MVC 구조를 따라 Controller/Service/Component/Repository 계층을 따른다.
 2. package 계정은 Application 하위에 계층을 수평 구조로 배치한다.
