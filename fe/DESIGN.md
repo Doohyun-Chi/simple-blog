@@ -65,8 +65,8 @@
 | How-To | `list` | `collection` | | 하위 항목: |
 | ㄴ Writing | `edit` | `slug` | `how-to-use-for-your-effectiveness` | |
 | ㄴ Architecture | `sitemap` | `slug` | `architecture-oriented-dev-with-ai-agents` | |
-| Profile | `user` | `collection` | | 하위 항목: |
-| ㄴ Profile | `user` | `slug` | `about` | |
+| Profile | `user` | `collection` | | 이름은 로그인한 사용자에게 닉네임이고 기본값이 `Profile`이다. 하위 항목: |
+| ㄴ About | `user` | `slug` | `about` | |
 | ㄴ Career | `briefcase` | `slug` | `my-working-places` | |
 | ㄴ 로그인 | `login` | `login` | | |
 
