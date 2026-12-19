@@ -22,7 +22,6 @@
 
 .search-nav .search-nav-input {
   flex: 0 1 10em;
-  min-width: 4em;
   width: 10em;
   font-size: 1em;
 }
