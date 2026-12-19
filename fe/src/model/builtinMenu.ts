@@ -24,7 +24,7 @@ export const BUILTIN_MENUS: MenuItem[] = [
     label: 'Profile',
     type: MenuType.COLLECTION,
     collection: [
-      { icon: 'user', label: 'Profile', type: MenuType.SLUG, slug: 'about' },
+      { icon: 'user', label: 'About', type: MenuType.SLUG, slug: 'about' },
       { icon: 'briefcase', label: 'Career', type: MenuType.SLUG, slug: 'my-working-places' },
       { icon: 'login', label: '로그인', type: MenuType.LOGIN },
     ],
