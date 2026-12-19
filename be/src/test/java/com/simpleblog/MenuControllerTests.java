@@ -56,7 +56,8 @@ class MenuControllerTests {
 			.andExpect(jsonPath("$.menus[1].uri").doesNotExist())
 			.andExpect(jsonPath("$.menus[1].slug").doesNotExist())
 			.andExpect(jsonPath("$.menus[5].collection[0].slug").value("how-to-use-for-your-effectiveness"))
-			.andExpect(jsonPath(PROFILE + "[0].label").value("Profile"))
+			.andExpect(jsonPath("$.menus[6].label").value("Profile"))
+			.andExpect(jsonPath(PROFILE + "[0].label").value("About"))
 			.andExpect(jsonPath(PROFILE + "[0].slug").value("about"))
 			.andExpect(jsonPath(PROFILE + "[1].slug").value("my-working-places"))
 			.andExpect(jsonPath(PROFILE + "[2].type").value("login"))
@@ -73,7 +74,8 @@ class MenuControllerTests {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.menus[1].label").value("태그"))
 			.andExpect(jsonPath("$..[?(@.type == 'login')]").doesNotExist())
-			.andExpect(jsonPath(SIGNED_PROFILE + "[0].label").value("Profile"))
+			.andExpect(jsonPath("$.menus[5].label").value("Profile"))
+			.andExpect(jsonPath(SIGNED_PROFILE + "[0].label").value("About"))
 			.andExpect(jsonPath(SIGNED_PROFILE + "[0].slug").value("about"))
 			.andExpect(jsonPath(SIGNED_PROFILE + "[1].slug").value("my-working-places"))
 			.andExpect(jsonPath(SIGNED_PROFILE + "[2].type").value("uri"))
@@ -86,7 +88,8 @@ class MenuControllerTests {
 		this.mockMvc.perform(put(USER).with(signedIn(302)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body("Chi", "me", "work-1")))
 			.andExpect(status().isOk());
 		this.mockMvc.perform(get(MENUS).with(signedIn(302)))
-			.andExpect(jsonPath(SIGNED_PROFILE + "[0].label").value("Chi"))
+			.andExpect(jsonPath("$.menus[5].label").value("Chi"))
+			.andExpect(jsonPath(SIGNED_PROFILE + "[0].label").value("About"))
 			.andExpect(jsonPath(SIGNED_PROFILE + "[0].slug").value("me"))
 			.andExpect(jsonPath(SIGNED_PROFILE + "[1].slug").value("work-1"))
 			.andExpect(jsonPath(SIGNED_PROFILE + "[2].uri").value("/user"))
@@ -98,7 +101,8 @@ class MenuControllerTests {
 		this.mockMvc.perform(put(USER).with(signedIn(303)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body("   ", "me", "work-1")))
 			.andExpect(status().isOk());
 		this.mockMvc.perform(get(MENUS).with(signedIn(303)))
-			.andExpect(jsonPath(SIGNED_PROFILE + "[0].label").value("Profile"))
+			.andExpect(jsonPath("$.menus[5].label").value("Profile"))
+			.andExpect(jsonPath(SIGNED_PROFILE + "[0].label").value("About"))
 			.andExpect(jsonPath(SIGNED_PROFILE + "[0].slug").value("me"));
 		this.mockMvc.perform(get(USER).with(signedIn(303)))
 			.andExpect(jsonPath("$.nick").value(nullValue()));

@@ -37,7 +37,8 @@ class MenuResolverTests {
 		List<MenuItem> menus = this.resolver.resolve(template(json), null, true);
 		assertThat(menus).hasSize(7);
 		assertThat(menus.get(6).collection()).extracting(MenuItem::type).containsExactly(MenuType.SLUG, MenuType.SLUG, MenuType.LOGIN);
-		assertThat(menus.get(6).collection().get(0).label()).isEqualTo("Profile");
+		assertThat(menus.get(6).label()).isEqualTo("Profile");
+		assertThat(menus.get(6).collection().get(0).label()).isEqualTo("About");
 	}
 
 	@Test
