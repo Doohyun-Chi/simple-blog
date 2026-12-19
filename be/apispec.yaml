@@ -632,6 +632,10 @@ paths:
                     type: uri
                     uri: /write
                     always: true
+                  - icon: login
+                    label: 로그인
+                    type: login
+                    always: true
                   - icon: tags
                     label: 태그
                     type: uri
@@ -2138,8 +2142,10 @@ components:
             - login
           description: >
             `uri` links to a function of the blog (see `uri`). `slug` links to a post (see `slug`). `collection` opens a
-            submenu (see `collection`). `login` starts a sign-in that returns to the current page; it is what a visitor
-            without a session sees in place of an item the signed-in user sees, and it has no further field.
+            submenu (see `collection`). `login` starts a sign-in that returns to the current page and has no further
+            field. It is what a visitor without a session sees in place of an item the signed-in user sees, and it can also
+            be a top-level item of its own (with `always`) that only a visitor without a session gets. The answer for a
+            signed-in user has no `login` item.
         uri:
           type: string
           description: Only for type `uri`. The path of the frontend page the entry links to, such as `/write`.
