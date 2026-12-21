@@ -135,6 +135,11 @@
     font-size: 0.8333em;
   }
 
+  /* A visitor without a session: the round 로그인 is in the row, and the search box gives up its place to it. */
+  .search-nav:has(> .menu-login) .search-nav-input {
+    display: none;
+  }
+
   .search-nav-notice {
     font-size: 0.8333em;
   }
