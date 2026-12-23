@@ -5,7 +5,11 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <!-- The design system loads its web fonts from jsDelivr; open the connection early. The blog has no dark mode yet, so the theme is fixed. -->
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The page is one viewport tall and scrolls inside its areas (index.css). With the default resizes-visual, the on-screen
+         keyboard only shrinks the visual viewport, so focusing an input scrolls the document itself, and it stays scrolled after
+         the keyboard closes: the header goes off the top and an empty band shows below the footer. resizes-content shrinks the
+         layout viewport (and 100svh) with the keyboard instead, so the page always fits and never needs to scroll. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
     <title>For Vibers</title>
   </head>
   <body>
