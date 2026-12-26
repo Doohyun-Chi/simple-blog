@@ -113,7 +113,8 @@ paths:
         of its table, so a client reads the decisions it needs and not the whole log. It answers `PostDecisions`. The
         Decision Log is the section whose heading text is `Decision Log`, of any level (`## Decision Log` or `### Decision
         Log`; the last one when several); a post without it is refused with `isError` true. Its rows are those of the
-        first table in the section. The id of a row is the number in its first cell, and a cell struck through
+        first table in the section; a Decision Log with no table is refused with `isError` true too, because `header`
+        cannot be filled. The id of a row is the number in its first cell, and a cell struck through
         (`~~17~~`) still has its number. A row is not split into cells: it is the line as written. There is no tool that
         writes a decision: a row is added with `update_post_section` in mode `append`.
 
@@ -154,9 +155,10 @@ paths:
         text, for clients that only read text. A tool that fails because of a value or a rule, so the client can act on
         it, answers a normal result with `isError` true and the reason as text: a slug no post has, a slug that is
         already taken or has a forbidden character, a text over its limit, a post the key's user did not write, a post
-        that is not a draft, a post saved since `baseVersion` was read, a `sinceVersion` above the version of the post or with
-        no visible history at or below it, a post without a Decision Log, a section name no heading or more than one heading
-        has, a `newHeading` that is not a heading of the level of the section or that another heading already has, a
+        that is not a draft, a post saved since `baseVersion` was read, a `sinceVersion` above the version of the post or
+        with no visible history at or below it, a post without a Decision Log or a Decision Log without a table, a
+        section name no heading or more than one heading has, a `newHeading` that is not a heading of the level of the
+        section or that another heading already has, a
         `content` that would change the structure outside the section or give a heading a name that another heading
         already has, or an image that has no source. A call
         that is not shaped right, such as an unknown tool, a missing required argument (`baseVersion` too) or an argument of the wrong type,
