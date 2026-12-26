@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 
@@ -35,7 +37,9 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 /** POST /mcp/v1 of be/mcpapispec.yaml against H2: the key, the protocol and the six tools. */
 @SpringBootTest
@@ -61,6 +65,9 @@ class McpControllerTests {
 
 	@Autowired
 	private PostHistoryStore historyStore;
+
+	@Autowired
+	private ObjectMapper mapper;
 
 	private static final String DIAGRAM = """
 			<mxfile><diagram name="흐름"><mxGraphModel><root>
@@ -146,20 +153,22 @@ class McpControllerTests {
 		rpc(this.key, "{\"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"ping\"}").andExpect(status().isOk())
 			.andExpect(jsonPath("$.result").isEmpty());
 		rpc(this.key, "{\"jsonrpc\": \"2.0\", \"id\": 3, \"method\": \"tools/list\"}").andExpect(status().isOk())
-			.andExpect(jsonPath("$.result.tools.length()").value(12))
-			.andExpect(jsonPath("$.result.tools[10].name").value("read_post_changes"))
-			.andExpect(jsonPath("$.result.tools[11].name").value("read_post_decisions"))
-			.andExpect(jsonPath("$.result.tools[11].annotations.readOnlyHint").value(true))
-			.andExpect(jsonPath("$.result.tools[0].name").value("list_posts"))
-			.andExpect(jsonPath("$.result.tools[3].name").value("read_media_source"))
-			.andExpect(jsonPath("$.result.tools[3].annotations.readOnlyHint").value(true))
-			.andExpect(jsonPath("$.result.tools[5].name").value("update_post"))
-			.andExpect(jsonPath("$.result.tools[6].name").value("list_templates"))
-			.andExpect(jsonPath("$.result.tools[6].annotations.readOnlyHint").value(true))
-			.andExpect(jsonPath("$.result.tools[7].name").value("read_post_section_structure"))
-			.andExpect(jsonPath("$.result.tools[8].annotations.readOnlyHint").value(true))
-			.andExpect(jsonPath("$.result.tools[9].name").value("update_post_section"))
-			.andExpect(jsonPath("$.result.tools[9].annotations.readOnlyHint").value(false));
+			.andExpect(jsonPath("$.result.tools.length()").value(listedToolCount()))
+			.andExpect(jsonPath("$.result.tools[?(@.name == 'list_posts')]").exists())
+			.andExpect(jsonPath("$.result.tools[?(@.name == 'read_media_source')].annotations.readOnlyHint").value(true))
+			.andExpect(jsonPath("$.result.tools[?(@.name == 'update_post')]").exists())
+			.andExpect(jsonPath("$.result.tools[?(@.name == 'list_templates')].annotations.readOnlyHint").value(true))
+			.andExpect(jsonPath("$.result.tools[?(@.name == 'read_post_section_structure')].annotations.readOnlyHint").value(true))
+			.andExpect(jsonPath("$.result.tools[?(@.name == 'update_post_section')].annotations.readOnlyHint").value(false))
+			.andExpect(jsonPath("$.result.tools[?(@.name == 'read_post_changes')].annotations.readOnlyHint").value(true))
+			.andExpect(jsonPath("$.result.tools[?(@.name == 'read_post_decisions')].annotations.readOnlyHint").value(true));
+	}
+
+	/** The number of tools that mcp/tools.json lists, so a new tool does not change this test. */
+	private int listedToolCount() throws IOException {
+		try (InputStream in = new ClassPathResource("mcp/tools.json").getInputStream()) {
+			return this.mapper.readTree(in).size();
+		}
 	}
 
 	@Test
