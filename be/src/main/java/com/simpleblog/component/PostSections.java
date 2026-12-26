@@ -75,6 +75,13 @@ public final class PostSections {
 		return this.content.substring(section.start(), section.end());
 	}
 
+	/** The Markdown of the section from its heading line to the line before the next heading of any level, without its subsections. */
+	public String ownTextOf(Section section) {
+		int index = this.sections.indexOf(section);
+		int end = index + 1 < this.sections.size() ? this.sections.get(index + 1).start() : this.content.length();
+		return trimmedEnd(this.content.substring(section.start(), end));
+	}
+
 	/**
 	 * The content with the body of the section, the lines after its heading line, replaced by {@code body}. The blank lines that
 	 * end the section stay after it, so the section keeps its distance from the next one.

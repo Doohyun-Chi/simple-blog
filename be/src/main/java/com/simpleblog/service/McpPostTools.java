@@ -1,13 +1,16 @@
 package com.simpleblog.service;
 
+import com.simpleblog.component.DecisionLog;
 import com.simpleblog.component.McpArguments;
 import com.simpleblog.component.PostSections;
 import com.simpleblog.component.SectionMode;
 import com.simpleblog.dto.McpPostContent;
+import com.simpleblog.dto.McpPostDecisions;
 import com.simpleblog.dto.McpPostSection;
 import com.simpleblog.dto.McpPostSectionStructure;
 import com.simpleblog.dto.McpPostSummaries;
 import com.simpleblog.dto.McpPostVersion;
+import com.simpleblog.dto.McpPostWrite;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostInput;
 import com.simpleblog.dto.PostListRequest;
@@ -23,6 +26,7 @@ import com.simpleblog.exception.McpToolException;
 import com.simpleblog.exception.NotPostAuthorException;
 import com.simpleblog.exception.PostConflictException;
 import com.simpleblog.exception.PostNotFoundException;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -33,13 +37,17 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * The tools of the MCP server over posts (be/mcpapispec.yaml): six that read, three that write drafts, and one that reads
- * the source of an image a post shows, such as a draw.io diagram. They run as the
- * user of the current request, which the MCP access key filter has put in place, so they go through {@link PostService}
- * like the editor does and follow its rules. A tool that cannot do what was asked answers a result with {@code isError}.
+ * The tools of the MCP server over posts (be/mcpapispec.yaml): eight that read posts and templates, three that write drafts, and
+ * one that reads the source of an image a post shows, such as a draw.io diagram. They run as the user of the current request,
+ * which the MCP access key filter has put in place, so they go through {@link PostService} like the editor does and follow its
+ * rules. A tool that cannot do what was asked answers a result with {@code isError}.
  */
 @Service
 public class McpPostTools {
+
+	/** What a conflict answer adds to its text: how to see only the sections that changed (be/mcpapispec.yaml, C4). */
+	private static final String READ_CHANGES = "To see only the sections that changed, call read_post_changes with sinceVersion "
+			+ "set to the baseVersion you sent.";
 
 	private final PostService postService;
 
@@ -51,17 +59,25 @@ public class McpPostTools {
 
 	private final TemplateService templateService;
 
+	private final PostChangeService changeService;
+
 	private final ObjectMapper mapper;
 
 	private final Map<String, Function<McpArguments, Object>> tools;
 
-	public McpPostTools(PostService postService, PostListService postListService, UserService userService, MediaService mediaService,
-			TemplateService templateService, ObjectMapper mapper) {
+	public McpPostTools(PostService postService,
+			PostListService postListService,
+			UserService userService,
+			MediaService mediaService,
+			TemplateService templateService,
+			PostChangeService changeService,
+			ObjectMapper mapper) {
 		this.postService = postService;
 		this.postListService = postListService;
 		this.userService = userService;
 		this.mediaService = mediaService;
 		this.templateService = templateService;
+		this.changeService = changeService;
 		this.mapper = mapper;
 		this.tools = toolsByName();
 	}
@@ -72,12 +88,15 @@ public class McpPostTools {
 		try {
 			return resultOf(dataOf(name, args));
 		}
+		catch (PostConflictException ex) {
+			return failureOf(conflictText(ex.getMessage()));
+		}
 		catch (PostNotFoundException | InvalidPostException | InvalidPostQueryException | DuplicatePostSlugException
-				| NotPostAuthorException | McpToolException | MediaNotFoundException | PostConflictException ex) {
+				| NotPostAuthorException | McpToolException | MediaNotFoundException ex) {
 			return failureOf(ex.getMessage());
 		}
 		catch (ObjectOptimisticLockingFailureException ex) {
-			return failureOf(staleText(ex));
+			return failureOf(conflictText(staleText(ex)));
 		}
 	}
 
@@ -102,11 +121,14 @@ public class McpPostTools {
 				Map.entry("list_templates", (McpArguments args) -> this.templateService.listOfTemplates()),
 				Map.entry("read_post", (McpArguments args) -> contentOf(visible(args.requiredText("slug")))),
 				Map.entry("read_media_source", (McpArguments args) -> this.mediaService.sourceText(args.requiredText("slug"))),
-				Map.entry("create_post", (McpArguments args) -> contentOf(create(args))),
-				Map.entry("update_post", (McpArguments args) -> contentOf(update(args))),
+				Map.entry("create_post", (McpArguments args) -> McpPostWrite.from(create(args))),
+				Map.entry("update_post", (McpArguments args) -> McpPostWrite.from(update(args))),
 				Map.entry("read_post_section_structure", (McpArguments args) -> structureOf(args.requiredText("slug"))),
 				Map.entry("read_post_section", (McpArguments args) -> sectionOf(args.requiredText("slug"), args.requiredText("heading"))),
-				Map.entry("update_post_section", this::updateSection));
+				Map.entry("update_post_section", this::updateSection),
+				Map.entry("read_post_changes",
+						(McpArguments args) -> this.changeService.changesOf(args.requiredText("slug"), args.requiredLong("sinceVersion"))),
+				Map.entry("read_post_decisions", this::decisionsOf));
 	}
 
 	private McpPostSummaries summaries(String query, McpArguments args) {
@@ -161,6 +183,17 @@ public class McpPostTools {
 		return new McpPostSection(body.slug(), body.version(), heading, text, this.mediaService.listOfDiagrams(text));
 	}
 
+	/** The rows of the Decision Log asked for by {@code ids} or {@code fromId}, which exactly one of them must give. */
+	private McpPostDecisions decisionsOf(McpArguments args) {
+		List<Long> ids = args.optionalLongs("ids");
+		Long fromId = args.optionalLong("fromId");
+		if ((ids == null) == (fromId == null)) {
+			throw McpException.invalidParams("Give exactly one of ids and fromId");
+		}
+		PostBody body = visible(args.requiredText("slug"));
+		return DecisionLog.answer(body.slug(), body.version(), body.content(), ids, fromId);
+	}
+
 	/** Changes one section of a draft of the user, by the rules of {@link #update}; only the version of the saved post is answered. */
 	private McpPostVersion updateSection(McpArguments args) {
 		String heading = args.requiredText("heading");
@@ -181,6 +214,11 @@ public class McpPostTools {
 	/** The answer of an update that lost a race with another save between its read and its write. */
 	private String staleText(ObjectOptimisticLockingFailureException ex) {
 		return new PostConflictException(this.postService.latestOf(ex.getIdentifier())).getMessage();
+	}
+
+	/** The answer of a save that carried an out of date version: the latest version, and how to see what changed since. */
+	private String conflictText(String latest) {
+		return latest + " " + READ_CHANGES;
 	}
 
 	private String given(String value, String current) {
