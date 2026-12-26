@@ -136,5 +136,35 @@
       }
     },
     "annotations": { "readOnlyHint": false, "destructiveHint": true }
+  },
+  {
+    "name": "read_post_changes",
+    "title": "Read the sections changed since a version",
+    "description": "Reads the sections of a post, page or template that changed since a version the client read, so a client reads only what is new. Sections are compared by their heading line, each by its own body without its subsections. Answers the current version, the version compared with (from) and the changed sections as Markdown. When the saved history has no version at sinceVersion, it is compared with the closest saved one below it, and from tells which.",
+    "inputSchema": {
+      "type": "object",
+      "required": ["slug", "sinceVersion"],
+      "properties": {
+        "slug": { "type": "string", "description": "The slug of the post, page or template, as read_post takes it." },
+        "sinceVersion": { "type": "integer", "minimum": 0, "description": "The version the client last read, as read_post or read_post_section gave it, or as a save answered." }
+      }
+    },
+    "annotations": { "readOnlyHint": true }
+  },
+  {
+    "name": "read_post_decisions",
+    "title": "Read rows of the Decision Log",
+    "description": "Reads rows of the Decision Log of a post as the Markdown lines of its table, by their ids or from an id on. Give exactly one of ids and fromId. Answers the header of the table with the rows, and the ids that no row has.",
+    "inputSchema": {
+      "type": "object",
+      "required": ["slug"],
+      "properties": {
+        "slug": { "type": "string", "description": "The slug of the post, page or template, as read_post takes it." },
+        "ids": { "type": "array", "minItems": 1, "maxItems": 50, "items": { "type": "integer", "minimum": 0 }, "description": "The ids of the rows to read: the number in the first cell of each row." },
+        "fromId": { "type": "integer", "minimum": 0, "description": "Reads every row whose id is this number or higher." }
+      },
+      "oneOf": [{ "required": ["ids"] }, { "required": ["fromId"] }]
+    },
+    "annotations": { "readOnlyHint": true }
   }
 ]

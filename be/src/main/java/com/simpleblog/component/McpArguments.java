@@ -1,5 +1,8 @@
 package com.simpleblog.component;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.simpleblog.exception.McpException;
 import tools.jackson.databind.JsonNode;
 
@@ -12,6 +15,8 @@ public class McpArguments {
 	public static final int DEFAULT_LIMIT = 10;
 
 	public static final int MAX_LIMIT = 50;
+
+	public static final int MAX_IDS = 50;
 
 	private final JsonNode arguments;
 
@@ -48,6 +53,30 @@ public class McpArguments {
 		if (value == null) {
 			throw McpException.invalidParams(name + " is required");
 		}
+		return longOf(name, value);
+	}
+
+	/** The integer of the argument, or null when it is left out; a value that is not a non-negative integer is invalid params. */
+	public Long optionalLong(String name) {
+		JsonNode value = valueOf(name);
+		return value == null ? null : longOf(name, value);
+	}
+
+	/** The integers of the argument, from 1 to {@link #MAX_IDS}, or null when it is left out. */
+	public List<Long> optionalLongs(String name) {
+		JsonNode value = valueOf(name);
+		if (value == null) {
+			return null;
+		}
+		if (!value.isArray() || value.size() < 1 || value.size() > MAX_IDS) {
+			throw McpException.invalidParams(name + " must be an array of 1 to " + MAX_IDS + " integers");
+		}
+		List<Long> longs = new ArrayList<>();
+		value.forEach((item) -> longs.add(longOf(name, item)));
+		return longs;
+	}
+
+	private static long longOf(String name, JsonNode value) {
 		if (!value.isIntegralNumber() || !value.canConvertToLong() || value.longValue() < 0) {
 			throw McpException.invalidParams(name + " must be a non-negative integer");
 		}
