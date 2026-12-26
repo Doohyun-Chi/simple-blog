@@ -6,7 +6,7 @@ info:
     The Model Context Protocol (MCP) server of the blog, so an AI client can read the blog's posts. Draft for review. It
     follows the URL class `/mcp/v{N}/{URI}` of CLAUDE.md and the MCP Streamable HTTP transport, in its simplest form:
     one endpoint that answers every JSON-RPC 2.0 message with a plain JSON response, with no session and no server
-    sent event stream. The first version has tools over tb_post: six that read posts and templates, three that write
+    sent event stream. The first version has tools over tb_post: eight that read posts and templates, three that write
     posts, and one that reads the source of an image in a post. Deleting, the bookshelf and uploading media are left for later
     versions.
 
@@ -77,14 +77,16 @@ paths:
         `slugPattern` and the title and slug a post started from it would get today (`startTitle`, `startSlug`, filled with
         today's date in KST and the key's user's nick name); all four are null when the template has no such pattern.
 
-        - `create_post` (`CreatePostArguments`): writes a new post, as `POST /public/api/v1/post`. It is always a draft.
+        - `create_post` (`CreatePostArguments`): writes a new post, as `POST /public/api/v1/post`. It is always a draft. It
+        answers `PostWrite`, not the content.
 
         - `update_post` (`UpdatePostArguments`): changes a draft the key's user wrote, as `PUT /public/api/v1/post/{slug}`;
         only the arguments that are given change, the others keep their value. The post stays a draft. `baseVersion` is
         required: the `version` that `read_post` gave. When the post was saved since (by the editor or another client) nothing
         changes and the tool answers a result with `isError` true, a text telling to read the post again and edit it from the
-        latest content, and the latest `version`; the arguments the call left out are filled from the post only after this
-        check. A saved update records `modifiedSource` `mcp`.
+        latest content, and the latest `version`, and pointing at `read_post_changes` (see the answer `versionConflict`);
+        the arguments the call left out are filled from the post only after this check. A saved update records
+        `modifiedSource` `mcp`. It answers `PostWrite`, not the content.
 
         - `update_post_section` (`UpdatePostSectionArguments`): changes one section of a draft the key's user wrote, by
         the same rules as `update_post` (`baseVersion` too): `replace` gives the section a new body, `append` adds lines at
@@ -92,6 +94,28 @@ paths:
         line and what is below it; the title, slug, hash tags and every other section stay. A saved update records
         `modifiedSource` `mcp` and raises `version` like any save. It answers only the new `version` as `PostVersion`, not
         the content.
+
+        - `read_post_changes` (`ReadPostChangesArguments`): the sections of a post, page or template that changed since a
+        version, so a client that read the post at that version reads only what is new. It answers `PostChanges`. A
+        `sinceVersion` above the post's current `version` is refused with `isError` true, and one equal to it answers no
+        changes. The server compares the current content with the saved version of the post history (the history of
+        `GET /public/api/v1/post/{slug}/history` of apispec.yaml) that has the highest version at or below `sinceVersion`,
+        and tells that version as `from`. The history is kept after a save and not in it, so a version saved just before
+        another may be missing; comparing with an older version never leaves out a change, but may show a change the
+        client has already seen. The history is visible by the rule of that endpoint: its author sees every version,
+        anyone else only the versions saved as published. When no visible version is at or below `sinceVersion`, the call
+        is refused with `isError` true and a text telling to read the post with `read_post_section_structure` instead.
+        Sections are compared by their heading line, each by its own body, without its subsections (see `PostChanges`).
+        A heading that more than one section of a version has (a post can have such a name from before the rule that
+        forbids it) is compared with the sections of that name in the other version in the order they appear.
+
+        - `read_post_decisions` (`ReadPostDecisionsArguments`): rows of the Decision Log of a post as the Markdown lines
+        of its table, so a client reads the decisions it needs and not the whole log. It answers `PostDecisions`. The
+        Decision Log is the section whose heading text is `Decision Log`, of any level (`## Decision Log` or `### Decision
+        Log`; the last one when several); a post without it is refused with `isError` true. Its rows are those of the
+        first table in the section. The id of a row is the number in its first cell, and a cell struck through
+        (`~~17~~`) still has its number. A row is not split into cells: it is the line as written. There is no tool that
+        writes a decision: a row is added with `update_post_section` in mode `append`.
 
 
         Sections. A section is an ATX heading line of the content (`#` to `######`, a space, the text) and every line
@@ -121,15 +145,17 @@ paths:
         The two writing tools follow the rules of `PostInput` in apispec.yaml: the slug has only English letters, digits
         and '-' (up to 200 characters), the title is up to 130 characters, the hash tags up to 200, the slug is unique
         among all posts and pages, and a saved post is cached and fed like one written in the editor. `content` is Markdown;
-        an image is written as a link to its file URL, and there is no tool that uploads one. Both tools answer the saved
-        post as `PostContent`. A tool lists `annotations.readOnlyHint` in `tools/list`: true for the seven that read.
+        an image is written as a link to its file URL, and there is no tool that uploads one. Both tools answer what the
+        save decided as `PostWrite`, not the post: the client wrote the content, so it is not sent back. A tool lists
+        `annotations.readOnlyHint` in `tools/list`: true for the nine that read.
 
 
         A tool answers a `ToolResult`: `structuredContent` holds the data, and `content` holds the same data as one JSON
         text, for clients that only read text. A tool that fails because of a value or a rule, so the client can act on
         it, answers a normal result with `isError` true and the reason as text: a slug no post has, a slug that is
         already taken or has a forbidden character, a text over its limit, a post the key's user did not write, a post
-        that is not a draft, a post saved since `baseVersion` was read, a section name no heading or more than one heading
+        that is not a draft, a post saved since `baseVersion` was read, a `sinceVersion` above the version of the post or with
+        no visible history at or below it, a post without a Decision Log, a section name no heading or more than one heading
         has, a `newHeading` that is not a heading of the level of the section or that another heading already has, a
         `content` that would change the structure outside the section or give a heading a name that another heading
         already has, or an image that has no source. A call
@@ -282,6 +308,28 @@ paths:
                         ### Cancel
 
                         The steps of a cancel.
+              readPostChanges:
+                value:
+                  jsonrpc: '2.0'
+                  id: 12
+                  method: tools/call
+                  params:
+                    name: read_post_changes
+                    arguments:
+                      slug: architecture-for-post-overwrite-protection
+                      sinceVersion: 3
+              readPostDecisions:
+                value:
+                  jsonrpc: '2.0'
+                  id: 13
+                  method: tools/call
+                  params:
+                    name: read_post_decisions
+                    arguments:
+                      slug: architecture-for-post-overwrite-protection
+                      ids:
+                        - 2
+                        - 3
       responses:
         '200':
           description: >
@@ -424,6 +472,97 @@ paths:
                       content:
                         - type: text
                           text: '{"slug":"architecture-for-post-overwrite-protection","version":4}'
+                postWritten:
+                  value:
+                    jsonrpc: '2.0'
+                    id: 7
+                    result:
+                      isError: false
+                      structuredContent:
+                        slug: a-note-from-mcp
+                        version: 1
+                        modified: '2026-12-26T10:12:44'
+                        hashTags: mcp,notes
+                      content:
+                        - type: text
+                          text: '{"slug":"a-note-from-mcp","version":1,"modified":"2026-12-26T10:12:44","hashTags":"mcp,notes"}'
+                versionConflict:
+                  value:
+                    jsonrpc: '2.0'
+                    id: 7
+                    result:
+                      isError: true
+                      content:
+                        - type: text
+                          text: >-
+                            The post was saved since it was read. Read it again and edit its latest content, version 5.
+                            To see only the sections that changed, call read_post_changes with sinceVersion set to the
+                            baseVersion you sent.
+                postChanges:
+                  value:
+                    jsonrpc: '2.0'
+                    id: 12
+                    result:
+                      isError: false
+                      structuredContent:
+                        slug: architecture-for-post-overwrite-protection
+                        version: 5
+                        from: 3
+                        structureChanged: false
+                        changes:
+                          - heading: '### Cancel'
+                            change: added
+                            content: |-
+                              ### Cancel
+
+                              The steps of a cancel.
+                            diagrams: []
+                          - heading: '## Decision Log'
+                            change: changed
+                            content: |-
+                              ## Decision Log
+
+                              | # | 날짜 | 질문 | 결정 | 근거 |
+                              | - | ---- | ---- | ---- | ---- |
+                            diagrams: []
+                          - heading: '## Old Notes'
+                            change: removed
+                      content:
+                        - type: text
+                          text: '{"slug":"architecture-for-post-overwrite-protection","version":5,"from":3,"structureChanged":false,"changes":[...]}'
+                postDecisions:
+                  value:
+                    jsonrpc: '2.0'
+                    id: 13
+                    result:
+                      isError: false
+                      structuredContent:
+                        slug: architecture-for-post-overwrite-protection
+                        version: 5
+                        heading: '## Decision Log'
+                        header: |-
+                          | # | 날짜 | 질문 | 결정 | 근거 |
+                          | - | ---- | ---- | ---- | ---- |
+                        rows:
+                          - id: 2
+                            row: '| 2 | 2026-12-02 | A question | A decision | The reason |'
+                          - id: 3
+                            row: '| ~~3~~ | 2026-12-03 | A question | A decision | The reason |'
+                        missing: []
+                      content:
+                        - type: text
+                          text: '{"slug":"architecture-for-post-overwrite-protection","version":5,"heading":"## Decision Log",...}'
+                noHistory:
+                  value:
+                    jsonrpc: '2.0'
+                    id: 12
+                    result:
+                      isError: true
+                      content:
+                        - type: text
+                          text: >-
+                            The post has no history at or before version 3. Read it with read_post_section_structure and
+                            read_post_section.
                 noSection:
                   value:
                     jsonrpc: '2.0'
@@ -567,9 +706,11 @@ components:
         structuredContent:
           type: object
           description: >
-            The data of the tool, as `PostSummaries` (the lists), `PostContent` (read, create and update),
-            `PostSectionStructure` (`read_post_section_structure`), `PostSection` (`read_post_section`), `PostVersion`
-            (`update_post_section`) or `MediaSource` (`read_media_source`). Absent when `isError` is true.
+            The data of the tool, as `PostSummaries` (the lists), `PostContent` (`read_post`), `PostWrite` (`create_post`
+            and `update_post`), `PostSectionStructure` (`read_post_section_structure`), `PostSection`
+            (`read_post_section`), `PostVersion` (`update_post_section`), `PostChanges` (`read_post_changes`),
+            `PostDecisions` (`read_post_decisions`) or `MediaSource` (`read_media_source`). Absent when `isError` is
+            true.
         content:
           type: array
           description: The same data as one JSON text, or the reason of the failure.
@@ -632,6 +773,51 @@ components:
           description: >
             The name of the section, its heading line as `read_post_section_structure` lists it, such as
             `## Decision Log`.
+    ReadPostChangesArguments:
+      type: object
+      required:
+        - slug
+        - sinceVersion
+      properties:
+        slug:
+          type: string
+          description: The slug of the post, page or template, as for `read_post`.
+        sinceVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: >
+            The `version` the client last read, as `PostContent.version` or `PostSection.version` gave it, or the
+            `version` it got from a save (`PostWrite.version`). The sections that changed after it are returned.
+    ReadPostDecisionsArguments:
+      type: object
+      description: >
+        Exactly one of `ids` and `fromId` is given; both or neither is a JSON-RPC error (-32602).
+      properties:
+        slug:
+          type: string
+          description: The slug of the post, page or template, as for `read_post`.
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          description: The ids of the rows to read. An id no row has is listed in `PostDecisions.missing`.
+        fromId:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Reads every row whose id is this number or higher.
+      required:
+        - slug
+      oneOf:
+        - required:
+            - ids
+        - required:
+            - fromId
     ReadMediaSourceArguments:
       type: object
       required:
@@ -681,7 +867,9 @@ components:
           minimum: 0
           description: >
             The `version` of the post as `read_post` gave it. When the post has a different version the update is refused
-            with `isError` true and nothing changes; read the post again and redo the edit on its latest content.
+            with `isError` true and nothing changes; read the post again and redo the edit on its latest content. The text
+            of the refusal ends by telling that `read_post_changes` with `sinceVersion` set to this `baseVersion` shows
+            only the sections that changed, so the post need not be read whole.
         newSlug:
           type: string
           minLength: 1
@@ -997,6 +1185,149 @@ components:
           type: integer
           format: int64
           description: The version of the post after the save. Pass it as `baseVersion` to edit the post again.
+    PostWrite:
+      type: object
+      description: >
+        What a save decided, in place of the saved post: the client sent the content, so it is not sent back.
+      required:
+        - slug
+        - version
+        - modified
+        - hashTags
+      properties:
+        slug:
+          type: string
+          description: >
+            The slug the post has after the save, which is `newSlug` when it renamed the post, or what the server made of
+            the slug the call gave. Use it for the next call.
+        version:
+          type: integer
+          format: int64
+          description: The version of the post after the save. Pass it as `baseVersion` to edit the post again.
+        modified:
+          type: string
+          description: Last modified, as `PostContent.modified`.
+        hashTags:
+          type: string
+          description: >
+            The hash tags as stored, separated by commas, without `#`; empty when there are none, so a client can see that
+            an empty `hashTags` removed them.
+    PostChanges:
+      type: object
+      required:
+        - slug
+        - version
+        - from
+        - structureChanged
+        - changes
+      properties:
+        slug:
+          type: string
+        version:
+          type: integer
+          format: int64
+          description: The current version of the whole post, as `PostContent.version`. Pass it as `baseVersion`.
+        from:
+          type: integer
+          format: int64
+          description: >
+            The version of the history the post was compared with: `sinceVersion`, or the highest saved version below it
+            when `sinceVersion` is not in the history.
+        title:
+          type: string
+          description: >
+            The title of the post now. Only present when it differs from the title of version `from`; absent when it is
+            the same.
+        structureChanged:
+          type: boolean
+          description: >
+            true when the headings of the post, in their order, are not the same as in version `from`, so a client that
+            keeps the headings should read `read_post_section_structure` again. A section only added or removed changes
+            the list of headings and so sets it too.
+        changes:
+          type: array
+          description: >
+            The sections that differ, in the order of the current content, then the removed ones in the order of version
+            `from`; empty when nothing differs.
+          items:
+            type: object
+            required:
+              - heading
+              - change
+            properties:
+              heading:
+                type: string
+                description: >
+                  The name of the section, its heading line. A section whose heading was renamed is a `removed` one with the
+                  old heading and an `added` one with the new heading.
+              change:
+                type: string
+                enum:
+                  - added
+                  - changed
+                  - removed
+                description: >
+                  `added`: only the current content has the section. `changed`: both have it and its body differs.
+                  `removed`: only version `from` has it.
+              content:
+                type: string
+                description: >
+                  The Markdown of the section as it is now, from its heading line to the line before the next heading of any
+                  level, so without its subsections, which are listed as sections of their own. Present for `added` and
+                  `changed`, absent for `removed`. This differs from `PostSection.content`, which holds the subsections.
+              diagrams:
+                type: array
+                description: >
+                  The images with a source that `content` shows, by the rule of `PostContent.diagrams`. Present with
+                  `content`, absent for `removed`.
+                items:
+                  $ref: '#/components/schemas/PostDiagram'
+    PostDecisions:
+      type: object
+      required:
+        - slug
+        - version
+        - heading
+        - header
+        - rows
+        - missing
+      properties:
+        slug:
+          type: string
+        version:
+          type: integer
+          format: int64
+          description: The version of the whole post, as `PostContent.version`.
+        heading:
+          type: string
+          description: The heading line of the Decision Log section that was read, such as `## Decision Log`.
+        header:
+          type: string
+          description: >
+            The header line and the separator line of the table, as written and joined by a line break, so a client knows
+            what the cells of a row mean.
+        rows:
+          type: array
+          description: The rows asked for, in the order of the table, each once. Empty when none was found.
+          items:
+            type: object
+            required:
+              - id
+              - row
+            properties:
+              id:
+                type: integer
+                format: int64
+                description: The number in the first cell of the row; a row struck through (`~~17~~`) has its number.
+              row:
+                type: string
+                description: The line of the row as written in the Markdown, not split into cells.
+        missing:
+          type: array
+          description: The ids of `ReadPostDecisionsArguments.ids` that no row has; always empty for `fromId`.
+          items:
+            type: integer
+            format: int64
     PostDiagram:
       type: object
       required:
