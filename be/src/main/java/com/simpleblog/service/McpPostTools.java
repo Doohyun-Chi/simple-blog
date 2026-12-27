@@ -1,6 +1,12 @@
 package com.simpleblog.service;
 
 import com.simpleblog.component.DecisionLog;
+import com.simpleblog.component.ChangeArgument;
+import com.simpleblog.component.DecisionArgument;
+import com.simpleblog.component.ListArgument;
+import com.simpleblog.component.PostFieldArgument;
+import com.simpleblog.component.PostKeyArgument;
+import com.simpleblog.component.SectionArgument;
 import com.simpleblog.component.McpArguments;
 import com.simpleblog.component.PostSections;
 import com.simpleblog.component.SectionMode;
@@ -46,8 +52,8 @@ import tools.jackson.databind.node.ObjectNode;
 public class McpPostTools {
 
 	/** What a conflict answer adds to its text: how to see only the sections that changed (be/mcpapispec.yaml, C4). */
-	private static final String READ_CHANGES = "To see only the sections that changed, call read_post_changes with sinceVersion "
-			+ "set to the baseVersion you sent.";
+	private static final String READ_CHANGES = "To see only the sections that changed, call read_post_changes with "
+			+ ChangeArgument.SINCE_VERSION.code() + " set to the " + PostKeyArgument.BASE_VERSION.code() + " you sent.";
 
 	private final PostService postService;
 
@@ -117,17 +123,18 @@ public class McpPostTools {
 	private Map<String, Function<McpArguments, Object>> toolsByName() {
 		return Map.ofEntries(
 				Map.entry("list_posts", (McpArguments args) -> summaries(null, args)),
-				Map.entry("search_posts", (McpArguments args) -> summaries(args.requiredText("query"), args)),
+				Map.entry("search_posts", (McpArguments args) -> summaries(args.requiredText(ListArgument.QUERY), args)),
 				Map.entry("list_templates", (McpArguments args) -> this.templateService.listOfTemplates()),
-				Map.entry("read_post", (McpArguments args) -> contentOf(visible(args.requiredText("slug")))),
-				Map.entry("read_media_source", (McpArguments args) -> this.mediaService.sourceText(args.requiredText("slug"))),
+				Map.entry("read_post", (McpArguments args) -> contentOf(visible(args.requiredText(PostKeyArgument.SLUG)))),
+				Map.entry("read_media_source", (McpArguments args) -> this.mediaService.sourceText(args.requiredText(PostKeyArgument.SLUG))),
 				Map.entry("create_post", (McpArguments args) -> McpPostWrite.from(create(args))),
 				Map.entry("update_post", (McpArguments args) -> McpPostWrite.from(update(args))),
-				Map.entry("read_post_section_structure", (McpArguments args) -> structureOf(args.requiredText("slug"))),
-				Map.entry("read_post_section", (McpArguments args) -> sectionOf(args.requiredText("slug"), args.requiredText("heading"))),
+				Map.entry("read_post_section_structure", (McpArguments args) -> structureOf(args.requiredText(PostKeyArgument.SLUG))),
+				Map.entry("read_post_section",
+						(McpArguments args) -> sectionOf(args.requiredText(PostKeyArgument.SLUG), args.requiredText(SectionArgument.HEADING))),
 				Map.entry("update_post_section", this::updateSection),
 				Map.entry("read_post_changes",
-						(McpArguments args) -> this.changeService.changesOf(args.requiredText("slug"), args.requiredLong("sinceVersion"))),
+						(McpArguments args) -> this.changeService.changesOf(args.requiredText(PostKeyArgument.SLUG), args.requiredLong(ChangeArgument.SINCE_VERSION))),
 				Map.entry("read_post_decisions", this::decisionsOf));
 	}
 
@@ -148,15 +155,16 @@ public class McpPostTools {
 
 	/** A new post: always a draft, whatever else is asked. */
 	private PostBody create(McpArguments args) {
-		PostInput input = new PostInput(args.requiredText("title"), args.requiredText("slug"), args.requiredText("content"), null,
-				args.optionalText("hashTags"), null, null);
+		PostInput input = new PostInput(args.requiredText(PostFieldArgument.TITLE), args.requiredText(PostKeyArgument.SLUG),
+				args.requiredText(PostFieldArgument.CONTENT), null,
+				args.optionalText(PostFieldArgument.HASH_TAGS), null, null);
 		return this.postService.createPost(input, PostSource.MCP);
 	}
 
 	/** Changes the given fields of a draft post of the user; the status is left as it is. */
 	private PostBody update(McpArguments args) {
-		String slug = args.requiredText("slug");
-		long baseVersion = args.requiredLong("baseVersion");
+		String slug = args.requiredText(PostKeyArgument.SLUG);
+		long baseVersion = args.requiredLong(PostKeyArgument.BASE_VERSION);
 		PostBody current = visible(slug);
 		if (!current.canEdit()) {
 			throw new McpToolException("Only the author can change the post: " + slug);
@@ -164,8 +172,9 @@ public class McpPostTools {
 		if (current.type() != PostType.POST || current.status() != PostStatus.DRAFT) {
 			throw new McpToolException("Only a draft post can be changed: " + slug);
 		}
-		PostInput input = new PostInput(given(args.optionalText("title"), current.title()), given(args.optionalText("newSlug"), slug),
-				given(args.optionalText("content"), current.content()), null, args.optionalText("hashTags"), null,
+		PostInput input = new PostInput(given(args.optionalText(PostFieldArgument.TITLE), current.title()),
+				given(args.optionalText(PostKeyArgument.NEW_SLUG), slug),
+				given(args.optionalText(PostFieldArgument.CONTENT), current.content()), null, args.optionalText(PostFieldArgument.HASH_TAGS), null,
 				baseVersion);
 		return this.postService.updatePost(slug, input, PostSource.MCP);
 	}
@@ -185,22 +194,22 @@ public class McpPostTools {
 
 	/** The rows of the Decision Log asked for by {@code ids} or {@code fromId}, which exactly one of them must give. */
 	private McpPostDecisions decisionsOf(McpArguments args) {
-		List<Long> ids = args.optionalLongs("ids");
-		Long fromId = args.optionalLong("fromId");
+		List<Long> ids = args.optionalLongs(DecisionArgument.IDS);
+		Long fromId = args.optionalLong(DecisionArgument.FROM_ID);
 		if ((ids == null) == (fromId == null)) {
-			throw McpException.invalidParams("Give exactly one of ids and fromId");
+			throw McpException.invalidParams("Give exactly one of " + DecisionArgument.IDS.code() + " and " + DecisionArgument.FROM_ID.code());
 		}
-		PostBody body = visible(args.requiredText("slug"));
+		PostBody body = visible(args.requiredText(PostKeyArgument.SLUG));
 		return DecisionLog.answer(body.slug(), body.version(), body.content(), ids, fromId);
 	}
 
 	/** Changes one section of a draft of the user, by the rules of {@link #update}; only the version of the saved post is answered. */
 	private McpPostVersion updateSection(McpArguments args) {
-		String heading = args.requiredText("heading");
-		SectionMode mode = SectionMode.of(args.requiredText("mode"));
-		String content = args.requiredText("content");
-		String newHeading = args.optionalText("newHeading");
-		PostBody saved = this.postService.reviseContent(args.requiredText("slug"), args.requiredLong("baseVersion"),
+		String heading = args.requiredText(SectionArgument.HEADING);
+		SectionMode mode = SectionMode.of(args.requiredText(SectionArgument.MODE));
+		String content = args.requiredText(PostFieldArgument.CONTENT);
+		String newHeading = args.optionalText(SectionArgument.NEW_HEADING);
+		PostBody saved = this.postService.reviseContent(args.requiredText(PostKeyArgument.SLUG), args.requiredLong(PostKeyArgument.BASE_VERSION),
 				(current) -> edited(current, heading, mode, content, newHeading), PostSource.MCP);
 		return new McpPostVersion(saved.slug(), saved.version());
 	}

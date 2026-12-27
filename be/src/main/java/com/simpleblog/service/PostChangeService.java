@@ -3,6 +3,7 @@ package com.simpleblog.service;
 import java.util.List;
 import java.util.Objects;
 
+import com.simpleblog.component.ChangeArgument;
 import com.simpleblog.component.PostChanges;
 import com.simpleblog.dto.McpPostChanges;
 import com.simpleblog.dto.McpPostChanges.Change;
@@ -36,7 +37,8 @@ public class PostChangeService {
 	public McpPostChanges changesOf(String slug, long sinceVersion) {
 		PostBody body = this.postService.postBody(slug);
 		if (sinceVersion > body.version()) {
-			throw new McpToolException("sinceVersion " + sinceVersion + " is above the version of the post, " + body.version() + ".");
+			throw new McpToolException(ChangeArgument.SINCE_VERSION.code() + " " + sinceVersion
+					+ " is above the version of the post, " + body.version() + ".");
 		}
 		if (sinceVersion == body.version()) {
 			return new McpPostChanges(body.slug(), body.version(), sinceVersion, null, false, List.of());
