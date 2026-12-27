@@ -98,8 +98,9 @@ public final class DecisionLog {
 		if (fromId != null) {
 			return List.of();
 		}
-		return ids.stream().distinct().filter((id) -> rows.stream().noneMatch((row) -> row.id() == id))
-		                              .toList();
+		return ids.stream().distinct()
+		                   .filter((id) -> rows.stream().noneMatch((row) -> row.id() == id))
+		                   .toList();
 	}
 
 }
