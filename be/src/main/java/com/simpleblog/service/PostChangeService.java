@@ -62,8 +62,7 @@ public class PostChangeService {
 	}
 
 	private List<Change> mcpChangesOf(PostChanges.Diff diff) {
-		return diff.changes().stream()
-		                              .map(this::changeOf)
+		return diff.changes().stream().map(this::changeOf)
 		                              .toList();
 	}
 
