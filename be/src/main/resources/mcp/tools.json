@@ -160,7 +160,7 @@
       "required": ["slug"],
       "properties": {
         "slug": { "type": "string", "description": "The slug of the post, page or template, as read_post takes it." },
-        "ids": { "type": "array", "minItems": 1, "maxItems": 50, "items": { "type": "integer", "minimum": 0 }, "description": "The ids of the rows to read: the number in the first cell of each row." },
+        "ids": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "type": "integer", "minimum": 0 }, "description": "The ids of the rows to read: the number in the first cell of each row." },
         "fromId": { "type": "integer", "minimum": 0, "description": "Reads every row whose id is this number or higher." }
       },
       "oneOf": [{ "required": ["ids"] }, { "required": ["fromId"] }]

@@ -16,7 +16,7 @@ public class McpArguments {
 
 	public static final int MAX_LIMIT = 50;
 
-	public static final int MAX_IDS = 50;
+	public static final int MAX_IDS = 100;
 
 	private final JsonNode arguments;
 

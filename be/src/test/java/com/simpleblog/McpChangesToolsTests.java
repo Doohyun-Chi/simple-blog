@@ -3,6 +3,8 @@ package com.simpleblog;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.nio.file.Path;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import com.simpleblog.component.PostHistoryStore;
 import com.simpleblog.dto.PostBackup;
@@ -150,6 +152,22 @@ class McpChangesToolsTests {
 			.andExpect(jsonPath("$.result.structuredContent.rows.length()").value(2))
 			.andExpect(jsonPath("$.result.structuredContent.rows[1].id").value(5))
 			.andExpect(jsonPath("$.result.structuredContent.missing.length()").value(0));
+	}
+
+	@Test
+	void acceptsUpToOneHundredIdsOfDecisionRows() throws Exception {
+		client.call("create_post", "{\"title\": \"D\", \"slug\": \"decisions\", \"content\": \"" + DECISIONS + "\"}");
+		client.call("read_post_decisions", "{\"slug\": \"decisions\", \"ids\": " + idsFrom(1, 100) + "}")
+			.andExpect(jsonPath("$.result.isError").value(false))
+			.andExpect(jsonPath("$.result.structuredContent.rows.length()").value(3))
+			.andExpect(jsonPath("$.result.structuredContent.missing.length()").value(97));
+		client.call("read_post_decisions", "{\"slug\": \"decisions\", \"ids\": " + idsFrom(1, 101) + "}")
+			.andExpect(jsonPath("$.error.code").value(-32602));
+	}
+
+	/** A JSON array of the numbers from first to last, both included. */
+	private static String idsFrom(int first, int last) {
+		return IntStream.rangeClosed(first, last).mapToObj(String::valueOf).collect(Collectors.joining(", ", "[", "]"));
 	}
 
 	@Test
