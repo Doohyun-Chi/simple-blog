@@ -8,6 +8,7 @@ import com.simpleblog.component.PostChanges;
 import com.simpleblog.dto.McpPostChanges;
 import com.simpleblog.dto.McpPostChanges.Change;
 import com.simpleblog.dto.PostBody;
+import com.simpleblog.dto.PostHistory;
 import com.simpleblog.dto.PostHistoryVersion;
 import com.simpleblog.exception.McpToolException;
 import org.springframework.stereotype.Service;
@@ -51,14 +52,13 @@ public class PostChangeService {
 
 	/** The saved version with the highest number at or below {@code sinceVersion} that the requester may read. */
 	private PostHistoryVersion atOrBelow(String slug, long sinceVersion) {
-		return this.historyService.history(slug)
-			.versions()
-			.stream()
-			.filter((entry) -> entry.version() <= sinceVersion)
-			.findFirst()
-			.map((entry) -> this.historyService.historyVersion(slug, entry.version()))
-			.orElseThrow(() -> new McpToolException("The post has no history at or before version " + sinceVersion
-					+ ". Read it with read_post_section_structure and read_post_section."));
+		PostHistory history = this.historyService.history(slug);
+		String missing = "The post has no history at or before version " + sinceVersion
+				+ ". Read it with read_post_section_structure and read_post_section.";
+		return history.versions().stream().filter((entry) -> entry.version() <= sinceVersion)
+		                                  .findFirst()
+		                                  .map((entry) -> this.historyService.historyVersion(slug, entry.version()))
+		                                  .orElseThrow(() -> new McpToolException(missing));
 	}
 
 	private List<Change> mcpChangesOf(PostChanges.Diff diff) {

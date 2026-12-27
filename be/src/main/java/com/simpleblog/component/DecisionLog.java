@@ -20,7 +20,10 @@ public final class DecisionLog {
 
 	private static final String TITLE = "Decision Log";
 
-	private static final Pattern SEPARATOR = Pattern.compile("\\|[\\s|:-]*-[\\s|:-]*");
+	private static final String TABLE_DELIMITER = "|";
+
+	private static final Pattern SEPARATOR = Pattern.compile(Pattern.quote(TABLE_DELIMITER) + "[\\s" + TABLE_DELIMITER + ":-]*-[\\s"
+			+ TABLE_DELIMITER + ":-]*");
 
 	private static final Pattern NUMBER = Pattern.compile("\\d{1,18}");
 
@@ -42,11 +45,9 @@ public final class DecisionLog {
 	}
 
 	private static Section logSection(PostSections sections) {
-		return sections.sections()
-			.stream()
-			.filter((section) -> titleOf(section.heading()).equals(TITLE))
-			.reduce((first, last) -> last)
-			.orElseThrow(() -> new McpToolException("The post has no Decision Log, so it has no decisions to read."));
+		return sections.sections().stream().filter((section) -> titleOf(section.heading()).equals(TITLE))
+		                                   .reduce((first, last) -> last)
+		                                   .orElseThrow(() -> new McpToolException("The post has no Decision Log, so it has no decisions to read."));
 	}
 
 	private static String titleOf(String heading) {
@@ -56,7 +57,7 @@ public final class DecisionLog {
 	/** The index of the header line of the first table, the line before its separator line; -1 when there is no table. */
 	private static int tableStart(String[] lines) {
 		for (int index = 0; index + 1 < lines.length; index++) {
-			if (lines[index].startsWith("|") && SEPARATOR.matcher(lines[index + 1].strip()).matches()) {
+			if (lines[index].startsWith(TABLE_DELIMITER) && SEPARATOR.matcher(lines[index + 1].strip()).matches()) {
 				return index;
 			}
 		}
@@ -66,7 +67,7 @@ public final class DecisionLog {
 	/** The rows from {@code from} on, while the lines are table lines; a line whose first cell is no number is not a row. */
 	private static List<Row> rowsOf(String[] lines, int from) {
 		List<Row> rows = new ArrayList<>();
-		for (int index = from; index < lines.length && lines[index].startsWith("|"); index++) {
+		for (int index = from; index < lines.length && lines[index].startsWith(TABLE_DELIMITER); index++) {
 			String line = lines[index];
 			idOf(line).ifPresent((id) -> rows.add(new Row(id, line)));
 		}
@@ -74,7 +75,7 @@ public final class DecisionLog {
 	}
 
 	private static OptionalLong idOf(String line) {
-		int end = line.indexOf('|', 1);
+		int end = line.indexOf(TABLE_DELIMITER, 1);
 		if (end < 0) {
 			return OptionalLong.empty();
 		}
@@ -84,10 +85,12 @@ public final class DecisionLog {
 
 	private static List<Row> selected(List<Row> rows, List<Long> ids, Long fromId) {
 		if (fromId != null) {
-			return rows.stream().filter((row) -> row.id() >= fromId).toList();
+			return rows.stream().filter((row) -> row.id() >= fromId)
+			                    .toList();
 		}
 		Set<Long> wanted = Set.copyOf(ids);
-		return rows.stream().filter((row) -> wanted.contains(row.id())).toList();
+		return rows.stream().filter((row) -> wanted.contains(row.id()))
+		                    .toList();
 	}
 
 	/** The ids asked for that no row has; none when the rows were asked from an id on. */
@@ -95,7 +98,8 @@ public final class DecisionLog {
 		if (fromId != null) {
 			return List.of();
 		}
-		return ids.stream().distinct().filter((id) -> rows.stream().noneMatch((row) -> row.id() == id)).toList();
+		return ids.stream().distinct().filter((id) -> rows.stream().noneMatch((row) -> row.id() == id))
+		                              .toList();
 	}
 
 }

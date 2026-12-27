@@ -53,7 +53,8 @@ public final class PostChanges {
 		PostSections then = new PostSections(older);
 		Set<Section> paired = new HashSet<>();
 		List<Change> changes = new ArrayList<>(changedOrAdded(now, then, paired));
-		then.sections().stream().filter((section) -> !paired.contains(section)).forEach((section) -> changes.add(removed(section)));
+		then.sections().stream().filter((section) -> !paired.contains(section))
+		                        .forEach((section) -> changes.add(removed(section)));
 		return new Diff(!now.listOfHeadings().equals(then.listOfHeadings()), changes);
 	}
 
