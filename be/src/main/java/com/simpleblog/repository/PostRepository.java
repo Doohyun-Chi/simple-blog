@@ -25,9 +25,10 @@ public interface PostRepository extends Repository<Post, Long> {
 	/**
 	 * Published posts, and whatever their status the posts of this viewer (with {@code mine}, the posts of this viewer only), whose
 	 * title or content matches the LIKE pattern, newest first: by the publish time, or the creation time of a row never published.
-	 * The pattern must be lowercase and escaped with {@code \}; see LikePattern. The pageable only limits the count; the order is
-	 * fixed. Selects summaries only, so post content is never loaded; the times are in the site zone. The likes are
-	 * added by PostListService.
+	 * The pattern must be lowercase and escaped with {@code \}; see LikePattern. The pageable only limits the count. With mine
+	 * the order is the modification time instead. Selects summaries only, so post content is never loaded; the times are in the
+	 * site zone. The likes are added by PostListService.
+
 	 */
 	@Query("""
 			select new com.simpleblog.dto.PostSummary(p.id, p.title, p.slug, p.status, p.createdAt, p.publishedAt, p.authorNick)
@@ -36,7 +37,7 @@ public interface PostRepository extends Repository<Post, Long> {
 			  and (p.status = com.simpleblog.entity.PostStatus.PUBLISH or p.authorId = :viewerId)
 			  and (:mine = false or p.authorId = :viewerId)
 			  and (lower(p.title) like :pattern escape '\\' or lower(p.content) like :pattern escape '\\')
-			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
+			order by case when :mine = true then p.modifiedAt else coalesce(p.publishedAt, p.createdAt) end desc, p.id desc""")
 	List<PostSummary> listOfPostsContaining(String pattern, long viewerId, boolean mine, Pageable pageable);
 
 	/**
@@ -51,7 +52,7 @@ public interface PostRepository extends Repository<Post, Long> {
 			  and (p.status = com.simpleblog.entity.PostStatus.PUBLISH or p.authorId = :viewerId)
 			  and (:mine = false or p.authorId = :viewerId)
 			  and (lower(p.title) like :pattern escape '\\' or lower(p.content) like :pattern escape '\\')
-			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
+			order by case when :mine = true then p.modifiedAt else coalesce(p.publishedAt, p.createdAt) end desc, p.id desc""")
 	List<PostSummary> listOfPostCardsContaining(String pattern, long viewerId, boolean mine, Pageable pageable);
 
 	/**
@@ -65,7 +66,7 @@ public interface PostRepository extends Repository<Post, Long> {
 			  and p.type = com.simpleblog.entity.PostType.POST
 			  and (p.status = com.simpleblog.entity.PostStatus.PUBLISH or p.authorId = :viewerId)
 			  and (:mine = false or p.authorId = :viewerId)
-			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
+			order by case when :mine = true then p.modifiedAt else coalesce(p.publishedAt, p.createdAt) end desc, p.id desc""")
 	List<PostSummary> listOfPostsTagged(String tagKey, long viewerId, boolean mine, Pageable pageable);
 
 	/** The same posts as {@link #listOfPostsTagged} with the thumbnail and the excerpt the post processing kept, for the card view. */
@@ -77,7 +78,7 @@ public interface PostRepository extends Repository<Post, Long> {
 			  and p.type = com.simpleblog.entity.PostType.POST
 			  and (p.status = com.simpleblog.entity.PostStatus.PUBLISH or p.authorId = :viewerId)
 			  and (:mine = false or p.authorId = :viewerId)
-			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
+			order by case when :mine = true then p.modifiedAt else coalesce(p.publishedAt, p.createdAt) end desc, p.id desc""")
 	List<PostSummary> listOfPostCardsTagged(String tagKey, long viewerId, boolean mine, Pageable pageable);
 
 	/**
