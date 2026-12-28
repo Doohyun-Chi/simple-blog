@@ -5,7 +5,6 @@ import { type MenuItem, MenuType } from './Menu.ts'
  * visitor without a session, and it is shown until that answer comes, and again when the request fails.
  */
 export const BUILTIN_MENUS: MenuItem[] = [
-  { icon: 'file-plus', label: '새글', type: MenuType.URI, uri: '/write', always: true },
   { icon: 'login', label: '로그인', type: MenuType.LOGIN, always: true },
   { icon: 'tags', label: '태그', type: MenuType.URI, uri: '/tags' },
   { icon: 'bookmarks', label: 'Bookmarks', type: MenuType.URI, uri: '/bookmark' },
