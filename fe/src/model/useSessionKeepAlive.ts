@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { identity } from './identityApi.ts'
 
-/** How often at most the backend is asked; well inside the backend's one hour session timeout. */
+/** How often at most the backend is asked; well inside the backend's 24 hour session timeout. */
 const KEEP_ALIVE_INTERVAL_MS = 5 * 60 * 1000
 
 /**
- * Keeps the session alive while the writer is busy in the editor. The backend ends a session after an hour without
+ * Keeps the session alive while the writer is busy in the editor. The backend ends a session after 24 hours without
  * a request, and writing a long post sends none, so `touch` (call it on every edit) asks who is signed in, at most
- * once per interval, which starts the hour again. `expired` is true once that answer says nobody is signed in any more,
+ * once per interval, which starts the 24 hours again. `expired` is true once that answer says nobody is signed in any more,
  * or after `expire`, which a refused save calls. While it is true, coming back to this tab asks again, so signing in
  * again in another tab ends it without anything being typed.
  */
