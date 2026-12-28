@@ -13,20 +13,29 @@ import org.springframework.stereotype.Component;
 
 /**
  * Turns the menu template into the answer for one requester: fills the placeholders, swaps the items that have an anonymous
- * replacement for a visitor without a session, and drops the template-only fields {@code default} and {@code anonymous}.
+ * replacement for a visitor without a session, and drops the template-only fields {@code default}, {@code anonymous} and
+ * {@code signedIn}.
  */
 @Component
 public class MenuResolver {
 
 	/**
 	 * The menu for a user, with their {@code setting} (null when they have no row yet) or for a visitor, where {@code anonymous} is
-	 * true and the setting is null. An item of type {@code login} is only for a visitor, so a user's menu leaves it out.
+	 * true and the setting is null. An item of type {@code login} is only for a visitor, so a user's menu leaves it out, and an item
+	 * with {@code signedIn} is only for a user, so a visitor's menu leaves it out.
 	 */
 	public List<MenuItem> resolve(List<MenuTemplateItem> items, UserSetting setting, boolean anonymous) {
 		return items.stream()
-			.filter((item) -> anonymous || item.type() != MenuType.LOGIN)
+			.filter((item) -> visibleTo(item, anonymous))
 			.map((item) -> resolved(item, setting, anonymous))
 			.toList();
+	}
+
+	private static boolean visibleTo(MenuTemplateItem item, boolean anonymous) {
+		if (anonymous) {
+			return !Boolean.TRUE.equals(item.signedIn());
+		}
+		return item.type() != MenuType.LOGIN;
 	}
 
 	private MenuItem resolved(MenuTemplateItem item, UserSetting setting, boolean anonymous) {

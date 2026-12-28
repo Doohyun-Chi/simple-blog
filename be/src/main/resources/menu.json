@@ -4,7 +4,8 @@
     "label": "새글",
     "type": "uri",
     "uri": "/write",
-    "always": true
+    "always": true,
+    "signedIn": true
   },
   {
     "icon": "login",

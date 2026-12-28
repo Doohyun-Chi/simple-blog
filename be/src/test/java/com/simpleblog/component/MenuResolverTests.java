@@ -102,6 +102,22 @@ class MenuResolverTests {
 	}
 
 	@Test
+	void aVisitorDoesNotSeeAnItemWithSignedInButASignedInUserDoes() {
+		List<MenuTemplateItem> items = template("""
+				[{"icon":"file-plus","label":"Write","type":"uri","uri":"/write","signedIn":true},
+				 {"icon":"list","label":"Group","type":"collection","collection":[
+				   {"icon":"edit","label":"Hidden","type":"uri","uri":"/h","signedIn":true},
+				   {"icon":"tags","label":"Tags","type":"uri","uri":"/tags"}]},
+				 {"icon":"tags","label":"Shown","type":"uri","uri":"/shown","signedIn":false}]""");
+		List<MenuItem> visitor = this.resolver.resolve(items, null, true);
+		assertThat(visitor).extracting(MenuItem::label).containsExactly("Group", "Shown");
+		assertThat(visitor.get(0).collection()).extracting(MenuItem::label).containsExactly("Tags");
+		List<MenuItem> user = this.resolver.resolve(items, settingWith("Chi", "me", "w"), false);
+		assertThat(user).extracting(MenuItem::label).containsExactly("Write", "Group", "Shown");
+		assertThat(user.get(1).collection()).extracting(MenuItem::label).containsExactly("Hidden", "Tags");
+	}
+
+	@Test
 	void stopsTheStartWhenATemplateHasAnUnknownType() {
 		assertThatThrownBy(() -> template("[{\"icon\":\"a\",\"label\":\"x\",\"type\":\"bogus\",\"uri\":\"/x\"}]"))
 			.hasRootCauseMessage("Unknown menu type: bogus");
