@@ -450,7 +450,8 @@ paths:
       description: >
         Returns published posts (tb_post.type 'post', tb_post.status 'publish') or all pages belongs to sign-in user that match the query,
         ordered by date newest first: the publish date (tb_post.published_datetime), or the creation date
-        (tb_post.created_datetime) for a row never published, descending, then id descending. Post content
+        (tb_post.created_datetime) for a row never published, descending, then id descending. With scope=mine the order
+        is the modification date (tb_post.modified_datetime) descending, then id descending, instead. Post content
         is not included; each post comes with its author's nick name, its number of likes and whether the requester likes it.
         Without query, every published post matches, so the call also serves as the recent posts
         list (use limit). The client sends a search when the user presses Enter in the search input, and does not
@@ -532,8 +533,8 @@ paths:
           description: >
             Whose posts are listed. all: the published posts plus every post of the signed-in user, as above.
             mine: only the posts the signed-in user wrote, whatever their status (draft, publish, private); the info
-            area sends it for a signed-in user. A visitor who is not signed in has no posts, so mine returns an empty
-            list. Any other value is rejected with 400.
+            area sends it for a signed-in user, in the modification date order described above. A visitor who is not
+            signed in has no posts, so mine returns an empty list. Any other value is rejected with 400.
           schema:
             type: string
             enum:
