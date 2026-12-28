@@ -229,6 +229,15 @@ class PostListControllerTests {
 	}
 
 	@Test
+	void ordersTheScopeMineByTheModificationDateNotByThePublishOrCreationDate() throws Exception {
+		insertPostsOfTwoUsers();
+		this.jdbcTemplate.update("update tb_post set MODIFIED_DATETIME = '2026-12-01 00:00:00' where ID = 21");
+		this.mockMvc.perform(get(POSTS).param("scope", "mine").with(TestUsers.signedIn()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.posts[*].id", contains(21, 22)));
+	}
+
+	@Test
 	void listsNothingForAnAnonymousVisitorWithTheScopeMine() throws Exception {
 		insertPostsOfTwoUsers();
 		this.mockMvc.perform(get(POSTS).param("scope", "mine"))
