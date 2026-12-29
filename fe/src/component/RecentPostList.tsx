@@ -2,7 +2,7 @@ import { IconFilePlus, IconList } from '@tabler/icons-react'
 import { type ReactNode, useState } from 'react'
 import type { Bookmark } from '../model/Bookmark.ts'
 import { PostStatus, type PostSummary, PostType, readerSlug } from '../model/Post.ts'
-import { contentPath, LIST_PATH, WRITE_PATH } from '../model/route.ts'
+import { contentPath, LIST_PATH } from '../model/route.ts'
 import type { Remote } from '../model/useRemote.ts'
 import { AdSlot } from './AdSlot.tsx'
 import { FeedLink } from './FeedLink.tsx'
@@ -99,13 +99,6 @@ export function RecentPostList({ posts, bookmarks, signedIn, showAd }: RecentPos
           </a>
           <FeedLink />
         </li>
-        {signedIn && (
-          <li>
-            <a className="recent-post-list-link recent-post-list-all" href={WRITE_PATH}>
-              <IconFilePlus className="recent-post-list-icon" size="1em" aria-hidden="true" /> 새로운 생각
-            </a>
-          </li>
-        )}
       </ul>
       {showAd && <AdSlot position="aside" />}
     </>
