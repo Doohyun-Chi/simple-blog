@@ -1,4 +1,4 @@
-import { IconFilePlus, IconList } from '@tabler/icons-react'
+import { IconList } from '@tabler/icons-react'
 import { type ReactNode, useState } from 'react'
 import type { Bookmark } from '../model/Bookmark.ts'
 import { PostStatus, type PostSummary, PostType, readerSlug } from '../model/Post.ts'
