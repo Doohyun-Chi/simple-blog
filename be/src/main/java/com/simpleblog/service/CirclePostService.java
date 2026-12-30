@@ -5,15 +5,17 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.CircleAccess.Membership;
+import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.PostAuthorship;
 import com.simpleblog.component.PostLikes;
+import com.simpleblog.dto.AuditEvent;
 import com.simpleblog.dto.CircleCoedit;
 import com.simpleblog.dto.CircleCoeditInput;
 import com.simpleblog.dto.CirclePostInput;
 import com.simpleblog.dto.PostList;
 import com.simpleblog.dto.PostSummary;
+import com.simpleblog.entity.AuditAction;
 import com.simpleblog.entity.CirclePermission;
 import com.simpleblog.entity.CirclePost;
 import com.simpleblog.entity.Post;
@@ -27,6 +29,7 @@ import com.simpleblog.exception.InvalidPostQueryException;
 import com.simpleblog.repository.CirclePostRepository;
 import com.simpleblog.repository.OffsetPage;
 import com.simpleblog.repository.PostRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,14 +53,17 @@ public class CirclePostService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	public CirclePostService(CircleAccess access, CirclePostRepository linkRepository, PostRepository postRepository, PostLikes likes,
-			PostAuthorship authorship, Clock clock) {
+			PostAuthorship authorship, Clock clock, ApplicationEventPublisher events) {
 		this.access = access;
 		this.linkRepository = linkRepository;
 		this.postRepository = postRepository;
 		this.likes = likes;
 		this.authorship = authorship;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	/**
@@ -79,6 +85,7 @@ public class CirclePostService {
 		}
 		LocalDateTime now = siteNow();
 		this.linkRepository.save(CirclePost.of(circleId, postId, now, membership.circle().allowCoedit()));
+		this.events.publishEvent(AuditEvent.ofCirclePost(userId, circleId, postId, AuditAction.POST_LINK));
 		post.moveTo(PostStatus.PRIVATE, now);
 		return summaryOf(post).withCanEdit(true);
 	}
@@ -109,6 +116,7 @@ public class CirclePostService {
 		}
 		boolean linked = this.linkRepository.countByPostId(postId) > 0;
 		post.moveTo(linked ? PostStatus.PRIVATE : PostStatus.DRAFT, siteNow());
+		this.events.publishEvent(AuditEvent.ofCirclePost(userId, membership.circle().id(), postId, AuditAction.POST_UNLINK));
 	}
 
 	/**
@@ -127,6 +135,7 @@ public class CirclePostService {
 			throw new CircleForbiddenException("Only the author may set the co-editing of the post");
 		}
 		link.changeCoedit(input.allowCoedit());
+		this.events.publishEvent(AuditEvent.ofPost(userId, postId, AuditAction.COEDIT_CHANGE));
 		return new CircleCoedit(postId, link.allowCoedit());
 	}
 

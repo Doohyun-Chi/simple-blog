@@ -6,15 +6,17 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 
-import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.CircleAccess.Membership;
+import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.LikePattern;
+import com.simpleblog.dto.AuditEvent;
 import com.simpleblog.dto.CircleMemberCandidate;
 import com.simpleblog.dto.CircleMemberCandidateList;
 import com.simpleblog.dto.CircleMemberInfo;
 import com.simpleblog.dto.CircleMemberInput;
 import com.simpleblog.dto.CircleMemberList;
 import com.simpleblog.dto.CircleMemberUpdate;
+import com.simpleblog.entity.AuditAction;
 import com.simpleblog.entity.BlogUser;
 import com.simpleblog.entity.CircleMember;
 import com.simpleblog.entity.CirclePermission;
@@ -28,6 +30,7 @@ import com.simpleblog.repository.CircleMemberRepository;
 import com.simpleblog.repository.PostAclRepository;
 import com.simpleblog.repository.UserRepository;
 import com.simpleblog.repository.UserSettingRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,9 +62,11 @@ public class CircleMemberService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	public CircleMemberService(CircleMemberRepository memberRepository, CircleAccess access,
 			UserRepository userRepository, UserSettingRepository settingRepository, PostAclRepository postAclRepository,
-			LikePattern likePattern, Clock clock) {
+			LikePattern likePattern, Clock clock, ApplicationEventPublisher events) {
 		this.memberRepository = memberRepository;
 		this.access = access;
 		this.userRepository = userRepository;
@@ -69,6 +74,7 @@ public class CircleMemberService {
 		this.postAclRepository = postAclRepository;
 		this.likePattern = likePattern;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	/** The members, Captains first; the email is shown only to a Captain. */
@@ -98,6 +104,7 @@ public class CircleMemberService {
 		}
 		CircleMember member = this.memberRepository.save(
 				CircleMember.of(circleId, newUserId, CircleRole.CREW, group, extra, siteNow()));
+		this.events.publishEvent(AuditEvent.ofCircle(userId, circleId, AuditAction.MEMBER_JOIN, newUserId));
 		return infoOf(member, membership.member().isCaptain() ? user.email() : null);
 	}
 
@@ -115,7 +122,11 @@ public class CircleMemberService {
 		if (target.isCaptain() && input.role() == CircleRole.CREW && lastCaptain(circleId)) {
 			throw new CircleConflictException("The last Captain cannot become Crew; designate another Captain first");
 		}
+		CircleRole role = target.role();
+		CirclePermissionGroup group = target.permissionGroup();
+		Set<CirclePermission> extra = Set.copyOf(target.permissions());
 		target.change(input.role(), input.permissionGroup(), CirclePermission.enumSetOf(listOrEmpty(input.permissions())));
+		publishChanges(userId, circleId, target, role, group, extra);
 		return infoOf(target, emailOf(targetUserId));
 	}
 
@@ -136,6 +147,17 @@ public class CircleMemberService {
 		}
 		this.memberRepository.delete(target);
 		this.postAclRepository.deleteOfMember(circleId, targetUserId);
+		this.events.publishEvent(AuditEvent.ofCircle(userId, circleId, AuditAction.MEMBER_REMOVE, targetUserId));
+	}
+
+	private void publishChanges(long userId, long circleId, CircleMember target, CircleRole role, CirclePermissionGroup group,
+			Set<CirclePermission> extra) {
+		if (target.role() != role) {
+			this.events.publishEvent(AuditEvent.ofCircle(userId, circleId, AuditAction.ROLE_CHANGE, target.userId()));
+		}
+		if (target.permissionGroup() != group || !target.permissions().equals(extra)) {
+			this.events.publishEvent(AuditEvent.ofCircle(userId, circleId, AuditAction.PERMISSION_CHANGE, target.userId()));
+		}
 	}
 
 	/** The users whose nick name contains {@code q}, who are not members yet; for a requester with ADD. At most 20 of them. */

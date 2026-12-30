@@ -3476,6 +3476,8 @@ components:
       type: string
       enum:
         - CIRCLE_CREATE
+        - CIRCLE_UPDATE
+        - CIRCLE_COEDIT_DEFAULT
         - MEMBER_INVITE
         - MEMBER_JOIN
         - MEMBER_REMOVE
@@ -3492,7 +3494,7 @@ components:
         - COMMENT_CREATE
         - COMMENT_REPLY
         - COMMENT_RESOLVE
-      description: The action of an audit row (architecture-for-circle, #112). ROLE_CHANGE covers the Captain's appointment and removal.
+      description: The action of an audit row (architecture-for-circle, #112). ROLE_CHANGE covers the Captain's appointment and removal. CIRCLE_UPDATE is a change of the name or the description (#117). CIRCLE_COEDIT_DEFAULT is a change of the circle's default co-editing, for the posts linked after it; the posts do not change (#120).
     AuditLog:
       type: object
       required:

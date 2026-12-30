@@ -1,7 +1,9 @@
 package com.simpleblog;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.simpleblog.service.UserSettingService;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 @AutoConfigureMockMvc
 @Transactional
 @Sql(statements = { CircleFixtures.SQL, CirclePostFixtures.SQL })
+@Sql(statements = "delete from tb_circle_audit_log")
 class McpCommentToolsTests {
 
 	private static final String NO_RIGHT = "The key's user has no comment right on this post.";
@@ -104,6 +107,24 @@ class McpCommentToolsTests {
 		asUser(104).call("reply_post_comment", "{\"slug\": \"draft-of-editor\", \"commentId\": 1, \"comment\": \"hi\"}")
 			.andExpect(jsonPath("$.result.isError").value(true))
 			.andExpect(jsonPath("$.result.content[0].text").value(NO_RIGHT));
+	}
+
+	@Test
+	void aReplyThroughMcpIsAuditedWithTheKeyTailAndTheAgentAuthor() throws Exception {
+		threads();
+		String key = this.settingService.renewAccessKey(105).mcpAccessKey();
+		new McpTestClient(this.mockMvc, key).call("reply_post_comment",
+				"{\"slug\": \"draft-of-editor\", \"commentId\": 902, \"comment\": \"audited\"}")
+			.andExpect(jsonPath("$.result.isError").value(false));
+		this.mockMvc.perform(get("/public/api/v1/circles/team-beta/audit-logs")
+				.with(TestUsers.signedInWithId("captain@example.com", 101)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.logs[0].action").value("COMMENT_REPLY"))
+			.andExpect(jsonPath("$.logs[0].channel").value("MCP"))
+			.andExpect(jsonPath("$.logs[0].actorKind").value("AGENT"))
+			.andExpect(jsonPath("$.logs[0].actorId").value(105))
+			.andExpect(jsonPath("$.logs[0].keyTail").value(key.substring(key.length() - 6)))
+			.andExpect(jsonPath("$.logs[0].postId").value(10));
 	}
 
 	@Test
