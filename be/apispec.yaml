@@ -2115,11 +2115,15 @@ paths:
     post:
       summary: Send invitation mails to email addresses for a circle
       description: >
-        Sends an invitation to each address of the list, for a requester with the INVITE permission. Each address gets a new
-        one-time token, valid for 30 days; a token still pending for the same address in this circle is replaced, so only the
-        newest one works. An address that is already a member also gets an invitation; it is refused at acceptance with 409.
-        The mail holds the circle's name and description, the inviter's nick name, and the join link with the token. It holds
-        no post content. The tokens are stored only as hashes. If the mail cannot be sent, the answer is 503; the pending
+        Sends an invitation to each address of the list, for a requester with the INVITE permission. Each address is trimmed and
+        lowercased before it is used; an address that appears more than once after that is invited once, so the answer has one
+        item per unique address. The addresses are handled one by one. Each gets a new one-time token, valid for 30 days; a token
+        still pending for the same address in this circle is replaced, so only the newest one works. An address that is already
+        a member also gets an invitation; it is refused at acceptance with 409. The mail holds the circle's name and description,
+        the inviter's nick name, and the join link with the token. It holds no post content. The tokens are stored only as hashes.
+        If the mail for an address cannot be sent, the request stops at once with 503: the addresses handled before it keep their
+        new valid tokens, and the failed address and the ones after it keep their previous pending invitations, unchanged. The
+        same request can be sent again safely. The pending
         invitations are kept, and the same request can be sent again.
       operationId: createCircleInvitations
       tags:
@@ -2141,8 +2145,8 @@ paths:
                 $ref: '#/components/schemas/CircleInvitationList'
         '400':
           description: >
-            emails is missing, empty, has more than 20 addresses, or holds an address that is not an email address. The
-            response body is not part of the contract.
+            emails is missing, empty, has more than 20 entries (counted before duplicates are removed), or holds an entry that is
+            not an email address. The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
@@ -2152,7 +2156,9 @@ paths:
         '404':
           description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
         '503':
-          description: The mail could not be sent. The pending invitations are kept, and the same request can be sent again.
+          description: >
+            The mail for an address could not be sent, and the request stopped there. The addresses handled before it keep their new
+            tokens; the failed address and the later ones keep their previous pending invitations. The same request can be sent again.
   /public/api/v1/circle-invitations/{token}/membership:
     parameters:
       - name: token
@@ -2166,7 +2172,8 @@ paths:
       description: >
         Makes the signed-in user a member of the circle of the invitation, as CREW with the permission group EDITOR and no extra
         permissions. The checks run in this order, and the first one that fails decides the answer: 404 when the token is
-        unknown; 410 when it has expired or was already used; 403 when the signed-in account's email is not the invited address;
+        unknown; 410 when it has expired or was already used; 403 when the signed-in account's email is not the invited address
+        (compared without regard to case and surrounding spaces);
         409 when the user is already a member of the circle. A 404, 410, 403 or 409 changes nothing: the token is not used up
         and no membership is made. Otherwise the membership is made, the token is marked as used, and the answer is 201 with
         the circle. A visitor without a session is answered 401 before any of these checks, and the client sends the visitor
@@ -2211,7 +2218,9 @@ components:
           type: array
           minItems: 1
           maxItems: 20
-          description: The addresses to invite. Each gets its own invitation and token.
+          description: >
+            The addresses to invite, 1 to 20 entries as sent (before duplicates are removed). After trimming and lowercasing,
+            each unique address gets its own invitation and token.
           items:
             type: string
             format: email
@@ -2224,7 +2233,7 @@ components:
         email:
           type: string
           format: email
-          description: The invited address.
+          description: The invited address, trimmed and lowercased.
         expiresDate:
           type: string
           format: date-time
