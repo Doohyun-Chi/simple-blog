@@ -23,6 +23,7 @@ export function PostEditorCircle({ contentType, link, coedit }: PostEditorCircle
     <>
       {link.linked && <FieldHint note={LINKED_STATUS_TEXT} />}
       <CirclePublishBox postId={link.postId} status={link.status} defaultSlug={link.defaultSlug} onPublished={link.markPrivate} />
+      {/* A post published to a circle here shows the toggle only after a reload: coedit comes from the loaded post. */}
       {coedit?.isAuthor && <CoeditToggle circleSlug={coedit.circleSlug} postId={link.postId} initial={coedit.allowCoedit} />}
     </>
   )
