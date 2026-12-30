@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { listOfCirclePosts } from './circlePostApi.ts'
+import { listOfCirclePosts, UnlinkResult, unlinkCirclePost } from './circlePostApi.ts'
 import type { PostSummary } from './Post.ts'
 
 /** The posts asked for per page; the list grows by the same count. */
@@ -25,7 +25,8 @@ function loadingFeed(key: string): Feed {
 
 /**
  * The posts listed in a circle, a page at a time: the first page on opening, the next one on `loadMore`. It starts over
- * when the circle changes; a page that fails leaves the posts shown so far as they are.
+ * when the circle changes; a page that fails leaves the posts shown so far as they are. `unlink` takes a post off the
+ * circle and off the list once the server has removed the link.
  */
 export function useCirclePosts(slug: string) {
   const [feed, updateFeed] = useState<Feed>(() => loadingFeed(slug))
@@ -59,5 +60,18 @@ export function useCirclePosts(slug: string) {
       loading.current = false
     }
   }
-  return { posts: current.posts, hasNext: current.hasNext, phase: current.phase, more: current.more, loadMore }
+  /** Unlinks the post from the circle; the post leaves the list only when the server has removed the link. */
+  async function unlink(postId: number): Promise<UnlinkResult> {
+    try {
+      const result = await unlinkCirclePost(slug, postId)
+      if (result === UnlinkResult.REMOVED) {
+        updateFeed((now) => (now.key === slug ? { ...now, posts: now.posts.filter((post) => post.id !== postId) } : now))
+      }
+      return result
+    } catch (error: unknown) {
+      console.error(error)
+      return UnlinkResult.FAILED
+    }
+  }
+  return { posts: current.posts, hasNext: current.hasNext, phase: current.phase, more: current.more, loadMore, unlink }
 }

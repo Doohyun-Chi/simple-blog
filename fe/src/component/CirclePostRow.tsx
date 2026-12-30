@@ -1,9 +1,17 @@
 import { dayOf, type PostSummary, PostType, readerSlug, shownDateOf, statusLabelOf } from '../model/Post.ts'
+import type { UnlinkResult } from '../model/circlePostApi.ts'
 import { contentPath } from '../model/route.ts'
+import { CirclePostUnlinkButton } from './CirclePostUnlinkButton.tsx'
 import './CirclePostRow.css'
 
-/** One post listed in a circle: its title linking to the body, its status tag, its author and its date. */
-export function CirclePostRow({ post }: { post: PostSummary }) {
+interface CirclePostRowProps {
+  post: PostSummary
+  canUnlink: boolean
+  onUnlink: (postId: number) => Promise<UnlinkResult>
+}
+
+/** One post listed in a circle: its title linking to the body, its status tag, its author, its date, and the unlink control if shown. */
+export function CirclePostRow({ post, canUnlink, onUnlink }: CirclePostRowProps) {
   const tag = statusLabelOf(post.status)
   return (
     <li className="circle-post-row">
@@ -11,6 +19,7 @@ export function CirclePostRow({ post }: { post: PostSummary }) {
       {tag !== null && <span className="circle-post-row-tag">{tag}</span>}
       {post.author !== null && <span className="circle-post-row-author" title={post.author}>{post.author}</span>}
       <time className="circle-post-row-date" dateTime={shownDateOf(post)}>{dayOf(shownDateOf(post))}</time>
+      {canUnlink && <CirclePostUnlinkButton onUnlink={() => onUnlink(post.id)} />}
     </li>
   )
 }

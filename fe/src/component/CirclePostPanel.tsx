@@ -6,10 +6,12 @@ import './CirclePostPanel.css'
 
 interface CirclePostPanelProps {
   slug: string
+  /** Whether the requester may take posts off the circle; the rule is decided by the page. */
+  canUnlink: boolean
 }
 
 /** The posts listed in the circle, published and private, newest first; 더 보기 and scrolling load the next page. */
-export function CirclePostPanel({ slug }: CirclePostPanelProps) {
+export function CirclePostPanel({ slug, canUnlink }: CirclePostPanelProps) {
   const feed = useCirclePosts(slug)
   if (feed.phase === 'loading') {
     return <StatusMessage>불러오는 중…</StatusMessage>
@@ -21,7 +23,9 @@ export function CirclePostPanel({ slug }: CirclePostPanelProps) {
     <section className="circle-posts" aria-label="써클의 글">
       {feed.posts.length === 0 && <StatusMessage>이 써클에 연결된 글이 없습니다.</StatusMessage>}
       <ol className="circle-post-rows">
-        {feed.posts.map((post) => <CirclePostRow key={post.id} post={post} />)}
+        {feed.posts.map((post) => (
+          <CirclePostRow key={post.id} post={post} canUnlink={canUnlink} onUnlink={feed.unlink} />
+        ))}
       </ol>
       <PostFeedEnd hasNext={feed.hasNext} more={feed.more} empty={feed.posts.length === 0} onMore={() => void feed.loadMore()} />
     </section>

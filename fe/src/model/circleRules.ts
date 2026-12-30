@@ -80,3 +80,8 @@ export function emailsTyped(text: string): string[] {
 export function expiryTextOf(expiresDate: string): string {
   return expiresDate.replace('T', ' ').slice(0, 16)
 }
+
+/** The unlink control of a circle's posts shows for a member who may publish (PUBLISH); the author of a post is added later. */
+export function showsUnlinkControl(circle: Circle): boolean {
+  return hasPermission(circle, CirclePermission.PUBLISH)
+}
