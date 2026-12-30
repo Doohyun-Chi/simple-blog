@@ -78,7 +78,7 @@ public class CirclePostService {
 		LocalDateTime now = siteNow();
 		this.linkRepository.save(CirclePost.of(circleId, postId, now, membership.circle().allowCoedit()));
 		post.moveTo(PostStatus.PRIVATE, now);
-		return summaryOf(post);
+		return summaryOf(post).withCanEdit(true);
 	}
 
 	/** The posts listed in the circle, published and private, to a member who holds VIEW. */

@@ -70,6 +70,7 @@ class CirclePostControllerTests {
 		publish(POSTS, editor(), 10)
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.id").value(10))
+			.andExpect(jsonPath("$.canEdit").value(true))
 			.andExpect(jsonPath("$.status").value("private"));
 		assertThat(statusOf(10)).isEqualTo("private");
 		assertThat(linksOf(10)).containsExactly(1L);
