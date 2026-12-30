@@ -38,6 +38,8 @@ export interface PostSummary {
   likes: number
   /** Whether the visitor likes the post; always false for a visitor who is not signed in. */
   liked: boolean
+  /** Whether the requester wrote the post; false for a visitor. Optional in the spec, read as false when left out. */
+  canEdit?: boolean
   /** Only in the card view, and only when the post has an image: its absolute URL. */
   thumbnail?: string
   /** Only in the card view: the first 200 characters of the content as plain text. */
@@ -61,6 +63,8 @@ export interface PostList {
 
 /** Mirrors `PostBody` in be/apispec.yaml. `content` is stored WordPress markup, not rendered HTML. */
 export interface PostBody {
+  /** The id of the post, the tb_post.id; the circle endpoints take it as `postId`. */
+  id: number
   title: string
   content: string
   status: PostStatus

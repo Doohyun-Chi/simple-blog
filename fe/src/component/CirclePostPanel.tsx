@@ -1,3 +1,5 @@
+import type { Circle } from '../model/Circle.ts'
+import { showsUnlinkControl } from '../model/circleRules.ts'
 import { useCirclePosts } from '../model/useCirclePosts.ts'
 import { CirclePostRow } from './CirclePostRow.tsx'
 import { PostFeedEnd } from './PostFeedEnd.tsx'
@@ -6,12 +8,11 @@ import './CirclePostPanel.css'
 
 interface CirclePostPanelProps {
   slug: string
-  /** Whether the requester may take posts off the circle; the rule is decided by the page. */
-  canUnlink: boolean
+  circle: Circle
 }
 
 /** The posts listed in the circle, published and private, newest first; 더 보기 and scrolling load the next page. */
-export function CirclePostPanel({ slug, canUnlink }: CirclePostPanelProps) {
+export function CirclePostPanel({ slug, circle }: CirclePostPanelProps) {
   const feed = useCirclePosts(slug)
   if (feed.phase === 'loading') {
     return <StatusMessage>불러오는 중…</StatusMessage>
@@ -24,7 +25,7 @@ export function CirclePostPanel({ slug, canUnlink }: CirclePostPanelProps) {
       {feed.posts.length === 0 && <StatusMessage>이 써클에 연결된 글이 없습니다.</StatusMessage>}
       <ol className="circle-post-rows">
         {feed.posts.map((post) => (
-          <CirclePostRow key={post.id} post={post} canUnlink={canUnlink} onUnlink={feed.unlink} />
+          <CirclePostRow key={post.id} post={post} canUnlink={showsUnlinkControl(circle, post)} onUnlink={feed.unlink} />
         ))}
       </ol>
       <PostFeedEnd hasNext={feed.hasNext} more={feed.more} empty={feed.posts.length === 0} onMore={() => void feed.loadMore()} />

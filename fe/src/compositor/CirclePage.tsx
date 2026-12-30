@@ -7,7 +7,6 @@ import { StatusMessage } from '../component/StatusMessage.tsx'
 import { type Circle, CircleTab } from '../model/Circle.ts'
 import { showCircle } from '../model/circleApi.ts'
 import { circleTabPathOf } from '../model/route.ts'
-import { showsUnlinkControl } from '../model/circleRules.ts'
 import { useRemote } from '../model/useRemote.ts'
 import './CirclePage.css'
 
@@ -40,7 +39,7 @@ function CircleTabBody({ slug, tab, circle, onSaved }: { slug: string; tab: Circ
     case CircleTab.MEMBERS:
       return <CircleMemberPanel circle={circle} />
     case CircleTab.POSTS:
-      return <CirclePostPanel slug={slug} canUnlink={showsUnlinkControl(circle)} />
+      return <CirclePostPanel slug={slug} circle={circle} />
     case CircleTab.GENERAL:
       return <CircleGeneralForm circle={circle} onSaved={onSaved} />
   }
