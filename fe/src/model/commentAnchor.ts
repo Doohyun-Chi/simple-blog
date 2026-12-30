@@ -31,3 +31,16 @@ export function focusHighlight(body: HTMLElement | null, thread: CommentThread) 
   link?.scrollIntoView({ block: 'center' })
   link?.focus()
 }
+
+/**
+ * The threads in the order their comment links come in the body, the first link first. A thread without a link in the body (a
+ * comment on the whole post) goes last, in its own order.
+ */
+export function orderedByBody(threads: CommentThread[], body: HTMLElement | null): CommentThread[] {
+  const keys = body === null ? [] : linksOf(body).map((link) => anchorKeyOf(link.getAttribute('href')))
+  const positionOf = (thread: CommentThread) => {
+    const index = keys.indexOf(anchorKeyOf(thread.comment.anchorUrl))
+    return index === -1 ? keys.length : index
+  }
+  return [...threads].sort((first, second) => positionOf(first) - positionOf(second))
+}

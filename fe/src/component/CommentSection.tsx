@@ -4,7 +4,7 @@ import { type FC, type RefObject, useState } from 'react'
 import type { CommentThread } from '../model/Comment.ts'
 import { useCommentLinks } from '../model/useCommentLinks.ts'
 import { useComments } from '../model/useComments.ts'
-import { focusHighlight } from '../model/commentAnchor.ts'
+import { focusHighlight, orderedByBody } from '../model/commentAnchor.ts'
 import { selectThread } from '../model/commentStore.ts'
 import { CommentDiscussion } from './CommentDiscussion.tsx'
 import './CommentThreads.css'
@@ -24,7 +24,7 @@ interface CommentSectionProps {
  */
 export const CommentSection: FC<CommentSectionProps> = ({ slug, bodyRef, content }) => {
   const { remote } = useComments(slug)
-  const [open, updateOpen] = useState(false)
+  const [listed, updateListed] = useState<CommentThread[] | null>(null)
   const threads = remote.state === 'loaded' ? remote.value.threads : null
   useCommentLinks(bodyRef, threads, content)
   if (threads === null) {
@@ -33,12 +33,20 @@ export const CommentSection: FC<CommentSectionProps> = ({ slug, bodyRef, content
   function pick(thread: CommentThread) {
     focusHighlight(bodyRef.current, thread)
     selectThread(thread.comment.id)
-    updateOpen(false)
+    updateListed(null)
   }
   return (
     <>
-      <Button className="comment-discussion-button" variant="link" size="sm" icon={IconMessages} onClick={() => updateOpen(true)}>토론 ({threads.length})</Button>
-      {open && <CommentDiscussion threads={threads} onPick={pick} onClose={() => updateOpen(false)} />}
+      <Button
+        className="comment-discussion-button"
+        variant="link"
+        size="sm"
+        icon={IconMessages}
+        onClick={() => updateListed(orderedByBody(threads, bodyRef.current))}
+      >
+        토론 ({threads.length})
+      </Button>
+      {listed !== null && <CommentDiscussion threads={listed} onPick={pick} onClose={() => updateListed(null)} />}
     </>
   )
 }
