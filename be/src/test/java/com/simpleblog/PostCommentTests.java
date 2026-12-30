@@ -145,6 +145,16 @@ class PostCommentTests {
 	}
 
 	@Test
+	void aMemberRemovedBeforeTheResolveIsNotFoundForIt() throws Exception {
+		this.mockMvc.perform(addComment(103, 1L, "body", "a first remark")).andExpect(status().isCreated());
+		long root = rootId();
+		this.jdbcTemplate.update("insert into tb_circle_member (ID, CIRCLE_ID, USER_ID, ROLE, PERMISSION_GROUP, PERMISSIONS, JOINED_DATE)"
+				+ " values (92, 2, 106, 'CREW', 'READER', '', '2026-12-02 00:00:00')");
+		this.jdbcTemplate.update("delete from tb_circle_member where id = 92");
+		this.mockMvc.perform(resolve(106, root, true)).andExpect(status().isNotFound());
+	}
+
+	@Test
 	void aReplyIdCannotBeResolved() throws Exception {
 		this.mockMvc.perform(addComment(103, 1L, "body", "a first remark")).andExpect(status().isCreated());
 		long root = rootId();
