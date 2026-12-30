@@ -2120,7 +2120,8 @@ paths:
         item per unique address. The addresses are handled one by one. Each gets a new one-time token, valid for 30 days; a token
         still pending for the same address in this circle is replaced, so only the newest one works. An address that is already
         a member also gets an invitation; it is refused at acceptance with 409. The mail holds the circle's name and description,
-        the inviter's nick name, and the join link with the token. It holds no post content. The tokens are stored only as hashes.
+        the inviter's nick name, and the join link, which is the path /circle/gate with the query parameter token set to the one-time
+        token, under the frontend's base address of the environment. It holds no post content. The tokens are stored only as hashes.
         If the mail for an address cannot be sent, the request stops at once with 503: the addresses handled before it keep their
         new valid tokens, and the failed address and the ones after it keep their previous pending invitations, unchanged. The
         same request can be sent again safely. The pending
@@ -2201,7 +2202,8 @@ paths:
         '409':
           description: The user is already a member of the circle. The token is not used up. The response body is not part of the contract.
         '410':
-          description: The invitation has expired or was already used. The response body is not part of the contract.
+          description: >
+            The invitation token has expired or was already used. Nothing changes. The response body is not part of the contract.
 components:
   securitySchemes:
     sessionCookie:
