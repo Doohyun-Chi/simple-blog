@@ -24,12 +24,21 @@
 .comment-reply {
   display: grid;
   gap: 0.25rem;
-  justify-items: start;
+}
+
+.comment-reply textarea {
+  height: 8em;
+}
+
+.comment-reply-actions,
+.comment-resolve {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .comment-resolve {
-  display: flex;
-  justify-content: flex-end;
+  margin-left: auto;
 }
 
 .comment-text {

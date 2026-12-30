@@ -1,6 +1,6 @@
 import { Button, IconButton, TextArea } from 'design-system'
-import { IconCheck, IconMessageCircle, IconRotateClockwise } from '@tabler/icons-react'
-import { type FC, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { IconCheck, IconMessageCircle, IconRotateClockwise, IconSend } from '@tabler/icons-react'
+import { type FC, type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import type { Comment, CommentThread } from '../model/Comment.ts'
 import { replyToComment, setCommentResolved } from '../model/commentApi.ts'
 import { appendQuote, segmentsOf } from '../model/commentQuote.ts'
@@ -43,8 +43,9 @@ export const CommentThreadView: FC<CommentThreadViewProps> = ({ slug, thread, ca
           updateReply('')
           onChanged()
         }}
-      />
-      {(canResolve || root.mine) && <ResolveButton slug={slug} comment={root} onChanged={onChanged} />}
+      >
+        {(canResolve || root.mine) && <ResolveButton slug={slug} comment={root} onChanged={onChanged} />}
+      </ReplyForm>
     </article>
   )
 }
@@ -68,14 +69,18 @@ function CommentText({ comment, onQuote }: { comment: Comment; onQuote: (comment
   )
 }
 
-/** The reply box of a thread. A quote from a reply icon takes the focus, with the caret at the end; Cmd+Enter or Ctrl+Enter sends. */
-function ReplyForm({ slug, commentId, text, onText, quoteCount, onReplied }: {
+/**
+ * The reply box of a thread. A quote from a reply icon takes the focus, with the caret at the end; Cmd+Enter or Ctrl+Enter sends.
+ * The children share its action row, to the right of the reply link (the resolve control).
+ */
+function ReplyForm({ slug, commentId, text, onText, quoteCount, onReplied, children }: {
   slug: string
   commentId: number
   text: string
   onText: (text: string) => void
   quoteCount: number
   onReplied: () => void
+  children: ReactNode
 }) {
   const [failed, updateFailed] = useState(false)
   const field = useRef<HTMLTextAreaElement>(null)
@@ -110,7 +115,10 @@ function ReplyForm({ slug, commentId, text, onText, quoteCount, onReplied }: {
         onChange={(event) => onText(event.target.value)}
         onKeyDown={onKeyDown}
       />
-      <Button size="sm" disabled={text.trim() === ''} onClick={() => void reply()}>답글 달기</Button>
+      <div className="comment-reply-actions">
+        <Button variant="link" icon={IconSend} disabled={text.trim() === ''} onClick={() => void reply()}>답글 달기</Button>
+        {children}
+      </div>
       {failed && <p className="comment-failure">답글을 저장하지 못했습니다.</p>}
     </div>
   )
@@ -129,7 +137,7 @@ function ResolveButton({ slug, comment, onChanged }: { slug: string; comment: Co
   }
   return (
     <div className="comment-resolve">
-      <Button size="sm" variant="ghost" icon={comment.resolved ? IconRotateClockwise : IconCheck} onClick={() => void change()}>
+      <Button variant="link" icon={comment.resolved ? IconRotateClockwise : IconCheck} onClick={() => void change()}>
         {comment.resolved ? '다시 열기' : '해결'}
       </Button>
       {failed && <p className="comment-failure">상태를 바꾸지 못했습니다.</p>}
