@@ -117,7 +117,7 @@ public class InlineCommentService {
 	public Comment reply(String slug, long commentId, CommentReplyInput input) {
 		long viewerId = this.userService.currentViewerId();
 		requireText(input.comment(), COMMENT_MAX, "comment");
-		Post post = this.access.readable(slug, viewerId);
+		Post post = this.access.lockedForWrite(slug, viewerId);
 		PostInlineComment root = rootOf(post, commentId);
 		PostInlineComment saved = this.commentRepository.save(PostInlineComment.reply(post.id(), root.id(), AuthorKind.USER, viewerId,
 				input.comment(), siteNow()));
@@ -131,7 +131,7 @@ public class InlineCommentService {
 		if (input.resolved() == null) {
 			throw new InvalidCommentException("resolved is required.");
 		}
-		Post post = this.access.readable(slug, viewerId);
+		Post post = this.access.lockedForWrite(slug, viewerId);
 		PostInlineComment root = rootOf(post, commentId);
 		if (!post.editableBy(viewerId) && root.authorId() != viewerId) {
 			throw new NotCommentAuthorException(commentId);
