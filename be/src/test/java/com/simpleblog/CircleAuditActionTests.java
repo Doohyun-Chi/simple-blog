@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -124,10 +125,8 @@ class CircleAuditActionTests {
 	/** A change of only the default co-editing of the circle is CIRCLE_COEDIT_DEFAULT, with the circle as target and no post. */
 	@Test
 	void aChangeOfOnlyTheCircleDefaultCoeditIsCircleCoeditDefault() throws Exception {
-		var circle = this.jdbcTemplate.queryForMap("select NAME, DESCRIPTION from tb_circle where ID = 1");
 		this.mockMvc.perform(put(ALPHA).with(as("captain@example.com", 101)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"name\": \"" + circle.get("NAME") + "\", \"desc\": \"" + circle.get("DESCRIPTION")
-						+ "\", \"allowCoedit\": true}"))
+				.content("{\"name\": \"Team Alpha\", \"desc\": \"the first team\", \"allowCoedit\": true}"))
 			.andExpect(status().isOk());
 		assertThat(circleUpdateRows()).isZero();
 		this.mockMvc.perform(get(ALPHA + "/audit-logs").with(as("captain@example.com", 101)))
@@ -205,6 +204,26 @@ class CircleAuditActionTests {
 		Integer rows = this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where ACTION = 'POST_PUBLISH'"
 				+ " and POST_ID = 13", Integer.class);
 		assertThat(rows).isZero();
+	}
+
+	/** A post unlinked from its only circle is a draft, and its publish afterwards is a POST_PUBLISH with no circle. */
+	@Test
+	void aPostPublishedAfterItsUnlinkIsPostPublishWithoutACircle() throws Exception {
+		this.jdbcTemplate.update("insert into tb_circle_post (POST_ID, CIRCLE_ID, LISTED_DATETIME, ALLOW_COEDIT) values (13, 1,"
+				+ " '2026-12-02 00:00:00', false)");
+		this.mockMvc.perform(delete(ALPHA + "/posts/13").with(as("captain@example.com", 101)).with(csrf()))
+			.andExpect(status().isNoContent());
+		this.mockMvc.perform(put("/public/api/v1/post/draft-of-captain").with(as("captain@example.com", 101)).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\": \"Draft of the captain\", \"slug\": \"draft-of-captain\", \"content\": \"ready\","
+						+ " \"version\": 0, \"status\": \"publish\"}"))
+			.andExpect(status().isOk());
+		Integer unlinks = this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where ACTION = 'POST_UNLINK'"
+				+ " and CIRCLE_ID = 1 and POST_ID = 13", Integer.class);
+		Integer publishes = this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where ACTION = 'POST_PUBLISH'"
+				+ " and CIRCLE_ID is null and POST_ID = 13", Integer.class);
+		assertThat(unlinks).isEqualTo(1);
+		assertThat(publishes).isEqualTo(1);
 	}
 
 }
