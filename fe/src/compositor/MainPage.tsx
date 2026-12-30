@@ -9,7 +9,7 @@ import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { SessionState } from '../model/Identity.ts'
 import type { Bookmark } from '../model/Bookmark.ts'
 import type { PostSummary } from '../model/Post.ts'
-import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd, showsSideAd } from '../model/route.ts'
+import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, selectedCircleOf, showsAsideAd, showsSideAd } from '../model/route.ts'
 import { FEED_AD_MEDIA, SIDE_AD_MEDIA } from '../model/adsense.ts'
 import { useMatchesMedia } from '../model/useMatchesMedia.ts'
 import { useFirstVisitRedirect } from '../model/useFirstVisitRedirect.ts'
@@ -88,7 +88,10 @@ function asideOf(route: Route, { bookmarks, session }: RouteContext, posts: Remo
   if (!hasAside(route)) {
     return undefined
   }
-  return <RecentPostsAside recent={posts} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)} />
+  return (
+    <RecentPostsAside recent={posts} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)}
+      selectedCircle={selectedCircleOf(route)} />
+  )
 }
 
 /** The side column ad, on a screen wide enough for it (PC) and a route that shows it. */

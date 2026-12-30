@@ -157,7 +157,7 @@ export function isEditorRoute(route: Route): boolean {
 }
 
 /** The routes that take the whole width: no info area beside them. */
-const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle', 'circleGate'])
+const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circleGate'])
 
 /**
  * Whether the info area is shown beside the content: not for the editor, the bookshelf, the bookmark page and the personalization
@@ -170,6 +170,11 @@ export function hasAside(route: Route): boolean {
 /** Builds the URL path for writing a new post, starting from a title and slug when given. */
 export function writePath(starter?: PostStarter): string {
   return starter === undefined ? WRITE_PATH : `${WRITE_PATH}?${new URLSearchParams({ title: starter.title, slug: starter.slug })}`
+}
+
+/** The slug of the circle whose posts a route shows, which the sidebar marks; null on any other route. */
+export function selectedCircleOf(route: Route): string | null {
+  return route.kind === 'circle' ? route.slug : null
 }
 
 /** Builds the URL path for writing a new post that starts from the template with this slug. */
