@@ -23,6 +23,7 @@ import { useSession } from '../model/useSession.ts'
 import { BookmarkPage } from './BookmarkPage.tsx'
 import { CircleListPage } from './CircleListPage.tsx'
 import { CirclePage } from './CirclePage.tsx'
+import { CircleGatePage } from './CircleGatePage.tsx'
 import { BookShelf } from './BookShelf.tsx'
 import { HashTagCloudPage } from './HashTagCloudPage.tsx'
 import { HomePage } from './HomePage.tsx'
@@ -61,6 +62,7 @@ const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
   bookmark: (_route, { session }) => <SignInGate session={session}><BookmarkPage /></SignInGate>,
   tags: () => <HashTagCloudPage />,
   circles: (_route, { session }) => <SignInGate session={session}><CircleListPage /></SignInGate>,
+  circleGate: (_route, { session }) => <SignInGate session={session}><CircleGatePage /></SignInGate>,
   circle: (route, { session }) => (
     <SignInGate session={session}><CirclePage key={route.slug} slug={route.slug} tab={route.tab} /></SignInGate>
   ),

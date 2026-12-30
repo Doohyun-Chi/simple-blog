@@ -1,8 +1,8 @@
 import { ApiError, apiUrl, requestJson } from './apiClient.ts'
 import { csrfHeaders } from './csrfToken.ts'
 import type {
-  Circle, CircleInput, CircleList, CircleMemberCandidateList, CircleMemberInput, CircleMemberList, CircleMember, CircleMemberUpdate,
-  CircleUpdate,
+  Circle, CircleInput, CircleInvitationList, CircleList, CircleMemberCandidateList, CircleMemberInput, CircleMemberList, CircleMember,
+  CircleMemberUpdate, CircleUpdate,
 } from './Circle.ts'
 
 const CIRCLES_PATH = '/public/api/v1/circles'
@@ -94,4 +94,37 @@ export function circleFailureOf(error: unknown): string {
 function jsonRequest(method: string, body: object): RequestInit {
   const headers = { 'Content-Type': 'application/json', ...csrfHeaders() }
   return { method, headers, body: JSON.stringify(body), credentials: 'include' }
+}
+
+/** Accepts a circle invitation with its token: the signed-in user joins as CREW with EDITOR, and the circle is the answer. */
+export function acceptCircleInvitation(token: string): Promise<Circle> {
+  return requestJson<Circle>(`/public/api/v1/circle-invitations/${encodeURIComponent(token)}/membership`, {
+    method: 'POST',
+    headers: csrfHeaders(),
+    credentials: 'include',
+  })
+}
+
+/** The message of a failed acceptance: the statuses the spec gives an invitation, as the visitor should read them. */
+export function invitationFailureOf(error: unknown): string {
+  if (!(error instanceof ApiError)) {
+    return '요청을 처리하지 못했습니다.'
+  }
+  switch (error.status) {
+    case 403:
+      return '이 초대는 다른 계정의 이메일로 보내졌습니다. 초대받은 주소로 로그인해 주세요.'
+    case 404:
+      return '초대 링크를 찾을 수 없습니다.'
+    case 409:
+      return '이미 이 써클의 멤버입니다.'
+    case 410:
+      return '만료되었거나 이미 사용된 초대입니다.'
+    default:
+      return '요청을 처리하지 못했습니다.'
+  }
+}
+
+/** Sends the invitation mails to the addresses, for a requester with INVITE. A 503 means the mail failed; the same request can be sent again. */
+export function sendCircleInvitations(slug: string, emails: string[]): Promise<CircleInvitationList> {
+  return requestJson<CircleInvitationList>(`${circlePath(slug)}/invitations`, jsonRequest('POST', { emails }))
 }

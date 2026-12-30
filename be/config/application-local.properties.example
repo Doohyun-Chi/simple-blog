@@ -17,3 +17,12 @@ simpleblog.media.directory=/path/to/media
 # Slack incoming webhook told about each new user (the first sign-in of an email). Leave out to send nothing.
 # In production it comes from the environment as SLACK_SIGNUP_WEBHOOK_URL.
 # simpleblog.slack.signup-webhook-url=https://hooks.slack.com/services/<...>
+
+# Invitation mail: the SMTP server and its login. Leave them out and an invitation is answered 503 (nothing is sent).
+# In production the login comes from the environment as SPRING_MAIL_USERNAME and SPRING_MAIL_PASSWORD.
+# spring.mail.host=<smtp host>
+# spring.mail.port=<smtp port>
+# spring.mail.username=<smtp login>
+# spring.mail.password=<smtp password>
+# The frontend address the join link is built from, when it is not http://localhost:5173.
+# simpleblog.mail.base-url=http://localhost:5173

@@ -1,9 +1,10 @@
 import { Text } from 'design-system'
 import { type Circle, type CircleMember } from '../model/Circle.ts'
-import { showsAddBox, showsCaptainControls, showsRemoveControl } from '../model/circleRules.ts'
+import { showsAddBox, showsCaptainControls, showsInviteBox, showsRemoveControl } from '../model/circleRules.ts'
 import { useCircleMembers } from '../model/useCircleMembers.ts'
 import { CircleMemberAddBox } from './CircleMemberAddBox.tsx'
 import { CircleMemberRow } from './CircleMemberRow.tsx'
+import { CircleInviteBox } from './CircleInviteBox.tsx'
 import { StatusMessage } from './StatusMessage.tsx'
 import './CircleMemberPanel.css'
 
@@ -34,6 +35,7 @@ export function CircleMemberPanel({ circle }: CircleMemberPanelProps) {
         </ul>
       )}
       {showsAddBox(circle) && <CircleMemberAddBox slug={circle.slug} onAdd={(userId) => add({ userId })} />}
+      {showsInviteBox(circle) && <CircleInviteBox slug={circle.slug} />}
     </section>
   )
 }

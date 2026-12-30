@@ -65,3 +65,18 @@ export function isCheckedFor(group: CirclePermissionGroup, extras: CirclePermiss
 export function extrasOutsideGroup(group: CirclePermissionGroup, extras: CirclePermission[]): CirclePermission[] {
   return extras.filter((permission) => !isHeldByGroup(group, permission))
 }
+
+/** The invitation box shows for a member who may invite (INVITE). */
+export function showsInviteBox(circle: Circle): boolean {
+  return hasPermission(circle, CirclePermission.INVITE)
+}
+
+/** The addresses typed in the invitation box: split at commas, trimmed, with the empty entries dropped. */
+export function emailsTyped(text: string): string[] {
+  return text.split(',').map((item) => item.trim()).filter((item) => item !== '')
+}
+
+/** An expiry time shown as 'YYYY-MM-DD HH:mm' (the server gives KST without a zone). */
+export function expiryTextOf(expiresDate: string): string {
+  return expiresDate.replace('T', ' ').slice(0, 16)
+}

@@ -1,0 +1,16 @@
+-- Circle invitation, see the architecture of the circle. The schema is not managed by Hibernate (ddl-auto=none): run this once.
+-- EMAIL is trimmed and lower cased before it is stored. TOKEN_HASH is the SHA-256 hex of the one-time token; the token itself is never stored.
+-- No foreign key holds CIRCLE_ID or INVITER_USER_ID: the application checks them.
+CREATE TABLE IF NOT EXISTS TB_CIRCLE_INVITATION (
+  ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  CIRCLE_ID BIGINT UNSIGNED NOT NULL,
+  EMAIL VARCHAR(320) NOT NULL,
+  TOKEN_HASH CHAR(64) NOT NULL,
+  INVITER_USER_ID BIGINT UNSIGNED NOT NULL,
+  EXPIRES_DATETIME DATETIME(6) NOT NULL COMMENT 'KST',
+  USED_DATETIME DATETIME(6) NULL COMMENT 'KST',
+  CREATED_DATETIME DATETIME(6) NOT NULL COMMENT 'KST',
+  PRIMARY KEY (ID),
+  UNIQUE INDEX IDX_TB_CIRCLE_INVITATION_TOKEN_HASH (TOKEN_HASH),
+  INDEX IDX_TB_CIRCLE_INVITATION_CIRCLE_EMAIL (CIRCLE_ID, EMAIL)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

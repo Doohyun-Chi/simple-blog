@@ -95,3 +95,16 @@ export const CIRCLE_NAME_MAX_LENGTH = 128
 export const CIRCLE_DESC_MAX_LENGTH = 1024
 export const CIRCLE_QUERY_MIN_LENGTH = 2
 export const CIRCLE_QUERY_MAX_LENGTH = 60
+
+/** The most addresses one invitation request may hold, counted before duplicates are removed (the spec). */
+export const CIRCLE_INVITE_MAX = 20
+
+/** An invitation sent: the invited address and when it expires, in KST. */
+export interface CircleInvitation {
+  email: string
+  expiresDate: string
+}
+
+export interface CircleInvitationList {
+  invitations: CircleInvitation[]
+}

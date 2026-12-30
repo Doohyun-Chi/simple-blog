@@ -2104,6 +2104,107 @@ paths:
           description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
         '409':
           description: The requester is the last Captain of the circle. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/invitations:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    post:
+      summary: Send invitation mails to email addresses for a circle
+      description: >
+        Sends an invitation to each address of the list, for a requester with the INVITE permission. Each address is trimmed and
+        lowercased before it is used; an address that appears more than once after that is invited once, so the answer has one
+        item per unique address. The addresses are handled one by one. Each gets a new one-time token, valid for 30 days; a token
+        still pending for the same address in this circle is replaced, so only the newest one works. An address that is already
+        a member also gets an invitation; it is refused at acceptance with 409. The mail holds the circle's name and description,
+        the inviter's nick name, and the join link, which is the path /circle/gate with the query parameter token set to the one-time
+        token, under the frontend's base address of the environment. It holds no post content. The tokens are stored only as hashes.
+        Each address's invitation is saved and committed before its mail is sent. If the mail for an address cannot be sent, that
+        address keeps its new pending invitation, which was never mailed, and the request stops at once with 503. The addresses
+        before it were mailed with their new tokens; the addresses after it keep their previous pending invitations, unchanged.
+        The same request can be sent again safely.
+      operationId: createCircleInvitations
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleInvitationInput'
+      responses:
+        '201':
+          description: The invitations that were sent, one per address
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleInvitationList'
+        '400':
+          description: >
+            emails is missing, empty, has more than 20 entries (counted before duplicates are removed), or holds an entry that is
+            not an email address. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester lacks the INVITE permission. The response body
+            is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+        '503':
+          description: >
+            The mail for an address could not be sent, and the request stopped there. The failed address keeps its new pending
+            invitation, which was never mailed; the addresses before it were mailed; the later ones keep their previous pending
+            invitations. The same request can be sent again.
+  /public/api/v1/circle-invitations/{token}/membership:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        description: The one-time token of the invitation mail, URL-encoded once.
+        schema:
+          type: string
+    post:
+      summary: Accept a circle invitation and join the circle
+      description: >
+        Makes the signed-in user a member of the circle of the invitation, as CREW with the permission group EDITOR and no extra
+        permissions. The checks run in this order, and the first one that fails decides the answer: 404 when the token is
+        unknown; 410 when it has expired or was already used; 403 when the signed-in account's email is not the invited address
+        (compared without regard to case and surrounding spaces);
+        409 when the user is already a member of the circle. A 404, 410, 403 or 409 changes nothing: the token is not used up
+        and no membership is made. Otherwise the membership is made, the token is marked as used, and the answer is 201 with
+        the circle. A visitor without a session is answered 401 before any of these checks, and the client sends the visitor
+        to sign-in.
+      operationId: acceptCircleInvitation
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '201':
+          description: The user has joined the circle. The answer is the circle, with the requester's membership as CREW
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the signed-in account's email is not the invited address. The
+            token is not used up. The response body is not part of the contract.
+        '404':
+          description: No invitation has this token. The response body is not part of the contract.
+        '409':
+          description: The user is already a member of the circle. The token is not used up. The response body is not part of the contract.
+        '410':
+          description: >
+            The invitation token has expired or was already used. Nothing changes. The response body is not part of the contract.
 components:
   securitySchemes:
     sessionCookie:
@@ -2111,6 +2212,44 @@ components:
       in: cookie
       name: JSESSIONID
   schemas:
+    CircleInvitationInput:
+      type: object
+      required:
+        - emails
+      properties:
+        emails:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: >
+            The addresses to invite, 1 to 20 entries as sent (before duplicates are removed). After trimming and lowercasing,
+            each unique address gets its own invitation and token.
+          items:
+            type: string
+            format: email
+    CircleInvitation:
+      type: object
+      required:
+        - email
+        - expiresDate
+      properties:
+        email:
+          type: string
+          format: email
+          description: The invited address, trimmed and lowercased.
+        expiresDate:
+          type: string
+          format: date-time
+          description: When the invitation expires (30 days after it was sent), in KST.
+    CircleInvitationList:
+      type: object
+      required:
+        - invitations
+      properties:
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/CircleInvitation'
     CircleRole:
       type: string
       enum:
