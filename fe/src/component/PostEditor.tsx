@@ -254,7 +254,7 @@ export function PostEditor(props: PostEditorProps) {
             canMakeTemplate={draft.canSave}
           />
         </div>
-        <PostEditorCircle contentType={contentType} postId={link.postId} status={link.status} linked={link.linked} onPublished={link.markPrivate} />
+        <PostEditorCircle contentType={contentType} link={link} />
         <TemplateMaking making={making} />
         <div className="post-editor-title-line">
           <HintedField

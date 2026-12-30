@@ -9,7 +9,7 @@ import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { SessionState } from '../model/Identity.ts'
 import type { Bookmark } from '../model/Bookmark.ts'
 import type { PostSummary } from '../model/Post.ts'
-import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd, showsSideAd } from '../model/route.ts'
+import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, selectedCircleOf, showsAsideAd, showsSideAd } from '../model/route.ts'
 import { FEED_AD_MEDIA, SIDE_AD_MEDIA } from '../model/adsense.ts'
 import { useMatchesMedia } from '../model/useMatchesMedia.ts'
 import { useFirstVisitRedirect } from '../model/useFirstVisitRedirect.ts'
@@ -56,7 +56,7 @@ const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
   home: (route, { session, feedAd }) => <HomePage signedIn={session.status === 'signedIn'} initialTab={route.tab} feedAd={feedAd} />,
   list: (_route, { session }) => <PostList signedIn={session.status === 'signedIn'} />,
   write: (route, { session }) => <SignInGate session={session}><PostWriter starter={route.starter ?? undefined}
-    template={route.template ?? undefined} /></SignInGate>,
+    template={route.template ?? undefined} circleSlug={route.circle} /></SignInGate>,
   books: (_route, { session }) => <BookShelf canWrite={session.status === 'signedIn'} />,
   edit: (route, { session }) => <SignInGate session={session}><PostReviser key={route.slug} slug={route.slug} /></SignInGate>,
   bookmark: (_route, { session }) => <SignInGate session={session}><BookmarkPage /></SignInGate>,
@@ -88,7 +88,10 @@ function asideOf(route: Route, { bookmarks, session }: RouteContext, posts: Remo
   if (!hasAside(route)) {
     return undefined
   }
-  return <RecentPostsAside recent={posts} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)} />
+  return (
+    <RecentPostsAside recent={posts} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)}
+      selectedCircle={selectedCircleOf(route)} />
+  )
 }
 
 /** The side column ad, on a screen wide enough for it (PC) and a route that shows it. */

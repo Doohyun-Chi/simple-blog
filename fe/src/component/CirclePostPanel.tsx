@@ -1,5 +1,7 @@
+import { Button } from 'design-system'
 import type { Circle } from '../model/Circle.ts'
-import { showsUnlinkControl } from '../model/circleRules.ts'
+import { showsUnlinkControl, showsWriteInCircle } from '../model/circleRules.ts'
+import { writeInCirclePath } from '../model/route.ts'
 import { useCirclePosts } from '../model/useCirclePosts.ts'
 import { CirclePostRow } from './CirclePostRow.tsx'
 import { PostFeedEnd } from './PostFeedEnd.tsx'
@@ -22,6 +24,9 @@ export function CirclePostPanel({ slug, circle }: CirclePostPanelProps) {
   }
   return (
     <section className="circle-posts" aria-label="써클의 글">
+      {showsWriteInCircle(circle) && (
+        <Button onClick={() => window.location.assign(writeInCirclePath(slug))}>이 써클에 글 쓰기</Button>
+      )}
       {feed.posts.length === 0 && <StatusMessage>이 써클에 연결된 글이 없습니다.</StatusMessage>}
       <ol className="circle-post-rows">
         {feed.posts.map((post) => (

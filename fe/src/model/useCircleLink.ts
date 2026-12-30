@@ -15,6 +15,8 @@ export interface CircleLinkState {
   postId: number | null
   status: PostStatus | null
   linked: boolean
+  /** The circle the publish control starts on: the selected circle of the page the writer came from, if any. */
+  defaultSlug: string | null
   /** Takes the id and stored status from a save's answer, so a first save makes the post publishable to a circle at once. */
   adopt: (saved: { id: number; status: PostStatus }) => void
   markPrivate: () => void
@@ -24,12 +26,13 @@ export interface CircleLinkState {
  * The circle state of the post the editor writes. A new post has none until its first save answers with the id; a post listed in
  * a circle is linked, and it stays linked until the circle list is changed. Publishing it to a circle makes it private (markPrivate).
  */
-export function useCircleLink(initial: CircleLink | undefined): CircleLinkState {
+export function useCircleLink(initial: CircleLink | undefined, defaultSlug: string | null): CircleLinkState {
   const [saved, updateSaved] = useState<CircleLink | null>(initial ?? null)
   return {
     postId: saved?.postId ?? null,
     status: saved?.status ?? null,
     linked: saved?.status === PostStatus.PRIVATE,
+    defaultSlug,
     adopt: (saved) => updateSaved({ postId: saved.id, status: saved.status }),
     markPrivate: () => updateSaved((current) => (current === null ? null : { ...current, status: PostStatus.PRIVATE })),
   }

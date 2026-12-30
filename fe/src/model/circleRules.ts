@@ -7,6 +7,11 @@ export function isCaptain(circle: Circle): boolean {
 }
 
 /** Whether the requester has the permission, through the group or as an extra one (the server's effective list). */
+/** Whether the write-in-circle control shows: a member who may publish to the circle (PUBLISH) can start a post there. */
+export function showsWriteInCircle(circle: Circle): boolean {
+  return hasPermission(circle, CirclePermission.PUBLISH)
+}
+
 export function hasPermission(circle: Circle, permission: CirclePermission): boolean {
   return circle.myPermissions.includes(permission)
 }

@@ -6,7 +6,7 @@ export type Route =
   | { kind: 'home'; tab: HomeTab }
   | { kind: 'content'; type: PostType; slug: string }
   | { kind: 'list' }
-  | { kind: 'write'; starter: PostStarter | null; template: string | null }
+  | { kind: 'write'; starter: PostStarter | null; template: string | null; circle: string | null }
   | { kind: 'books' }
   | { kind: 'user' }
   | { kind: 'bookmark' }
@@ -101,7 +101,12 @@ function writeRoute(pathname: string, search: string): Route | null {
   const params = new URLSearchParams(search)
   const title = params.get('title')
   const slug = params.get('slug')
-  return { kind: 'write', starter: title !== null && slug !== null ? { title, slug } : null, template: params.get('template') }
+  return {
+    kind: 'write',
+    starter: title !== null && slug !== null ? { title, slug } : null,
+    template: params.get('template'),
+    circle: params.get('circle'),
+  }
 }
 
 function searchRoute(pathname: string, search: string): Route | null {
@@ -170,6 +175,16 @@ export function hasAside(route: Route): boolean {
 /** Builds the URL path for writing a new post, starting from a title and slug when given. */
 export function writePath(starter?: PostStarter): string {
   return starter === undefined ? WRITE_PATH : `${WRITE_PATH}?${new URLSearchParams({ title: starter.title, slug: starter.slug })}`
+}
+
+/** The slug of the circle whose posts a route shows, which the sidebar marks; null on any other route. */
+export function selectedCircleOf(route: Route): string | null {
+  return route.kind === 'circle' ? route.slug : null
+}
+
+/** Builds the URL path for writing a new post whose publish target starts as the circle with this slug. */
+export function writeInCirclePath(circleSlug: string): string {
+  return `${WRITE_PATH}?${new URLSearchParams({ circle: circleSlug })}`
 }
 
 /** Builds the URL path for writing a new post that starts from the template with this slug. */
