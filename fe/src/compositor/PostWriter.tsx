@@ -6,6 +6,7 @@ import { type CircleLink, useCircleLink } from '../model/useCircleLink.ts'
 import { useIdleInterval } from '../model/useIdleInterval.ts'
 import { type PostStart, usePostVersion } from '../model/usePostVersion.ts'
 import { useSavePost } from '../model/useSavePost.ts'
+import type { CoeditSetting } from '../model/circlePostApi.ts'
 import { useTemplateSave } from '../model/useTemplateSave.ts'
 
 /** The MDX editor is large, so it loads only when the writing area is opened and reading pages stay light. */
@@ -28,6 +29,8 @@ interface PostWriterProps {
   templateKept?: TemplateKept
   /** For a post that exists: the rights of the visitor over it. Left out for a new post, which the author has in full. */
   rights?: EditRights
+  /** For a post linked to exactly one circle: its co-editing setting, which the author may change. */
+  coedit?: CoeditSetting
 }
 
 /** What the editor of a post that exists starts from: its version and the body it was read with. */
@@ -36,7 +39,7 @@ function startOf(initial: PostInput): PostStart {
 }
 
 /** The content area for /write and /edit/{slug}: the editor, saving through the backend; a template keeps its purpose and patterns too. */
-export function PostWriter({ initial, contentType, starter, template, circle, circleSlug, templateKept, rights }: PostWriterProps) {
+export function PostWriter({ initial, contentType, starter, template, circle, circleSlug, templateKept, rights, coedit }: PostWriterProps) {
   const postVersion = usePostVersion(initial === undefined ? null : startOf(initial))
   const idleMinutes = useIdleInterval()
   const link = useCircleLink(circle, circleSlug ?? null)
@@ -45,7 +48,7 @@ export function PostWriter({ initial, contentType, starter, template, circle, ci
   return (
     <Suspense fallback={<StatusMessage>편집기를 불러오는 중…</StatusMessage>}>
       <PostEditor saveState={state} onSave={templateSave.save} onRemove={remove} initial={initial} contentType={contentType}
-        circle={link} rights={rights ?? FULL_EDIT_RIGHTS}
+        circle={link} rights={rights ?? FULL_EDIT_RIGHTS} coedit={coedit}
         starter={starter} initialTemplate={template} templateInfo={templateSave.info} postVersion={postVersion} idleMinutes={idleMinutes} />
     </Suspense>
   )

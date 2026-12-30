@@ -75,3 +75,44 @@ function publishResultOf(status: number): PublishResult {
       return PublishResult.FAILED
   }
 }
+
+/** How the co-editing setting of a post in a circle was saved: stored, or refused for one of the reasons the spec gives. */
+export const CoeditResult = { SAVED: 'saved', FORBIDDEN: 'forbidden', MISSING: 'missing', FAILED: 'failed' } as const
+export type CoeditResult = (typeof CoeditResult)[keyof typeof CoeditResult]
+
+/** The co-editing setting of a post linked to exactly one circle, as the editor shows it: the author may change it. */
+export interface CoeditSetting {
+  circleSlug: string
+  allowCoedit: boolean
+  isAuthor: boolean
+}
+
+/**
+ * Calls `PUT /public/api/v1/circles/{slug}/posts/{postId}` (setCircleCoedit) with `allowCoedit`: 200 when the link keeps the setting.
+ * Only the author may change it; a non-member or a post with no link is 404.
+ */
+export async function setCircleCoedit(slug: string, postId: number, allowCoedit: boolean): Promise<CoeditResult> {
+  try {
+    const response = await fetch(apiUrl(`${circlePath(slug)}/posts/${postId}`), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+      body: JSON.stringify({ allowCoedit }),
+      credentials: 'include',
+    })
+    return response.ok ? CoeditResult.SAVED : coeditResultOf(response.status)
+  } catch (error: unknown) {
+    console.error(error)
+    return CoeditResult.FAILED
+  }
+}
+
+function coeditResultOf(status: number): CoeditResult {
+  switch (status) {
+    case 403:
+      return CoeditResult.FORBIDDEN
+    case 404:
+      return CoeditResult.MISSING
+    default:
+      return CoeditResult.FAILED
+  }
+}

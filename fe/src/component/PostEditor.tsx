@@ -50,6 +50,7 @@ import type { CircleLinkState } from '../model/useCircleLink.ts'
 import type { PostVersionHandle } from '../model/usePostVersion.ts'
 import { useTemplateMaking } from '../model/useTemplateMaking.ts'
 import type { RemoveResult, SaveState } from '../model/useSavePost.ts'
+import type { CoeditSetting } from '../model/circlePostApi.ts'
 import type { TemplateInfo } from '../model/useTemplateSave.ts'
 import { EditConflict } from './EditConflict.tsx'
 import { FullScreenToggle } from './FullScreenToggle.tsx'
@@ -175,6 +176,8 @@ interface PostEditorProps {
   circle: CircleLinkState
   /** The rights of the visitor over the post; omitted for a new post, a template or a page, which the author has in full. */
   rights?: EditRights
+  /** The co-editing setting of a post linked to exactly one circle; omitted otherwise. */
+  coedit?: CoeditSetting
   /** The version of the post the editor has read, which saves carry and move on. */
   postVersion: PostVersionHandle
   /** Minutes without a key after which the editor is idle and checks the post's version at the next key. */
@@ -220,7 +223,7 @@ export function PostEditor(props: PostEditorProps) {
         <PostEditorTitleLine draft={draft} saveState={saveState} contentType={contentType} isNew={initial === undefined}
           initialTemplate={initialTemplate} titleInput={titleInput} focusTitle={focusTitle} making={making}
           publishLocked={link.linked || !rights.canManage} rights={rights} />
-        <PostEditorCircle contentType={contentType} link={link} />
+        <PostEditorCircle contentType={contentType} link={link} coedit={props.coedit} />
         <TemplateMaking making={making} />
         <PostEditorSlugLine draft={draft} postVersion={postVersion} disabled={!rights.canManage} />
         <ReplacedMediaContext value={draft.replaceMedia}>
