@@ -63,6 +63,18 @@ public class McpArguments {
 		return value == null ? null : longOf(name, value);
 	}
 
+	/** The boolean of the argument, or null when it is left out; a value that is not a boolean is invalid params. */
+	public Boolean optionalBoolean(McpArgument name) {
+		JsonNode value = valueOf(name);
+		if (value == null) {
+			return null;
+		}
+		if (!value.isBoolean()) {
+			throw McpException.invalidParams(name.code() + " must be a boolean");
+		}
+		return value.booleanValue();
+	}
+
 	/** The integers of the argument, from 1 to {@link #MAX_IDS}, or null when it is left out. */
 	public List<Long> optionalLongs(McpArgument name) {
 		JsonNode value = valueOf(name);

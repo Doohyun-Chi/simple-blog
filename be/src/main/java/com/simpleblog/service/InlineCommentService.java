@@ -114,14 +114,20 @@ public class InlineCommentService {
 		return new CommentCreation(rootView(saved, viewerId), post.version());
 	}
 
-	/** Adds a reply to a root comment; a reply to a reply is refused. The body does not change. */
+	/** Adds a reply to a root comment by a signed-in user; a reply to a reply is refused. The body does not change. */
 	@Transactional
 	public Comment reply(String slug, long commentId, CommentReplyInput input) {
+		return reply(slug, commentId, input, AuthorKind.USER);
+	}
+
+	/** Adds a reply as the author of the given kind: a user on the web, an agent through MCP (the key's user is the author). */
+	@Transactional
+	public Comment reply(String slug, long commentId, CommentReplyInput input, AuthorKind kind) {
 		long viewerId = this.userService.currentViewerId();
 		requireText(input.comment(), COMMENT_MAX, "comment");
 		Post post = this.access.lockedForWrite(slug, viewerId);
 		PostInlineComment root = rootOf(post, commentId);
-		PostInlineComment saved = this.commentRepository.save(PostInlineComment.reply(post.id(), root.id(), AuthorKind.USER, viewerId,
+		PostInlineComment saved = this.commentRepository.save(PostInlineComment.reply(post.id(), root.id(), kind, viewerId,
 				input.comment(), siteNow()));
 		return replyView(saved, root, viewerId);
 	}

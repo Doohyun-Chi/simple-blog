@@ -1,5 +1,6 @@
 package com.simpleblog.service;
 
+import com.simpleblog.component.CommentArgument;
 import com.simpleblog.component.DecisionLog;
 import com.simpleblog.component.ChangeArgument;
 import com.simpleblog.component.DecisionArgument;
@@ -23,7 +24,9 @@ import com.simpleblog.dto.PostListRequest;
 import com.simpleblog.entity.PostSource;
 import com.simpleblog.entity.PostStatus;
 import com.simpleblog.entity.PostType;
+import com.simpleblog.exception.CommentNotFoundException;
 import com.simpleblog.exception.DuplicatePostSlugException;
+import com.simpleblog.exception.InvalidCommentException;
 import com.simpleblog.exception.InvalidPostException;
 import com.simpleblog.exception.InvalidPostQueryException;
 import com.simpleblog.exception.LinkedPostStatusException;
@@ -68,6 +71,8 @@ public class McpPostTools {
 
 	private final PostChangeService changeService;
 
+	private final McpCommentTools commentTools;
+
 	private final ObjectMapper mapper;
 
 	private final Map<String, Function<McpArguments, Object>> tools;
@@ -78,6 +83,7 @@ public class McpPostTools {
 			MediaService mediaService,
 			TemplateService templateService,
 			PostChangeService changeService,
+			McpCommentTools commentTools,
 			ObjectMapper mapper) {
 		this.postService = postService;
 		this.postListService = postListService;
@@ -85,6 +91,7 @@ public class McpPostTools {
 		this.mediaService = mediaService;
 		this.templateService = templateService;
 		this.changeService = changeService;
+		this.commentTools = commentTools;
 		this.mapper = mapper;
 		this.tools = toolsByName();
 	}
@@ -99,8 +106,8 @@ public class McpPostTools {
 			return failureOf(conflictText(ex.getMessage()));
 		}
 		catch (PostNotFoundException | InvalidPostException | InvalidPostQueryException | DuplicatePostSlugException
-				| NotPostAuthorException | McpToolException | MediaNotFoundException
-				| LinkedPostStatusException ex) {
+				| NotPostAuthorException | McpToolException | MediaNotFoundException | LinkedPostStatusException
+				| CommentNotFoundException | InvalidCommentException ex) {
 			return failureOf(ex.getMessage());
 		}
 		catch (ObjectOptimisticLockingFailureException ex) {
@@ -137,7 +144,12 @@ public class McpPostTools {
 				Map.entry("update_post_section", this::updateSection),
 				Map.entry("read_post_changes",
 						(McpArguments args) -> this.changeService.changesOf(args.requiredText(PostKeyArgument.SLUG), args.requiredLong(ChangeArgument.SINCE_VERSION))),
-				Map.entry("read_post_decisions", this::decisionsOf));
+				Map.entry("read_post_decisions", this::decisionsOf),
+				Map.entry("list_post_comments",
+						(McpArguments args) -> this.commentTools.listComments(args.requiredText(PostKeyArgument.SLUG), args.optionalBoolean(CommentArgument.RESOLVED))),
+				Map.entry("reply_post_comment",
+						(McpArguments args) -> this.commentTools.reply(args.requiredText(PostKeyArgument.SLUG), args.requiredLong(CommentArgument.COMMENT_ID),
+								args.requiredText(CommentArgument.COMMENT))));
 	}
 
 	private McpPostSummaries summaries(String query, McpArguments args) {

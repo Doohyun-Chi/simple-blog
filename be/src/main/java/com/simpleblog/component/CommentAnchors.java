@@ -40,6 +40,16 @@ public final class CommentAnchors {
 	}
 
 	/** The body with the text at {@code at} made into the comment link {@code url}. */
+	/** The keys of the comment links of the content, in the order they come in it. */
+	public static List<String> keysInOrder(String content) {
+		List<String> keys = new ArrayList<>();
+		Matcher matcher = LINK.matcher(content);
+		while (matcher.find()) {
+			keys.add(matcher.group(2));
+		}
+		return keys;
+	}
+
 	public static String wrap(String content, int at, String text, String url) {
 		return content.substring(0, at) + "<a href=\"" + url + "\">" + text + "</a>" + content.substring(at + text.length());
 	}
