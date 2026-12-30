@@ -47,7 +47,7 @@ import { mediaFileUrl, uploadImage } from '../model/mediaApi.ts'
 import { useBodyFocusOnOpen, useBodyFocusOnTab, useTitleFocus } from '../model/useEditorFocus.ts'
 import { useEditConflict } from '../model/useEditConflict.ts'
 import { usePostDraft } from '../model/usePostDraft.ts'
-import { type CircleLink, useCircleLink } from '../model/useCircleLink.ts'
+import type { CircleLinkState } from '../model/useCircleLink.ts'
 import type { PostVersionHandle } from '../model/usePostVersion.ts'
 import { useTemplateMaking } from '../model/useTemplateMaking.ts'
 import type { RemoveResult, SaveState } from '../model/useSavePost.ts'
@@ -182,8 +182,8 @@ interface PostEditorProps {
   initialTemplate?: string
   /** For a template: its purpose, shown with the 템플릿 label above the title. */
   templateInfo?: TemplateInfo
-  /** The circle state of a saved post: its id and stored status. */
-  circle?: CircleLink
+  /** The circle state of the post: its id and stored status once saved. */
+  circle: CircleLinkState
   /** The version of the post the editor has read, which saves carry and move on. */
   postVersion: PostVersionHandle
   /** Minutes without a key after which the editor is idle and checks the post's version at the next key. */
@@ -203,7 +203,7 @@ interface PostEditorProps {
 export function PostEditor(props: PostEditorProps) {
   const { saveState, onSave, onRemove, initial, contentType = PostType.POST, starter, initialTemplate, templateInfo } = props
   const { postVersion, idleMinutes } = props
-  const link = useCircleLink(props.circle)
+  const link = props.circle
   const draft = usePostDraft({ initial: initial ?? { ...EMPTY_POST, ...starter }, existing: initial !== undefined, saveState, onSave, onRemove })
   const [fullScreen, updateFullScreen] = useState(false)
   const [imageNote, updateImageNote] = useState<string | null>(null)
@@ -254,7 +254,7 @@ export function PostEditor(props: PostEditorProps) {
             canMakeTemplate={draft.canSave}
           />
         </div>
-        <PostEditorCircle postId={link.postId} status={link.status} linked={link.linked} onPublished={link.markPrivate} />
+        <PostEditorCircle contentType={contentType} postId={link.postId} status={link.status} linked={link.linked} onPublished={link.markPrivate} />
         <TemplateMaking making={making} />
         <div className="post-editor-title-line">
           <HintedField

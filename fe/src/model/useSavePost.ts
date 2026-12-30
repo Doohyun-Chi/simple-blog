@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ApiError } from './apiClient.ts'
-import type { PostInput } from './Post.ts'
+import type { PostBody, PostInput } from './Post.ts'
 import { ConflictError, type PostConflict } from './PostConflict.ts'
 import { createPost, deletePost, updatePost } from './postApi.ts'
 import type { PostVersionHandle } from './usePostVersion.ts'
@@ -55,7 +55,7 @@ function removeFailureOf(error: unknown): RemoveResult {
  * An update carries the version the editor read and takes the one the save answers; a post saved elsewhere since fails the
  * save as a conflict that holds the latest post.
  */
-export function useSavePost(existingSlug: string | null, postVersion: PostVersionHandle): {
+export function useSavePost(existingSlug: string | null, postVersion: PostVersionHandle, onSaved?: (post: PostBody) => void): {
   state: SaveState
   save: (input: PostInput) => Promise<boolean>
   remove: () => Promise<RemoveResult>
@@ -70,6 +70,7 @@ export function useSavePost(existingSlug: string | null, postVersion: PostVersio
       const body = await (existing === null ? createPost(input) : updatePost(existing, { ...input, version: postVersion.current() }))
       postVersion.adopt(body.version, { title: body.title, content: body.content, hashTags: body.hashTags })
       savedSlug.current = input.slug
+      onSaved?.(body)
       updateState({ status: 'saved', slug: input.slug })
       return true
     } catch (error: unknown) {

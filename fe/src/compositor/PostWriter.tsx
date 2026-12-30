@@ -1,8 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { PostInput, PostStarter, PostType } from '../model/Post.ts'
-import type { CircleLink } from '../model/useCircleLink.ts'
 import type { TemplateKept } from '../model/Template.ts'
+import { type CircleLink, useCircleLink } from '../model/useCircleLink.ts'
 import { useIdleInterval } from '../model/useIdleInterval.ts'
 import { type PostStart, usePostVersion } from '../model/usePostVersion.ts'
 import { useSavePost } from '../model/useSavePost.ts'
@@ -35,11 +35,12 @@ function startOf(initial: PostInput): PostStart {
 export function PostWriter({ initial, contentType, starter, template, circle, templateKept }: PostWriterProps) {
   const postVersion = usePostVersion(initial === undefined ? null : startOf(initial))
   const idleMinutes = useIdleInterval()
-  const { state, save, remove } = useSavePost(initial?.slug ?? null, postVersion)
+  const link = useCircleLink(circle)
+  const { state, save, remove } = useSavePost(initial?.slug ?? null, postVersion, link.adopt)
   const templateSave = useTemplateSave(save, templateKept)
   return (
     <Suspense fallback={<StatusMessage>편집기를 불러오는 중…</StatusMessage>}>
-      <PostEditor saveState={state} onSave={templateSave.save} onRemove={remove} initial={initial} contentType={contentType} circle={circle}
+      <PostEditor saveState={state} onSave={templateSave.save} onRemove={remove} initial={initial} contentType={contentType} circle={link}
         starter={starter} initialTemplate={template} templateInfo={templateSave.info} postVersion={postVersion} idleMinutes={idleMinutes} />
     </Suspense>
   )
