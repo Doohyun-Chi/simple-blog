@@ -1,5 +1,6 @@
 package com.simpleblog.component;
 
+import java.util.List;
 import java.util.Objects;
 
 import org.springframework.stereotype.Component;
@@ -74,7 +75,13 @@ public class PostAccess {
 
 	/** The body of the post as the requester sees it: the rights of the requester, and their bookmark of it. */
 	public PostBody bodyOf(Post post, long viewerId, Long bookmarkId) {
-		return PostBody.from(post, viewerId, rightsOf(post, viewerId), bookmarkId);
+		return PostBody.from(post, viewerId, rightsOf(post, viewerId), soleCoeditOf(post), bookmarkId);
+	}
+
+	/** The co-editing setting of the post's link when it is linked to exactly one circle; null for none or for several. */
+	private Boolean soleCoeditOf(Post post) {
+		List<CirclePost> links = this.linkRepository.findByPostId(post.id());
+		return links.size() == 1 ? links.get(0).allowCoedit() : null;
 	}
 
 	/** The requester's rights over the post: the author's, else those held through the circles the post is linked to. */

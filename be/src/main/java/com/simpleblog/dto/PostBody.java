@@ -3,6 +3,7 @@ package com.simpleblog.dto;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostSource;
 import com.simpleblog.entity.PostStatus;
@@ -16,14 +17,16 @@ import com.simpleblog.entity.PostType;
  */
 public record PostBody(long id, String title, String slug, String content, PostStatus status, PostType type, LocalDateTime date,
 		LocalDateTime published, LocalDateTime modified, String hashTags, boolean canEdit, boolean canEditBody, boolean canManage,
-		String author, Long bookmarkId, long version, PostSource modifiedSource) {
+		String author, Long bookmarkId, long version, PostSource modifiedSource,
+		@JsonInclude(JsonInclude.Include.NON_NULL) Boolean allowCoedit) {
 
 	/** {@code canEditBody} and {@code canManage} are the requester's rights over the post (see PostAccess). */
-	public static PostBody from(Post post, long viewerId, PostRights rights, Long bookmarkId) {
+	/** {@code allowCoedit} is the co-editing setting of the post's only circle link; null (absent) unless the post is linked to exactly one circle. */
+	public static PostBody from(Post post, long viewerId, PostRights rights, Boolean allowCoedit, Long bookmarkId) {
 		return new PostBody(post.id(), post.title(), post.slug(), post.content(), post.status(), post.type(), post.createdAt(),
 				post.publishedAt(), post.modifiedAt(), Objects.requireNonNullElse(post.hashTags(), ""),
 				post.editableBy(viewerId), rights.canEditBody(), rights.canManage(), post.authorNick(), bookmarkId, post.version(),
-				post.modifiedSource());
+				post.modifiedSource(), allowCoedit);
 	}
 
 }
