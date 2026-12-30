@@ -1,6 +1,7 @@
 import { Button, TextArea } from 'design-system'
 import { type FC, type KeyboardEvent, useEffect, useState } from 'react'
 import { addComment, CommentWrite } from '../model/commentApi.ts'
+import { overlapsLink } from '../model/commentAnchor.ts'
 import { markDraftText, unmarkDraftText } from '../model/commentDraftMark.ts'
 import { isSubmitKey, COMMENT_PLACEHOLDER } from '../model/commentSubmit.ts'
 import { notifyBodyChanged, notifyCommentsChanged, selectThread, setReadingVersion } from '../model/commentStore.ts'
@@ -20,6 +21,9 @@ interface CommentDraftProps {
  * The comment being written in the right column. A saved comment shows its thread; a 409 keeps the text and asks the visitor to
  * read the post again and pick the text again.
  */
+/** Shown when the picked text touches a comment already in the body; the backend would refuse it as well. */
+const OVERLAP_MESSAGE = '이미 댓글이 달린 텍스트와 겹칩니다. 그 댓글의 답글로 남겨 주세요.'
+
 export const CommentDraft: FC<CommentDraftProps> = ({ slug, version, anchorText, range }) => {
   const [text, updateText] = useState('')
   const [failure, updateFailure] = useState<string | null>(null)
@@ -28,6 +32,10 @@ export const CommentDraft: FC<CommentDraftProps> = ({ slug, version, anchorText,
     return unmarkDraftText
   }, [range])
   async function save() {
+    if (overlapsLink(range)) {
+      updateFailure(OVERLAP_MESSAGE)
+      return
+    }
     const result = await addComment(slug, { version, anchorText, comment: text })
     if (result.state === CommentWrite.SAVED) {
       setReadingVersion(result.creation.version)

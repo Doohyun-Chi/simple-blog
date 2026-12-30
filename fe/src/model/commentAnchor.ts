@@ -44,3 +44,12 @@ export function orderedByBody(threads: CommentThread[], body: HTMLElement | null
   }
   return [...threads].sort((first, second) => positionOf(first) - positionOf(second))
 }
+
+/**
+ * Whether a picked range touches a comment link already in the post's content: inside a link, or crossing one of its edges. Such a
+ * text is already commented on, so a new comment on it is refused by the backend.
+ */
+export function overlapsLink(range: Range | null): boolean {
+  const content = document.querySelector<HTMLElement>('.post-article-content')
+  return range !== null && content !== null && linksOf(content).some((link) => range.intersectsNode(link))
+}
