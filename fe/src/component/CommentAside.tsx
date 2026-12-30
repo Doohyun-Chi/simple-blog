@@ -1,18 +1,26 @@
 import { Button } from 'design-system'
 import { type FC, type ReactNode, useEffect } from 'react'
 import { useComments } from '../model/useComments.ts'
-import { selectThread, useReading, useSelectedThread } from '../model/commentStore.ts'
+import { selectThread, useDraft, useReading, useSelectedThread } from '../model/commentStore.ts'
+import { CommentDraft } from './CommentDraft.tsx'
 import { CommentThreadView } from './CommentThreadView.tsx'
 import './CommentThreads.css'
 
 /**
- * The right column of a post: the thread the visitor selected, with a way back to the recent posts, or the recent posts
- * (`fallback`) while no thread is selected.
+ * The right column of a post: the comment being written on a picked text, or the thread the visitor selected, with a way back to
+ * the recent posts; the recent posts (`fallback`) show while neither is open.
  */
 export const CommentAside: FC<{ fallback: ReactNode }> = ({ fallback }) => {
   const reading = useReading()
   const threadId = useSelectedThread()
-  if (reading === null || threadId === null) {
+  const draft = useDraft()
+  if (reading === null) {
+    return fallback
+  }
+  if (draft !== null) {
+    return <CommentDraft key={draft.id} slug={reading.slug} version={reading.version} anchorText={draft.anchorText} />
+  }
+  if (threadId === null) {
     return fallback
   }
   return <SelectedThread slug={reading.slug} canResolve={reading.canResolve} threadId={threadId} fallback={fallback} />

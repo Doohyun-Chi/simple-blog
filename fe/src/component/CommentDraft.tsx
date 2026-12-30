@@ -1,0 +1,45 @@
+import { Button, TextArea } from 'design-system'
+import { type FC, useState } from 'react'
+import { addComment, CommentWrite } from '../model/commentApi.ts'
+import { notifyCommentsChanged, selectThread, setReadingVersion } from '../model/commentStore.ts'
+import './CommentThreads.css'
+
+interface CommentDraftProps {
+  slug: string
+  /** The version of the body the reader shows; the backend refuses a comment made on another version. */
+  version: number
+  /** The text the visitor picked in the body, which the comment is made on. */
+  anchorText: string
+}
+
+/**
+ * The comment being written in the right column. A saved comment shows its thread; a 409 keeps the text and asks the visitor to
+ * read the post again and pick the text again.
+ */
+export const CommentDraft: FC<CommentDraftProps> = ({ slug, version, anchorText }) => {
+  const [text, updateText] = useState('')
+  const [failure, updateFailure] = useState<string | null>(null)
+  async function save() {
+    const result = await addComment(slug, { version, anchorText, comment: text })
+    if (result.state === CommentWrite.SAVED) {
+      setReadingVersion(result.creation.version)
+      notifyCommentsChanged()
+      selectThread(result.creation.comment.id)
+      return
+    }
+    updateFailure(result.state === CommentWrite.CONFLICT
+      ? '글이 바뀌었습니다. 새로고침한 뒤 다시 선택해 주세요.'
+      : '댓글을 저장하지 못했습니다.')
+  }
+  return (
+    <section className="comment-aside" aria-label="댓글 달기">
+      <blockquote className="comment-anchor">{anchorText}</blockquote>
+      <TextArea aria-label="댓글" placeholder="댓글 (최대 4000자)" value={text} onChange={(event) => updateText(event.target.value)} />
+      <div className="comment-draft-actions">
+        <Button variant="primary" size="sm" disabled={text.trim() === ''} onClick={() => void save()}>댓글 달기</Button>
+        <Button variant="ghost" size="sm" onClick={() => selectThread(null)}>취소</Button>
+      </div>
+      {failure !== null && <p className="comment-failure">{failure}</p>}
+    </section>
+  )
+}

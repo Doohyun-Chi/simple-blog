@@ -44,6 +44,17 @@
   background-color: rgb(255 200 60 / 0.8);
 }
 
+.comment-icon {
+  position: fixed;
+  z-index: 10;
+  transform: translate(0.25rem, 0.25rem);
+}
+
+.comment-draft-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .comment-bar {
   display: flex;
   justify-content: flex-end;

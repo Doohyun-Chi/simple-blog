@@ -1,69 +1,64 @@
-import { Button, TextArea } from 'design-system'
+import { IconButton } from 'design-system'
+import { IconMessageCirclePlus } from '@tabler/icons-react'
 import { type FC, type RefObject, useEffect, useState } from 'react'
-import { addComment, CommentWrite } from '../model/commentApi.ts'
+import { openDraft } from '../model/commentStore.ts'
 import './CommentThreads.css'
 
-interface CommentComposerProps {
-  slug: string
-  /** The version of the body the reader shows; the backend refuses a comment made on another version. */
-  version: number
-  /** The element that holds the body: only a text selected inside it can be commented on. */
-  bodyRef: RefObject<HTMLElement | null>
-  /** Called once the comment is saved, so the threads show it. */
-  onSaved: () => void
+/** The selected text and where its icon goes: the end of the selection, in window coordinates. */
+interface Picked {
+  text: string
+  x: number
+  y: number
 }
 
-/** Takes the text the visitor selects in the body and offers to comment on it. The picked text stays until it is saved. */
-export const CommentComposer: FC<CommentComposerProps> = ({ slug, version, bodyRef, onSaved }) => {
-  const [picked, updatePicked] = useState<string | null>(null)
+/** The picked text of the body's current selection, or null when no text of the body is selected. */
+function pickedOf(body: HTMLElement | null): Picked | null {
+  const selection = window.getSelection()
+  if (body === null || selection === null || selection.isCollapsed || selection.rangeCount === 0) {
+    return null
+  }
+  const text = selection.toString().trim()
+  const range = selection.getRangeAt(0)
+  const rects = range.getClientRects()
+  const end = rects[rects.length - 1]
+  if (text === '' || !body.contains(range.commonAncestorContainer) || end === undefined) {
+    return null
+  }
+  return { text, x: end.right, y: end.bottom }
+}
+
+/**
+ * Shows a comment icon at the end of a text selected in the body. A press on it opens the comment in the right column with the
+ * text as its anchor. The icon goes when the selection is cleared or the page scrolls, since its place would then be wrong.
+ */
+export const CommentComposer: FC<{ bodyRef: RefObject<HTMLElement | null> }> = ({ bodyRef }) => {
+  const [picked, updatePicked] = useState<Picked | null>(null)
   useEffect(() => {
-    function pick() {
-      const selection = window.getSelection()
-      const text = selection?.toString().trim() ?? ''
-      const node = selection?.anchorNode ?? null
-      if (text !== '' && node !== null && bodyRef.current?.contains(node)) {
-        updatePicked(text)
-      }
+    const onSelectionChange = () => updatePicked(pickedOf(bodyRef.current))
+    const onScroll = () => updatePicked(null)
+    document.addEventListener('selectionchange', onSelectionChange)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      document.removeEventListener('selectionchange', onSelectionChange)
+      window.removeEventListener('scroll', onScroll)
     }
-    document.addEventListener('mouseup', pick)
-    return () => document.removeEventListener('mouseup', pick)
   }, [bodyRef])
   if (picked === null) {
     return null
   }
   return (
-    <CommentForm
-      key={picked}
-      slug={slug}
-      version={version}
-      anchorText={picked}
-      onSaved={() => {
+    <IconButton
+      className="comment-icon"
+      icon={IconMessageCirclePlus}
+      label="댓글 달기"
+      variant="secondary"
+      size="sm"
+      style={{ left: picked.x, top: picked.y }}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => {
+        openDraft(picked.text)
         updatePicked(null)
-        onSaved()
       }}
     />
-  )
-}
-
-function CommentForm({ slug, version, anchorText, onSaved }: { slug: string; version: number; anchorText: string; onSaved: () => void }) {
-  const [text, updateText] = useState('')
-  const [failure, updateFailure] = useState<string | null>(null)
-  async function save() {
-    const result = await addComment(slug, { version, anchorText, comment: text })
-    if (result.state === CommentWrite.SAVED) {
-      onSaved()
-      return
-    }
-    updateFailure(result.state === CommentWrite.CONFLICT
-      ? '글이 바뀌었습니다. 새로고침한 뒤 다시 선택해 주세요.'
-      : '댓글을 저장하지 못했습니다.')
-  }
-  return (
-    <section className="comment-composer" aria-label="댓글 달기">
-      <blockquote className="comment-anchor">{anchorText}</blockquote>
-      <TextArea aria-label="댓글" placeholder="댓글 (최대 4000자)" value={text} onChange={(event) => updateText(event.target.value)} />
-      <Button variant="primary" size="sm" disabled={text.trim() === ''} onClick={() => void save()}>댓글 달기</Button>
-      {failure !== null && <p className="comment-failure">{failure}</p>}
-    </section>
   )
 }

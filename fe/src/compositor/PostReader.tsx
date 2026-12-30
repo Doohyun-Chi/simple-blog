@@ -12,7 +12,6 @@ import { pastPostOf } from '../model/PostHistory.ts'
 import { LikePlacement } from '../model/PostLike.ts'
 import { contentPath, editPath, writeFromTemplatePath } from '../model/route.ts'
 import { shareUrl } from '../model/share.ts'
-import { notifyCommentsChanged } from '../model/commentStore.ts'
 import { useCommentReading } from '../model/useCommentReading.ts'
 import { useDocumentTitle } from '../model/useDocumentTitle.ts'
 import { usePostBody } from '../model/usePostBody.ts'
@@ -33,7 +32,7 @@ interface PostReaderProps {
  */
 function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; signedIn: boolean }) {
   const bodyRef = useRef<HTMLDivElement>(null)
-  useCommentReading(slug, post.canEdit, signedIn)
+  useCommentReading(slug, post.version, post.canEdit, signedIn)
   const likable = isLikable(post)
   const likes = usePostLike(slug, likable)
   const past = useShownVersion(slug)
@@ -61,7 +60,7 @@ function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; si
           likeAtEnd={likeBox(LikePlacement.END)}
         />
       </div>
-      {signedIn && <CommentComposer slug={slug} version={post.version} bodyRef={bodyRef} onSaved={notifyCommentsChanged} />}
+      {signedIn && <CommentComposer bodyRef={bodyRef} />}
     </>
   )
 }
