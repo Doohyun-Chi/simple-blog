@@ -94,7 +94,7 @@ public class CircleService {
 	/** Changes the name, the description and the co-editing default; a Captain only. The slug does not change. */
 	@Transactional
 	public CircleInfo update(String slug, long userId, CircleUpdate input) {
-		Membership membership = this.access.membershipOf(slug, userId);
+		Membership membership = this.access.lockedMembershipOf(slug, userId);
 		CircleAccess.requireCaptain(membership);
 		String name = validName(input.name());
 		String desc = validDesc(input.desc());
