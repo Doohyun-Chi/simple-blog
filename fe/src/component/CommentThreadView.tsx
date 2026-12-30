@@ -30,22 +30,26 @@ export const CommentThreadView: FC<CommentThreadViewProps> = ({ slug, thread, ca
   }
   return (
     <article className="comment-thread" id={`comment-thread-${root.id}`}>
-      <blockquote className="comment-anchor">{root.anchorText ?? '글 전체에 대한 댓글'}</blockquote>
-      <CommentText comment={root} onQuote={quote} />
-      {thread.replies.map((item) => <CommentText key={item.id} comment={item} onQuote={quote} />)}
-      <ReplyForm
-        slug={slug}
-        commentId={root.id}
-        text={reply}
-        onText={updateReply}
-        quoteCount={quoteCount}
-        onReplied={() => {
-          updateReply('')
-          onChanged()
-        }}
-      >
-        {(canResolve || root.mine) && <ResolveButton slug={slug} comment={root} onChanged={onChanged} />}
-      </ReplyForm>
+      <div className="comment-thread-body">
+        <blockquote className="comment-anchor">{root.anchorText ?? '글 전체에 대한 댓글'}</blockquote>
+        <CommentText comment={root} onQuote={quote} />
+        {thread.replies.map((item) => <CommentText key={item.id} comment={item} onQuote={quote} />)}
+      </div>
+      <div className="comment-thread-footer">
+        <ReplyForm
+          slug={slug}
+          commentId={root.id}
+          text={reply}
+          onText={updateReply}
+          quoteCount={quoteCount}
+          onReplied={() => {
+            updateReply('')
+            onChanged()
+          }}
+        >
+          {(canResolve || root.mine) && <ResolveButton slug={slug} comment={root} onChanged={onChanged} />}
+        </ReplyForm>
+      </div>
     </article>
   )
 }

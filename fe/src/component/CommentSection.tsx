@@ -35,9 +35,9 @@ export const CommentSection: FC<CommentSectionProps> = ({ slug, bodyRef, content
     updateOpen(false)
   }
   return (
-    <div className="comment-bar">
+    <>
       <Button size="sm" variant="secondary" onClick={() => updateOpen(true)}>토론 보기 ({threads.length})</Button>
       {open && <CommentDiscussion threads={threads} onPick={pick} onClose={() => updateOpen(false)} />}
-    </div>
+    </>
   )
 }

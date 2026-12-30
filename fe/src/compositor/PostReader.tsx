@@ -46,10 +46,10 @@ function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; si
   const likeBox = (placement: LikePlacement) => (likable ? <LikeButton control={likes} placement={placement} /> : undefined)
   return (
     <>
-      {signedIn && <CommentSection slug={slug} bodyRef={bodyRef} content={post.content} />}
       <div ref={bodyRef}>
         <PostArticle
           post={post}
+          discussion={signedIn ? <CommentSection slug={slug} bodyRef={bodyRef} content={post.content} /> : undefined}
           editHref={post.canEditBody ? editPath(slug) : undefined}
           shareHref={isShareable(post) ? shareUrl(slug) : undefined}
           slug={slug}
