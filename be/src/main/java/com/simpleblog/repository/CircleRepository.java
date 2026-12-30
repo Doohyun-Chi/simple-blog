@@ -22,10 +22,13 @@ public interface CircleRepository extends Repository<Circle, Long> {
 
 	boolean existsBySlug(String slug);
 
-	/** The circle with this id, read with a write lock until the transaction ends: the Captains of it are counted under the lock. */
+	/**
+	 * The circle with this slug, read with a write lock until the transaction ends. It is the first read of a change, so the snapshot
+	 * the transaction reads from is taken after the lock: the membership and the Captains read next are the committed ones.
+	 */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
-	@Query("select c from Circle c where c.id = :id")
-	Optional<Circle> lockedById(long id);
+	@Query("select c from Circle c where c.slug = :slug")
+	Optional<Circle> lockedBySlug(String slug);
 
 	/** The circles with one of these ids, by name, then id. */
 	@Query("select c from Circle c where c.id in :ids order by c.name, c.id")

@@ -25,7 +25,6 @@ import com.simpleblog.exception.CircleConflictException;
 import com.simpleblog.exception.CircleNotFoundException;
 import com.simpleblog.exception.InvalidCircleException;
 import com.simpleblog.repository.CircleMemberRepository;
-import com.simpleblog.repository.CircleRepository;
 import com.simpleblog.repository.PostAclRepository;
 import com.simpleblog.repository.UserRepository;
 import com.simpleblog.repository.UserSettingRepository;
@@ -46,8 +45,6 @@ public class CircleMemberService {
 
 	private static final int QUERY_MAX = 60;
 
-	private final CircleRepository circleRepository;
-
 	private final CircleMemberRepository memberRepository;
 
 	private final CircleAccess access;
@@ -62,10 +59,9 @@ public class CircleMemberService {
 
 	private final Clock clock;
 
-	public CircleMemberService(CircleRepository circleRepository, CircleMemberRepository memberRepository, CircleAccess access,
+	public CircleMemberService(CircleMemberRepository memberRepository, CircleAccess access,
 			UserRepository userRepository, UserSettingRepository settingRepository, PostAclRepository postAclRepository,
 			LikePattern likePattern, Clock clock) {
-		this.circleRepository = circleRepository;
 		this.memberRepository = memberRepository;
 		this.access = access;
 		this.userRepository = userRepository;
@@ -88,7 +84,7 @@ public class CircleMemberService {
 	/** Adds an existing user as Crew, with the group (default EDITOR) and the extra permissions (default none). Needs ADD. */
 	@Transactional
 	public CircleMemberInfo add(String slug, long userId, CircleMemberInput input) {
-		Membership membership = this.access.membershipOf(slug, userId);
+		Membership membership = this.access.lockedMembershipOf(slug, userId);
 		CircleAccess.requirePermission(membership, CirclePermission.ADD);
 		long newUserId = requireUserId(input.userId());
 		CirclePermissionGroup group = input.permissionGroup() == null ? CirclePermissionGroup.EDITOR : input.permissionGroup();
@@ -96,7 +92,6 @@ public class CircleMemberService {
 		BlogUser user = this.userRepository.findById(newUserId)
 			.orElseThrow(() -> new CircleNotFoundException("No user has the id " + newUserId));
 		long circleId = membership.circle().id();
-		this.circleRepository.lockedById(circleId);
 		if (this.memberRepository.existsByCircleIdAndUserId(circleId, newUserId)) {
 			throw new CircleConflictException("The user is a member of the circle already");
 		}
@@ -111,11 +106,10 @@ public class CircleMemberService {
 	 */
 	@Transactional
 	public CircleMemberInfo change(String slug, long userId, long targetUserId, CircleMemberUpdate input) {
-		Membership membership = this.access.membershipOf(slug, userId);
+		Membership membership = this.access.lockedMembershipOf(slug, userId);
 		CircleAccess.requireCaptain(membership);
 		validUpdate(input);
 		long circleId = membership.circle().id();
-		this.circleRepository.lockedById(circleId);
 		CircleMember target = memberOf(circleId, targetUserId);
 		if (target.isCaptain() && input.role() == CircleRole.CREW && lastCaptain(circleId)) {
 			throw new CircleConflictException("The last Captain cannot become Crew; designate another Captain first");
@@ -130,12 +124,11 @@ public class CircleMemberService {
 	 */
 	@Transactional
 	public void remove(String slug, long userId, long targetUserId) {
-		Membership membership = this.access.membershipOf(slug, userId);
+		Membership membership = this.access.lockedMembershipOf(slug, userId);
 		if (userId != targetUserId) {
 			CircleAccess.requirePermission(membership, CirclePermission.REMOVE);
 		}
 		long circleId = membership.circle().id();
-		this.circleRepository.lockedById(circleId);
 		CircleMember target = memberOf(circleId, targetUserId);
 		if (target.isCaptain() && lastCaptain(circleId)) {
 			throw new CircleConflictException("The last Captain cannot leave or be removed; designate another Captain first");

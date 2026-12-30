@@ -24,6 +24,7 @@ import com.simpleblog.exception.CircleConflictException;
 import com.simpleblog.exception.InvalidCircleException;
 import com.simpleblog.repository.CircleMemberRepository;
 import com.simpleblog.repository.CircleRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -77,7 +78,7 @@ public class CircleService {
 			throw new CircleConflictException("Another circle has the slug " + slug);
 		}
 		LocalDateTime now = siteNow();
-		Circle circle = this.circleRepository.save(Circle.of(slug, name, desc, Boolean.TRUE.equals(input.allowCoedit()), now));
+		Circle circle = saved(Circle.of(slug, name, desc, Boolean.TRUE.equals(input.allowCoedit()), now));
 		CircleMember captain = this.memberRepository.save(
 				CircleMember.of(circle.id(), userId, CircleRole.CAPTAIN, CirclePermissionGroup.ALL, Set.of(), now));
 		return CircleInfo.of(circle, captain);
@@ -122,6 +123,16 @@ public class CircleService {
 			throw new InvalidCircleException("desc must be at most " + DESC_MAX + " characters");
 		}
 		return desc;
+	}
+
+	/** Saves the new circle. A slug that another request saved in the meantime fails the unique index, and is answered as 409. */
+	private Circle saved(Circle circle) {
+		try {
+			return this.circleRepository.save(circle);
+		}
+		catch (DataIntegrityViolationException ex) {
+			throw new CircleConflictException("Another circle has the slug " + circle.slug());
+		}
 	}
 
 	/** Now in KST, in whole seconds like the other dates of the API. */

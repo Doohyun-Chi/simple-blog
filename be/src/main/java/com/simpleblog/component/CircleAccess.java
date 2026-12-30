@@ -25,13 +25,21 @@ public class CircleAccess {
 		this.memberRepository = memberRepository;
 	}
 
-	/** The circle with this slug and the requester's membership in it, or 404 when either is missing. */
+	/** The circle with this slug and the requester's membership in it, or 404 when either is missing. For reads. */
 	public Membership membershipOf(String slug, long userId) {
 		Circle circle = this.circleRepository.findBySlug(slug)
 			.orElseThrow(() -> new CircleNotFoundException("No circle has the slug " + slug));
-		CircleMember member = this.memberRepository.findByCircleIdAndUserId(circle.id(), userId)
+		return memberOf(circle, userId);
+	}
+
+	/**
+	 * Like {@link #membershipOf}, but the circle row is locked first, so the permissions are read after any change that holds the
+	 * lock is committed. A change of the circle's members or permissions must use this, and check the permission only after it.
+	 */
+	public Membership lockedMembershipOf(String slug, long userId) {
+		Circle circle = this.circleRepository.lockedBySlug(slug)
 			.orElseThrow(() -> new CircleNotFoundException("No circle has the slug " + slug));
-		return new Membership(circle, member);
+		return memberOf(circle, userId);
 	}
 
 	/** Only a Captain of the circle passes; a Crew member is answered 403. */
@@ -46,6 +54,12 @@ public class CircleAccess {
 		if (!membership.member().can(permission)) {
 			throw new CircleForbiddenException("The " + permission.code() + " permission is needed");
 		}
+	}
+
+	private Membership memberOf(Circle circle, long userId) {
+		CircleMember member = this.memberRepository.findByCircleIdAndUserId(circle.id(), userId)
+			.orElseThrow(() -> new CircleNotFoundException("No circle has the slug " + circle.slug()));
+		return new Membership(circle, member);
 	}
 
 	/** The circle and the requester's membership of it. */
