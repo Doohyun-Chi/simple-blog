@@ -41,7 +41,6 @@ export const CommentDraft: FC<CommentDraftProps> = ({ slug, version, anchorText,
   }
   return (
     <section className="comment-aside" aria-label="댓글 달기">
-      <blockquote className="comment-anchor">{anchorText}</blockquote>
       <TextArea aria-label="댓글" placeholder="댓글 (최대 4000자)" value={text} onChange={(event) => updateText(event.target.value)} />
       <div className="comment-draft-actions">
         <Button variant="primary" size="sm" disabled={text.trim() === ''} onClick={() => void save()}>댓글 달기</Button>
