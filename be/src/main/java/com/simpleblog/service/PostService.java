@@ -22,6 +22,7 @@ import com.simpleblog.entity.PostStatus;
 import com.simpleblog.entity.PostType;
 import com.simpleblog.entity.UserSetting;
 import com.simpleblog.exception.DuplicatePostSlugException;
+import com.simpleblog.exception.LinkedPostStatusException;
 import com.simpleblog.exception.InvalidPostException;
 import com.simpleblog.exception.NotPostAuthorException;
 import com.simpleblog.exception.PostConflictException;
@@ -137,8 +138,9 @@ public class PostService {
 	@Transactional
 	public PostBody updatePost(String slug, PostInput input, PostSource source) {
 		requireVersion(input);
-		String newSlug = storedSlugOfUpdate(slug, input);
 		Post post = editablePost(slug, input.version());
+		requireStatusUnlessListed(post, input);
+		String newSlug = storedSlugOfUpdate(slug, input);
 		if (this.postRepository.slugInUseExcept(newSlug, post.id())) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
@@ -234,6 +236,13 @@ public class PostService {
 	/** The images the input names as replaced, none when it names none. Checked with the other fields; see requireValidFields. */
 	private List<String> replacedMediaOf(PostInput input) {
 		return input.replacedMedia() == null ? List.of() : input.replacedMedia();
+	}
+
+	/** A post listed in a circle stays private: an update that carries a status is refused, see {@link LinkedPostStatusException}. */
+	private void requireStatusUnlessListed(Post post, PostInput input) {
+		if (input.status() != null && this.circlePostViewers.isListed(post.id())) {
+			throw new LinkedPostStatusException(post.id());
+		}
 	}
 
 	/** Applies the status of the input when it has one; a first publish is recorded at {@code now}. */

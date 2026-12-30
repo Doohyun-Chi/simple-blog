@@ -26,6 +26,11 @@ public class CirclePostViewers {
 		this.memberRepository = memberRepository;
 	}
 
+	/** Whether the post is listed in at least one circle. */
+	public boolean isListed(long postId) {
+		return this.linkRepository.countByPostId(postId) > 0;
+	}
+
 	/** Whether the user may read the post at all: a published post, the author's own, or a private one a circle it is listed in shows to the user. */
 	public boolean readableBy(Post post, long userId) {
 		return post.status() == PostStatus.PUBLISH || post.editableBy(userId)

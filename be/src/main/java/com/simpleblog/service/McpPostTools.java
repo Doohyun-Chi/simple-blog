@@ -24,6 +24,7 @@ import com.simpleblog.entity.PostSource;
 import com.simpleblog.entity.PostStatus;
 import com.simpleblog.entity.PostType;
 import com.simpleblog.exception.DuplicatePostSlugException;
+import com.simpleblog.exception.LinkedPostStatusException;
 import com.simpleblog.exception.InvalidPostException;
 import com.simpleblog.exception.InvalidPostQueryException;
 import com.simpleblog.exception.MediaNotFoundException;
@@ -98,7 +99,8 @@ public class McpPostTools {
 			return failureOf(conflictText(ex.getMessage()));
 		}
 		catch (PostNotFoundException | InvalidPostException | InvalidPostQueryException | DuplicatePostSlugException
-				| NotPostAuthorException | McpToolException | MediaNotFoundException ex) {
+				| NotPostAuthorException | McpToolException | MediaNotFoundException
+				| LinkedPostStatusException ex) {
 			return failureOf(ex.getMessage());
 		}
 		catch (ObjectOptimisticLockingFailureException ex) {
