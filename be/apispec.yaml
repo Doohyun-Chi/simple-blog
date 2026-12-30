@@ -2620,7 +2620,7 @@ components:
         version:
           type: integer
           format: int64
-          minimum: 1
+          minimum: 0
           description: The version of the post the client read (PostBody.version). A save with another version is answered 409.
         anchorText:
           type: string
