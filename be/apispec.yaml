@@ -3539,6 +3539,12 @@ components:
             circle the post is linked to. false for an anonymous visitor. canEdit is unchanged and still means the author.
           examples:
             - false
+        allowCoedit:
+          type: boolean
+          description: >
+            the allow_coedit of the circle link of this post; present only while the post is linked to a circle (absent otherwise).
+          examples:
+            - true
         author:
           type:
             - string
