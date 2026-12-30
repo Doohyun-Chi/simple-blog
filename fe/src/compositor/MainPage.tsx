@@ -56,7 +56,7 @@ const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
   home: (route, { session, feedAd }) => <HomePage signedIn={session.status === 'signedIn'} initialTab={route.tab} feedAd={feedAd} />,
   list: (_route, { session }) => <PostList signedIn={session.status === 'signedIn'} />,
   write: (route, { session }) => <SignInGate session={session}><PostWriter starter={route.starter ?? undefined}
-    template={route.template ?? undefined} /></SignInGate>,
+    template={route.template ?? undefined} circleSlug={route.circle} /></SignInGate>,
   books: (_route, { session }) => <BookShelf canWrite={session.status === 'signedIn'} />,
   edit: (route, { session }) => <SignInGate session={session}><PostReviser key={route.slug} slug={route.slug} /></SignInGate>,
   bookmark: (_route, { session }) => <SignInGate session={session}><BookmarkPage /></SignInGate>,

@@ -22,6 +22,8 @@ interface PostWriterProps {
   template?: string
   /** For a post that exists: its id and stored status, which decide the circle controls of the editor. */
   circle?: CircleLink
+  /** For a new post: the slug of the circle the publish control starts on, from /write?circle=. */
+  circleSlug?: string | null
   /** For a template being revised: its purpose and patterns, null when it has none. Left out for a post or a page. */
   templateKept?: TemplateKept
 }
@@ -32,10 +34,10 @@ function startOf(initial: PostInput): PostStart {
 }
 
 /** The content area for /write and /edit/{slug}: the editor, saving through the backend; a template keeps its purpose and patterns too. */
-export function PostWriter({ initial, contentType, starter, template, circle, templateKept }: PostWriterProps) {
+export function PostWriter({ initial, contentType, starter, template, circle, circleSlug, templateKept }: PostWriterProps) {
   const postVersion = usePostVersion(initial === undefined ? null : startOf(initial))
   const idleMinutes = useIdleInterval()
-  const link = useCircleLink(circle)
+  const link = useCircleLink(circle, circleSlug ?? null)
   const { state, save, remove } = useSavePost(initial?.slug ?? null, postVersion, link.adopt)
   const templateSave = useTemplateSave(save, templateKept)
   return (

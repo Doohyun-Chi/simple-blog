@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, Select, Text } from 'design-system'
 import { PublishResult, publishToCircle } from '../model/circlePostApi.ts'
+import type { Circle } from '../model/Circle.ts'
 import { PostStatus } from '../model/Post.ts'
 import { useCirclesToPublish } from '../model/useCirclesToPublish.ts'
 import './CirclePublishBox.css'
@@ -25,21 +26,29 @@ function failureTextOf(result: Exclude<PublishResult, typeof PublishResult.PUBLI
 interface CirclePublishBoxProps {
   postId: number
   status: PostStatus | null
+  /** The circle the box starts on, used only when the writer may publish to it. */
+  defaultSlug: string | null
   /** Called once the post is listed in the circle, so the editor shows it as private. */
   onPublished: () => void
+}
+
+/** The circle the box starts on: the default when it is one of the writer's publishing circles, else none. */
+function startingSlugOf(circles: Circle[], defaultSlug: string | null): string {
+  return circles.find((circle) => circle.slug === defaultSlug)?.slug ?? ''
 }
 
 /**
  * Publishes the saved post to one of the circles the writer may publish to (PUBLISH). Shows nothing when there is no such circle
  * or the list did not load.
  */
-export function CirclePublishBox({ postId, status, onPublished }: CirclePublishBoxProps) {
+export function CirclePublishBox({ postId, status, defaultSlug, onPublished }: CirclePublishBoxProps) {
   const circles = useCirclesToPublish()
-  const [slug, updateSlug] = useState('')
+  const [picked, updatePicked] = useState<string | null>(null)
   const [failure, updateFailure] = useState<string | null>(null)
   if (circles.phase !== 'ready' || circles.circles.length === 0) {
     return null
   }
+  const slug = picked ?? startingSlugOf(circles.circles, defaultSlug)
   async function publish() {
     const result = await publishToCircle(slug, postId)
     if (result === PublishResult.PUBLISHED) {
@@ -51,7 +60,7 @@ export function CirclePublishBox({ postId, status, onPublished }: CirclePublishB
   }
   return (
     <div className="circle-publish">
-      <Select name="circle" aria-label="게시할 써클" value={slug} onChange={(event) => updateSlug(event.target.value)}>
+      <Select name="circle" aria-label="게시할 써클" value={slug} onChange={(event) => updatePicked(event.target.value)}>
         <option value="">써클 선택</option>
         {circles.circles.map((circle) => <option key={circle.slug} value={circle.slug}>{circle.name}</option>)}
       </Select>
