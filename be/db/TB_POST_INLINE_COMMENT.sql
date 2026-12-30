@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS TB_POST_INLINE_COMMENT (
   POST_ID BIGINT UNSIGNED NOT NULL,
   PARENT_ID BIGINT UNSIGNED NULL COMMENT 'the root comment of a reply; null for a root comment',
   ANCHOR_KEY VARCHAR(64) NULL COMMENT 'the anchor-key of the comment link; null for a reply and for a comment on the whole post',
-  ANCHOR_TEXT VARCHAR(1000) NULL COMMENT 'the text the root comment was made on, as it was then; null for a reply',
+  ANCHOR_TEXT TEXT NULL COMMENT 'the text the root comment was made on, as it was then; null for a reply',
   AUTHOR_KIND VARCHAR(10) NOT NULL COMMENT 'USER or AGENT',
   AUTHOR_ID BIGINT UNSIGNED NOT NULL COMMENT 'the user who wrote it, or the owner of the MCP key of an agent',
   COMMENT TEXT NOT NULL COMMENT 'Markdown, at most 4000 characters',
