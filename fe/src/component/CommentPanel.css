@@ -1,0 +1,40 @@
+.comment-panel {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.comment-thread {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line, #ddd);
+}
+
+.comment-anchor {
+  margin: 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line, #ddd);
+  color: var(--muted, #666);
+}
+
+.comment-text p {
+  margin: 0.25rem 0;
+}
+
+.comment-meta {
+  font-size: 0.85em;
+  color: var(--muted, #666);
+}
+
+.comment-reply,
+.comment-resolve {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+
+.comment-failure {
+  color: var(--danger, #b00020);
+  font-size: 0.9em;
+}

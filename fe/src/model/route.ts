@@ -15,6 +15,7 @@ export type Route =
   | { kind: 'circle'; slug: string; tab: CircleTab }
   | { kind: 'circleGate' }
   | { kind: 'edit'; slug: string }
+  | { kind: 'comment'; key: string }
   | { kind: 'search'; queryType: PostQueryType; query: string }
   | { kind: 'notFound'; path: string }
 
@@ -44,6 +45,7 @@ export const CIRCLE_GATE_PATH = '/circle/gate'
 
 /** Matches /edit/{slug}: the area for revising an existing post, linked as `편집하기` from the post. */
 const EDIT_PATH = /^\/edit\/([^/]+)\/?$/
+const COMMENT_LINK_PATH = /^\/comment\/([^/]+)\/?$/
 
 /** Matches /circle/{slug} and /circle/{slug}/members, with an optional trailing slash. */
 const CIRCLE_SLUG_PATH = /^\/circle\/([^/]+)(\/members|\/posts)?\/?$/
@@ -141,6 +143,7 @@ const ROUTE_MATCHERS: RouteMatcher[] = [
   fixedRoute(CIRCLE_GATE_PATH, 'circleGate'),
   searchRoute,
   slugRoute(EDIT_PATH, 1, (_match, slug) => ({ kind: 'edit', slug })),
+  slugRoute(COMMENT_LINK_PATH, 1, (_match, key) => ({ kind: 'comment', key })),
   slugRoute(CIRCLE_SLUG_PATH, 1, (match, slug) => ({ kind: 'circle', slug, tab: circleTabOf(match[2]) })),
   slugRoute(CONTENT_PATH, SLUG_INDEX, (match, slug) => ({ kind: 'content', type: match[TYPE_INDEX] as PostType, slug })),
 ]

@@ -1,4 +1,6 @@
+import { useRef } from 'react'
 import { BookmarkStar } from '../component/BookmarkStar.tsx'
+import { CommentPanel } from '../component/CommentPanel.tsx'
 import { LikeButton } from '../component/LikeButton.tsx'
 import { OriginalPostLink } from '../component/OriginalPostLink.tsx'
 import { PostArticle } from '../component/PostArticle.tsx'
@@ -27,6 +29,7 @@ interface PostReaderProps {
  * version picked in the history takes the post's place with the history icon and 원본 글 보기 only, the popup staying open.
  */
 function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; signedIn: boolean }) {
+  const bodyRef = useRef<HTMLDivElement>(null)
   const likable = isLikable(post)
   const likes = usePostLike(slug, likable)
   const past = useShownVersion(slug)
@@ -39,17 +42,22 @@ function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; si
   }
   const likeBox = (placement: LikePlacement) => (likable ? <LikeButton control={likes} placement={placement} /> : undefined)
   return (
-    <PostArticle
-      post={post}
-      editHref={post.canEditBody ? editPath(slug) : undefined}
-      shareHref={isShareable(post) ? shareUrl(slug) : undefined}
-      slug={slug}
-      history={history}
-      bookmark={<BookmarkStar key={slug} slug={slug} bookmarkId={post.bookmarkId} />}
-      writeFromHref={signedIn && post.type === PostType.TEMPLATE ? writeFromTemplatePath(slug) : undefined}
-      like={likeBox(LikePlacement.META)}
-      likeAtEnd={likeBox(LikePlacement.END)}
-    />
+    <>
+      <div ref={bodyRef}>
+        <PostArticle
+          post={post}
+          editHref={post.canEditBody ? editPath(slug) : undefined}
+          shareHref={isShareable(post) ? shareUrl(slug) : undefined}
+          slug={slug}
+          history={history}
+          bookmark={<BookmarkStar key={slug} slug={slug} bookmarkId={post.bookmarkId} />}
+          writeFromHref={signedIn && post.type === PostType.TEMPLATE ? writeFromTemplatePath(slug) : undefined}
+          like={likeBox(LikePlacement.META)}
+          likeAtEnd={likeBox(LikePlacement.END)}
+        />
+      </div>
+      {signedIn && <CommentPanel slug={slug} canResolve={post.canEdit} bodyRef={bodyRef} version={post.version} />}
+    </>
   )
 }
 
