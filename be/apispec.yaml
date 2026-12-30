@@ -2625,7 +2625,8 @@ components:
         anchorText:
           type: string
           minLength: 1
-          description: The text the writer selected, inside one paragraph of the body, without markup.
+          maxLength: 1000
+          description: The text the writer selected, inside one paragraph of the body, without markup, at most 1000 characters.
         position:
           type: integer
           minimum: 0
