@@ -28,7 +28,8 @@ function LoadedReviser({ post, slug }: { post: PostBody; slug: string }) {
     return <TemplateReviser initial={initial} />
   }
   const circle = post.type === PostType.POST ? { postId: post.id, status: post.status } : undefined
-  return <PostWriter initial={initial} contentType={post.type} circle={circle} />
+  const rights = { canManage: post.canManage, canRemove: post.canEdit }
+  return <PostWriter initial={initial} contentType={post.type} circle={circle} rights={rights} />
 }
 
 interface PostReviserProps {
@@ -44,7 +45,7 @@ export function PostReviser({ slug }: PostReviserProps) {
     case 'failed':
       return <StatusMessage>글을 불러오지 못했습니다.</StatusMessage>
     case 'loaded':
-      if (!post.value.canEdit) {
+      if (!post.value.canEditBody) {
         return <StatusMessage>이 글을 편집할 권한이 없습니다.</StatusMessage>
       }
       return <LoadedReviser post={post.value} slug={slug} />

@@ -29,7 +29,9 @@ import {
 import '@mdxeditor/editor/style.css'
 import { type FC, useMemo, useState } from 'react'
 import {
+  type EditRights,
   EMPTY_POST,
+  FULL_EDIT_RIGHTS,
   POST_HASH_TAGS_MAX_LENGTH,
   type PostInput,
   type PostStarter,
@@ -171,6 +173,8 @@ interface PostEditorProps {
   templateInfo?: TemplateInfo
   /** The circle state of the post: its id and stored status once saved. */
   circle: CircleLinkState
+  /** The rights of the visitor over the post; omitted for a new post, a template or a page, which the author has in full. */
+  rights?: EditRights
   /** The version of the post the editor has read, which saves carry and move on. */
   postVersion: PostVersionHandle
   /** Minutes without a key after which the editor is idle and checks the post's version at the next key. */
@@ -191,6 +195,7 @@ export function PostEditor(props: PostEditorProps) {
   const { saveState, onSave, onRemove, initial, contentType = PostType.POST, starter, initialTemplate, templateInfo } = props
   const { postVersion, idleMinutes } = props
   const link = props.circle
+  const rights = props.rights ?? FULL_EDIT_RIGHTS
   const draft = usePostDraft({ initial: initial ?? { ...EMPTY_POST, ...starter }, existing: initial !== undefined, saveState, onSave, onRemove })
   const [fullScreen, updateFullScreen] = useState(false)
   const [imageNote, updateImageNote] = useState<string | null>(null)
@@ -214,10 +219,10 @@ export function PostEditor(props: PostEditorProps) {
         <TemplateInfoFields info={templateInfo} />
         <PostEditorTitleLine draft={draft} saveState={saveState} contentType={contentType} isNew={initial === undefined}
           initialTemplate={initialTemplate} titleInput={titleInput} focusTitle={focusTitle} making={making}
-          publishLocked={link.linked} />
+          publishLocked={link.linked || !rights.canManage} rights={rights} />
         <PostEditorCircle contentType={contentType} link={link} />
         <TemplateMaking making={making} />
-        <PostEditorSlugLine draft={draft} postVersion={postVersion} />
+        <PostEditorSlugLine draft={draft} postVersion={postVersion} disabled={!rights.canManage} />
         <ReplacedMediaContext value={draft.replaceMedia}>
           <MDXEditor
             ref={bodyEditor}
@@ -244,6 +249,7 @@ export function PostEditor(props: PostEditorProps) {
           placeholder={`#해시태그, 쉼표로 구분 (최대 ${POST_HASH_TAGS_MAX_LENGTH}자)`}
           value={draft.typedTags}
           onEdit={draft.editTags}
+          disabled={!rights.canManage}
         />
       </form>
     </FullScreenContext>

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { StatusMessage } from '../component/StatusMessage.tsx'
-import type { PostInput, PostStarter, PostType } from '../model/Post.ts'
+import { type EditRights, FULL_EDIT_RIGHTS, type PostInput, type PostStarter, type PostType } from '../model/Post.ts'
 import type { TemplateKept } from '../model/Template.ts'
 import { type CircleLink, useCircleLink } from '../model/useCircleLink.ts'
 import { useIdleInterval } from '../model/useIdleInterval.ts'
@@ -26,6 +26,8 @@ interface PostWriterProps {
   circleSlug?: string | null
   /** For a template being revised: its purpose and patterns, null when it has none. Left out for a post or a page. */
   templateKept?: TemplateKept
+  /** For a post that exists: the rights of the visitor over it. Left out for a new post, which the author has in full. */
+  rights?: EditRights
 }
 
 /** What the editor of a post that exists starts from: its version and the body it was read with. */
@@ -34,7 +36,7 @@ function startOf(initial: PostInput): PostStart {
 }
 
 /** The content area for /write and /edit/{slug}: the editor, saving through the backend; a template keeps its purpose and patterns too. */
-export function PostWriter({ initial, contentType, starter, template, circle, circleSlug, templateKept }: PostWriterProps) {
+export function PostWriter({ initial, contentType, starter, template, circle, circleSlug, templateKept, rights }: PostWriterProps) {
   const postVersion = usePostVersion(initial === undefined ? null : startOf(initial))
   const idleMinutes = useIdleInterval()
   const link = useCircleLink(circle, circleSlug ?? null)
@@ -42,7 +44,7 @@ export function PostWriter({ initial, contentType, starter, template, circle, ci
   const templateSave = useTemplateSave(save, templateKept)
   return (
     <Suspense fallback={<StatusMessage>편집기를 불러오는 중…</StatusMessage>}>
-      <PostEditor saveState={state} onSave={templateSave.save} onRemove={remove} initial={initial} contentType={contentType} circle={link}
+      <PostEditor saveState={state} onSave={templateSave.save} onRemove={remove} initial={initial} contentType={contentType} circle={link} rights={rights ?? FULL_EDIT_RIGHTS}
         starter={starter} initialTemplate={template} templateInfo={templateSave.info} postVersion={postVersion} idleMinutes={idleMinutes} />
     </Suspense>
   )

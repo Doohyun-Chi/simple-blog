@@ -1,6 +1,6 @@
 import { confirm } from 'design-system'
 import type { RefObject } from 'react'
-import { POST_TITLE_MAX_LENGTH, PostType } from '../model/Post.ts'
+import { type EditRights, POST_TITLE_MAX_LENGTH, PostType } from '../model/Post.ts'
 import type { PostDraft } from '../model/usePostDraft.ts'
 import type { SaveState } from '../model/useSavePost.ts'
 import type { useTemplateMaking } from '../model/useTemplateMaking.ts'
@@ -28,19 +28,22 @@ interface PostEditorTitleLineProps {
   titleInput: RefObject<HTMLInputElement | null>
   focusTitle: () => void
   making: ReturnType<typeof useTemplateMaking>
-  /** Whether a post listed in a circle keeps 공개 from changing its status. */
+  /** Whether a post listed in a circle, or one the visitor may not manage, keeps 공개 from changing its status. */
   publishLocked: boolean
+  /** The rights of the visitor over the post: the title may change only with canManage, the post may be deleted only with canRemove. */
+  rights: EditRights
 }
 
 /** The title with the templates, and the save, publish, unpublish, remove and template buttons beside it. */
 export function PostEditorTitleLine({ draft, saveState, contentType, isNew, initialTemplate, titleInput, focusTitle, making,
-  publishLocked }: PostEditorTitleLineProps) {
+  publishLocked, rights }: PostEditorTitleLineProps) {
   return (
     <div className="post-editor-title-line">
       <HintedField
         name="title"
         label="제목"
         autoFocus={isNew}
+        disabled={!rights.canManage}
         inputRef={titleInput}
         placeholder={`제목 (최대 ${POST_TITLE_MAX_LENGTH}자)`}
         value={draft.title}
@@ -54,7 +57,7 @@ export function PostEditorTitleLine({ draft, saveState, contentType, isNew, init
       )}
       <PostEditorActions
         canSave={draft.canSave}
-        canRemove={draft.canRemove}
+        canRemove={draft.canRemove && rights.canRemove}
         publishLocked={publishLocked}
         published={draft.published}
         onSave={() => void draft.save()}

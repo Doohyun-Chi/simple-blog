@@ -8,15 +8,18 @@ import { SlugNote } from './PostEditorNotes.tsx'
 interface PostEditorSlugLineProps {
   draft: PostDraft
   postVersion: PostVersionHandle
+  /** Whether a co-editor may not change the slug. */
+  disabled: boolean
 }
 
 /** The slug of the post, with the comparison of its saved versions when it was saved before. */
-export function PostEditorSlugLine({ draft, postVersion }: PostEditorSlugLineProps) {
+export function PostEditorSlugLine({ draft, postVersion, disabled }: PostEditorSlugLineProps) {
   return (
     <div className="post-editor-title-line">
       <HintedField
         name="slug"
         label="Slug"
+        disabled={disabled}
         placeholder={`Slug (최대 ${POST_SLUG_MAX_LENGTH}자)`}
         value={draft.slug}
         onEdit={draft.editSlug}
