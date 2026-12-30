@@ -9,6 +9,8 @@ import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.CircleAccess.Membership;
 import com.simpleblog.component.PostAuthorship;
 import com.simpleblog.component.PostLikes;
+import com.simpleblog.dto.CircleCoedit;
+import com.simpleblog.dto.CircleCoeditInput;
 import com.simpleblog.dto.CirclePostInput;
 import com.simpleblog.dto.PostList;
 import com.simpleblog.dto.PostSummary;
@@ -107,6 +109,35 @@ public class CirclePostService {
 		}
 		boolean linked = this.linkRepository.countByPostId(postId) > 0;
 		post.moveTo(linked ? PostStatus.PRIVATE : PostStatus.DRAFT, siteNow());
+	}
+
+	/**
+	 * Sets whether the members who hold EDIT in the circle may update the body of the post listed in it. Only the author may set
+	 * it; a non-member, and a post that is not listed in this circle, are not found. The circle is locked first, and a refused
+	 * request changes nothing.
+	 */
+	@Transactional
+	public CircleCoedit setCoedit(String slug, long userId, long postId, CircleCoeditInput input) {
+		requireAllowCoedit(input);
+		Membership membership = this.access.lockedMembershipOf(slug, userId);
+		Post post = this.postRepository.findById(postId).orElseThrow(() -> notListed(postId));
+		CirclePost link = this.linkRepository.findByCircleIdAndPostId(membership.circle().id(), postId)
+			.orElseThrow(() -> notListed(postId));
+		if (!post.editableBy(userId)) {
+			throw new CircleForbiddenException("Only the author may set the co-editing of the post");
+		}
+		link.changeCoedit(input.allowCoedit());
+		return new CircleCoedit(postId, link.allowCoedit());
+	}
+
+	private static CircleNotFoundException notListed(long postId) {
+		return new CircleNotFoundException("No post is listed in this circle with the id " + postId);
+	}
+
+	private static void requireAllowCoedit(CircleCoeditInput input) {
+		if (input == null || input.allowCoedit() == null) {
+			throw new InvalidCircleException("allowCoedit is required");
+		}
 	}
 
 	private void requireAuthorOrPublisher(Post post, Membership membership, long userId) {

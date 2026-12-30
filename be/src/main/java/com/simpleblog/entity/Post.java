@@ -71,6 +71,9 @@ public class Post {
 	@Column(name = "MODIFIED_SOURCE")
 	private PostSource modifiedSource;
 
+	@Column(name = "MODIFIED_USER_ID")
+	private Long modifiedUserId;
+
 	/** The source of the first image of the content as written there; filled by the post processing, null until then. */
 	@Column(name = "THUMBNAIL_URL")
 	private String thumbnailUrl;
@@ -90,7 +93,7 @@ public class Post {
 		post.type = PostType.POST;
 		post.status = PostStatus.DRAFT;
 		post.createdAt = now;
-		post.revise(title, slug, content, hashTags, source, now);
+		post.revise(title, slug, content, hashTags, source, now, authorId);
 		return post;
 	}
 
@@ -122,7 +125,7 @@ public class Post {
 	 * Replaces title, slug and content and records the modification time and where the save came from. The status stays as
 	 * it is, and so do the hash tags when none are given (null).
 	 */
-	public void revise(String title, String slug, String content, String hashTags, PostSource source, LocalDateTime now) {
+	public void revise(String title, String slug, String content, String hashTags, PostSource source, LocalDateTime now, long savedBy) {
 		if (hashTags != null) {
 			this.hashTags = hashTags;
 		}
@@ -131,6 +134,7 @@ public class Post {
 		this.content = content;
 		this.modifiedAt = now;
 		this.modifiedSource = source;
+		this.modifiedUserId = savedBy;
 	}
 
 	/** Whether the user with this id may update and delete the row: its author, whatever its type. */
@@ -199,6 +203,11 @@ public class Post {
 	/** Where the last save came from; null for a row saved before it was recorded. */
 	public PostSource modifiedSource() {
 		return this.modifiedSource;
+	}
+
+	/** The user who made the last save: the MCP key's owner for an MCP save; null before it was recorded. */
+	public Long modifiedUserId() {
+		return this.modifiedUserId;
 	}
 
 	/** The first image as written in the content, relative or absolute; null when it has none or is not processed yet. */

@@ -1,6 +1,7 @@
 package com.simpleblog.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import com.simpleblog.dto.PostSummary;
 import com.simpleblog.entity.CirclePost;
@@ -14,6 +15,11 @@ public interface CirclePostRepository extends JpaRepository<CirclePost, Long> {
 	boolean existsByCircleIdAndPostId(Long circleId, Long postId);
 
 	long countByPostId(Long postId);
+
+	/** The links of a post to its circles, each with the co-editing setting of its circle at the time it was listed. */
+	List<CirclePost> findByPostId(Long postId);
+
+	Optional<CirclePost> findByCircleIdAndPostId(Long circleId, Long postId);
 
 	/** The circles a post is listed in. */
 	@Query("select cp.circleId from CirclePost cp where cp.postId = :postId")

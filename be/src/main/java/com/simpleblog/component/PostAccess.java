@@ -1,0 +1,136 @@
+package com.simpleblog.component;
+
+import java.util.Objects;
+
+import org.springframework.stereotype.Component;
+
+import com.simpleblog.dto.PostBody;
+import com.simpleblog.dto.PostConflict;
+import com.simpleblog.dto.PostInput;
+import com.simpleblog.dto.PostRights;
+import com.simpleblog.entity.CircleMember;
+import com.simpleblog.entity.CirclePermission;
+import com.simpleblog.entity.CirclePost;
+import com.simpleblog.entity.Post;
+import com.simpleblog.exception.NotEditableFieldException;
+import com.simpleblog.exception.NotPostAuthorException;
+import com.simpleblog.exception.PostConflictException;
+import com.simpleblog.exception.PostNotFoundException;
+import com.simpleblog.repository.CircleMemberRepository;
+import com.simpleblog.repository.CirclePostRepository;
+import com.simpleblog.repository.PostRepository;
+import com.simpleblog.service.UserService;
+
+/**
+ * Decides what the requester may do with a post (be/apispec.yaml, updatePost): the author, or the Captain of a circle the post is
+ * linked to, may change the title, slug, hashTags and status; a member whose link allows co-editing and who holds EDIT may change
+ * the body. A changed value without that right is refused with 403; the version is compared after that.
+ */
+@Component
+public class PostAccess {
+
+	private final PostRepository postRepository;
+
+	private final SlugEncoder slugEncoder;
+
+	private final UserService userService;
+
+	private final CirclePostRepository linkRepository;
+
+	private final CircleMemberRepository memberRepository;
+
+	public PostAccess(PostRepository postRepository, SlugEncoder slugEncoder, UserService userService,
+			CirclePostRepository linkRepository, CircleMemberRepository memberRepository) {
+		this.postRepository = postRepository;
+		this.slugEncoder = slugEncoder;
+		this.userService = userService;
+		this.linkRepository = linkRepository;
+		this.memberRepository = memberRepository;
+	}
+
+	/** The post with this slug when the requester may change its body and the version is the current one: a body-only change. */
+	public Post bodyEditable(String slug, long version) {
+		Post post = foundOf(slug);
+		requireBodyRight(post, rightsOf(post, this.userService.currentViewerId()), slug);
+		requireVersion(post, version);
+		return post;
+	}
+
+	/** The post with this slug for an update of its fields: body right, the fields the requester may change, then the version. */
+	public Post updatable(String slug, PostInput input) {
+		Post post = foundOf(slug);
+		PostRights rights = rightsOf(post, this.userService.currentViewerId());
+		requireBodyRight(post, rights, slug);
+		requireChangedFieldsAllowed(post, input, rights);
+		requireVersion(post, input.version());
+		return post;
+	}
+
+	/** The body of the post as the requester sees it: the rights of the requester, and their bookmark of it. */
+	public PostBody bodyOf(Post post, long viewerId, Long bookmarkId) {
+		return PostBody.from(post, viewerId, rightsOf(post, viewerId), bookmarkId);
+	}
+
+	/** The requester's rights over the post: the author's, else those held through the circles the post is linked to. */
+	public PostRights rightsOf(Post post, long viewerId) {
+		if (viewerId == UserService.ANONYMOUS) {
+			return PostRights.NONE;
+		}
+		if (post.editableBy(viewerId)) {
+			return PostRights.MANAGER;
+		}
+		return this.linkRepository.findByPostId(post.id())
+			.stream()
+			.map((link) -> rightsInCircle(link, viewerId))
+			.reduce(PostRights.NONE, PostRights::union);
+	}
+
+	private PostRights rightsInCircle(CirclePost link, long viewerId) {
+		return this.memberRepository.findByCircleIdAndUserId(link.circleId(), viewerId)
+			.map((member) -> rightsOfMember(member, link))
+			.orElse(PostRights.NONE);
+	}
+
+	/** A Captain manages the post; a member who holds EDIT may change the body when the link allows co-editing. */
+	private static PostRights rightsOfMember(CircleMember member, CirclePost link) {
+		if (member.isCaptain()) {
+			return PostRights.MANAGER;
+		}
+		return new PostRights(link.allowCoedit() && member.can(CirclePermission.EDIT), false);
+	}
+
+	private Post foundOf(String slug) {
+		return this.postRepository.post(this.slugEncoder.encode(slug)).orElseThrow(() -> new PostNotFoundException(slug));
+	}
+
+	private static void requireBodyRight(Post post, PostRights rights, String slug) {
+		if (!rights.canEditBody()) {
+			throw new NotPostAuthorException(slug);
+		}
+	}
+
+	/** Refuses a change of a field the requester may not change; a value equal to the stored one, or a missing one, is no change. */
+	private void requireChangedFieldsAllowed(Post post, PostInput input, PostRights rights) {
+		if (!rights.canManage() && changesManagedField(post, input)) {
+			throw new NotEditableFieldException(post.slug());
+		}
+	}
+
+	private boolean changesManagedField(Post post, PostInput input) {
+		return differs(input.title(), post.title())
+			|| (input.slug() != null && differs(this.slugEncoder.encode(input.slug()), post.slug()))
+			|| differs(input.hashTags(), Objects.requireNonNullElse(post.hashTags(), ""))
+			|| (input.status() != null && input.status() != post.status());
+	}
+
+	private static boolean differs(String value, String stored) {
+		return value != null && !value.equals(stored);
+	}
+
+	private static void requireVersion(Post post, Long version) {
+		if (!post.version().equals(version)) {
+			throw new PostConflictException(PostConflict.from(post));
+		}
+	}
+
+}

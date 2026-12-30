@@ -74,7 +74,7 @@ class PostHistoryControllerTests {
 		Path folder = directory.resolve(Long.toString(postId));
 		Files.deleteIfExists(folder.resolve(version + "-" + status.code() + ".json"));
 		PostBackup backup = new PostBackup(version, status, title, "kpi-" + version, "tag", "content of " + title, Instant.parse(saved),
-				PostSource.EDITOR);
+				PostSource.EDITOR, null);
 		this.store.saveIfAbsent(postId, backup);
 		Files.setLastModifiedTime(folder.resolve(version + "-" + status.code() + ".json"), FileTime.from(Instant.parse(saved)));
 	}

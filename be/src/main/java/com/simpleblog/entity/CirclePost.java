@@ -55,4 +55,13 @@ public class CirclePost {
 		return this.circleId;
 	}
 
+	/** Whether the members who hold EDIT in the circle may update the body of the post. */
+	public boolean allowCoedit() {
+		return this.allowCoedit;
+	}
+
+	public void changeCoedit(boolean allowCoedit) {
+		this.allowCoedit = allowCoedit;
+	}
+
 }
