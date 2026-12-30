@@ -789,6 +789,9 @@ paths:
         has a status ('publish' publishes the post, 'draft' makes it a draft again); otherwise it stays as it is. The first
         publish records the publish date (tb_post.published_datetime); it is kept when the post goes back to draft, so
         publishing it again does not change it.
+        A post linked to a circle (see /public/api/v1/circles/{slug}/posts) is private and stays private while it is linked: a body
+        that carries a status is refused with 409 whatever its value, and the status changes only when the post is unlinked from
+        every circle. Its title, slug and content are updated as before.
         If the body slug differs from the path slug, the post is renamed; the old slug no longer resolves, and the new slug
         must follow the slug rule of PostInput; the post_slug of the bookmarks of the post follows it. A body slug equal to the path slug keeps the slug as it is, whatever
         characters it has, so rows migrated from WordPress can be updated.
@@ -833,9 +836,10 @@ paths:
           description: No row in tb_post has the path slug. The response body is not part of the contract.
         '409':
           description: >
-            Two causes. The post changed since the client read it (the body `version` differs from tb_post.version): the body is
-            `PostConflict`, the latest post, and nothing was saved. Or another post already has the body slug: there is no
-            response body. A client tells them apart by the body.
+            Three causes. The post changed since the client read it (the body `version` differs from tb_post.version): the body is
+            `PostConflict`, the latest post, and nothing was saved. Or the post is linked to a circle and the body carries a status:
+            nothing is saved. Or another post already has the body slug. The last two have no response body, so a client cannot
+            tell them apart by the body.
           content:
             application/json:
               schema:
