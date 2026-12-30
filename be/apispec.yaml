@@ -3170,6 +3170,9 @@ components:
             The number of likes of the post (tb_post_social_stat.social_count), 0 before its first like. In both views.
           examples:
             - 12
+        canEdit:
+          type: boolean
+          description: true when the requester is the post's author; the same meaning as PostBody.canEdit.
         liked:
           type: boolean
           description: >
@@ -3355,6 +3358,7 @@ components:
     PostBody:
       type: object
       required:
+        - id
         - title
         - slug
         - content
@@ -3370,6 +3374,11 @@ components:
         - version
         - modifiedSource
       properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+          description: tb_post.id, the id of the post; used by the circle post endpoints.
         version:
           type: integer
           format: int64
