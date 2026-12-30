@@ -109,6 +109,7 @@ public class CircleService {
 			throw new InvalidCircleException("allowCoedit is required");
 		}
 		membership.circle().change(name, desc, input.allowCoedit());
+		this.events.publishEvent(AuditEvent.ofCircle(userId, membership.circle().id(), AuditAction.CIRCLE_UPDATE, null));
 		return CircleInfo.of(membership.circle(), membership.member());
 	}
 

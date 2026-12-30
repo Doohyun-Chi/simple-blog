@@ -1,6 +1,6 @@
 -- Audit log of the circles, see the architecture of the circle (architecture-for-circle, #111~#115). The schema is not managed by
 -- Hibernate (ddl-auto=none): run this once. A row says who (ACTOR_ID, and KEY_TAIL, the last six characters of the MCP key when the
--- row came through MCP), what (ACTION, one of the codes of #112), how (CHANNEL, WEB or MCP) and when (CREATED_DATETIME, KST), and the
+-- row came through MCP), what (ACTION, one of the codes of #112 and #117), how (CHANNEL, WEB or MCP) and when (CREATED_DATETIME, KST), and the
 -- target: CIRCLE_ID, POST_ID and TARGET_ID, each null when it does not apply. A change is written in the transaction of the change.
 -- No foreign key and no check constraint: the application checks the values.
 CREATE TABLE IF NOT EXISTS TB_CIRCLE_AUDIT_LOG (

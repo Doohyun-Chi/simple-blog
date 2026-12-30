@@ -104,6 +104,7 @@ public class CircleMemberService {
 		}
 		CircleMember member = this.memberRepository.save(
 				CircleMember.of(circleId, newUserId, CircleRole.CREW, group, extra, siteNow()));
+		this.events.publishEvent(AuditEvent.ofCircle(userId, circleId, AuditAction.MEMBER_JOIN, newUserId));
 		return infoOf(member, membership.member().isCaptain() ? user.email() : null);
 	}
 
