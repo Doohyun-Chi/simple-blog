@@ -2071,6 +2071,39 @@ paths:
           description: Signed in and a member, but the requester lacks the ADD permission. The response body is not part of the contract.
         '404':
           description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/members/me:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    delete:
+      summary: Leave a circle
+      description: >
+        Removes the signed-in user from the circle, the same way as `DELETE /public/api/v1/circles/{slug}/members/{userId}` does
+        when the member leaves. No permission is needed to leave. The member's entries in TB_POST_ACL are deleted, while the
+        posts, comments and history the member wrote are kept. The last Captain cannot leave; designate another Captain first.
+        `me` is the requester, as in `GET /public/api/v1/me`.
+      operationId: leaveCircle
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The user has left the circle. No response body
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie).
+            The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+        '409':
+          description: The requester is the last Captain of the circle. The response body is not part of the contract.
 components:
   securitySchemes:
     sessionCookie:
