@@ -1,7 +1,8 @@
 import { Button, TextArea } from 'design-system'
-import { type FC, useEffect, useState } from 'react'
+import { type FC, type KeyboardEvent, useEffect, useState } from 'react'
 import { addComment, CommentWrite } from '../model/commentApi.ts'
 import { markDraftText, unmarkDraftText } from '../model/commentDraftMark.ts'
+import { isSubmitKey, SUBMIT_HINT } from '../model/commentSubmit.ts'
 import { notifyBodyChanged, notifyCommentsChanged, selectThread, setReadingVersion } from '../model/commentStore.ts'
 import './CommentThreads.css'
 
@@ -41,7 +42,18 @@ export const CommentDraft: FC<CommentDraftProps> = ({ slug, version, anchorText,
   }
   return (
     <section className="comment-aside" aria-label="댓글 달기">
-      <TextArea aria-label="댓글" placeholder="댓글 (최대 4000자)" value={text} onChange={(event) => updateText(event.target.value)} />
+      <TextArea
+        aria-label="댓글"
+        placeholder={SUBMIT_HINT}
+        value={text}
+        onChange={(event) => updateText(event.target.value)}
+        onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
+          if (isSubmitKey(event) && text.trim() !== '') {
+            event.preventDefault()
+            void save()
+          }
+        }}
+      />
       <div className="comment-draft-actions">
         <Button variant="primary" size="sm" disabled={text.trim() === ''} onClick={() => void save()}>댓글 달기</Button>
         <Button variant="ghost" size="sm" onClick={() => selectThread(null)}>취소</Button>

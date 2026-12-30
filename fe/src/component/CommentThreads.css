@@ -21,11 +21,52 @@
   color: var(--muted, #666);
 }
 
-.comment-reply,
-.comment-resolve {
+.comment-reply {
   display: grid;
   gap: 0.25rem;
   justify-items: start;
+}
+
+.comment-resolve {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.comment-text {
+  position: relative;
+  padding-right: 2.5rem;
+}
+
+/* The reply icon shows on hover, and always on a touch screen, which has no hover. */
+.comment-reply-icon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.comment-text:hover .comment-reply-icon,
+.comment-text:focus-within .comment-reply-icon {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .comment-reply-icon {
+    opacity: 1;
+  }
+}
+
+.comment-quote {
+  margin: 0.25rem 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line, #ddd);
+  color: var(--muted, #666);
+}
+
+.comment-body {
+  margin: 0.25rem 0;
+  white-space: pre-wrap;
 }
 
 .comment-failure {

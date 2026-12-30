@@ -1,9 +1,10 @@
 import { Button, IconButton, TextArea } from 'design-system'
-import { IconMessageCircle } from '@tabler/icons-react'
-import { type FC, useState } from 'react'
+import { IconCheck, IconMessageCircle, IconRotateClockwise } from '@tabler/icons-react'
+import { type FC, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Comment, CommentThread } from '../model/Comment.ts'
 import { replyToComment, setCommentResolved } from '../model/commentApi.ts'
-import { quoteOf } from '../model/commentQuote.ts'
+import { appendQuote, segmentsOf } from '../model/commentQuote.ts'
+import { isSubmitKey, SUBMIT_HINT } from '../model/commentSubmit.ts'
 import './CommentThreads.css'
 
 interface CommentThreadViewProps {
@@ -15,61 +16,101 @@ interface CommentThreadViewProps {
 }
 
 /**
- * A root comment on its text, its replies, the reply icon that opens the reply form under the root, and the control that resolves
- * or reopens the thread. Only the root has the reply icon: a reply is not answered again (one level deep).
+ * A root comment on its text, its replies, the reply box that is always shown under them, and the control that resolves or reopens
+ * the thread. Every comment of the thread has a reply icon that quotes it in the box; a reply is always sent to the root, so the
+ * thread stays one level deep (#85).
  */
 export const CommentThreadView: FC<CommentThreadViewProps> = ({ slug, thread, canResolve, onChanged }) => {
   const root = thread.comment
-  const [replying, updateReplying] = useState(false)
+  const [reply, updateReply] = useState('')
+  const [quoteCount, updateQuoteCount] = useState(0)
+  function quote(comment: Comment) {
+    updateReply((current) => appendQuote(current, comment.comment))
+    updateQuoteCount((count) => count + 1)
+  }
   return (
     <article className="comment-thread" id={`comment-thread-${root.id}`}>
       <blockquote className="comment-anchor">{root.anchorText ?? '글 전체에 대한 댓글'}</blockquote>
-      <CommentText comment={root} />
-      {thread.replies.map((reply) => <CommentText key={reply.id} comment={reply} />)}
-      {replying
-        ? <ReplyForm slug={slug} commentId={root.id} quoted={quoteOf(root.comment)} onReplied={onChanged} onClose={() => updateReplying(false)} />
-        : <IconButton icon={IconMessageCircle} label="답글 쓰기" variant="ghost" size="sm" onClick={() => updateReplying(true)} />}
+      <CommentText comment={root} onQuote={quote} />
+      {thread.replies.map((item) => <CommentText key={item.id} comment={item} onQuote={quote} />)}
+      <ReplyForm
+        slug={slug}
+        commentId={root.id}
+        text={reply}
+        onText={updateReply}
+        quoteCount={quoteCount}
+        onReplied={() => {
+          updateReply('')
+          onChanged()
+        }}
+      />
       {(canResolve || root.mine) && <ResolveButton slug={slug} comment={root} onChanged={onChanged} />}
     </article>
   )
 }
 
-function CommentText({ comment }: { comment: Comment }) {
+function CommentText({ comment, onQuote }: { comment: Comment; onQuote: (comment: Comment) => void }) {
   return (
     <div className="comment-text">
       <p className="comment-meta">{comment.author ?? '작성자 없음'} · {comment.createdDate.replace('T', ' ')}</p>
-      <p>{comment.comment}</p>
+      {segmentsOf(comment.comment).map((segment, index) => (segment.quoted
+        ? <blockquote key={index} className="comment-quote">{segment.text}</blockquote>
+        : <p key={index} className="comment-body">{segment.text}</p>))}
+      <IconButton
+        className="comment-reply-icon"
+        icon={IconMessageCircle}
+        label="인용해 답글 쓰기"
+        variant="ghost"
+        size="sm"
+        onClick={() => onQuote(comment)}
+      />
     </div>
   )
 }
 
-/** The reply form, opened by the reply icon with the root comment quoted in it; the visitor may change or delete the quote. */
-function ReplyForm({ slug, commentId, quoted, onReplied, onClose }: {
+/** The reply box of a thread. A quote from a reply icon takes the focus, with the caret at the end; Cmd+Enter or Ctrl+Enter sends. */
+function ReplyForm({ slug, commentId, text, onText, quoteCount, onReplied }: {
   slug: string
   commentId: number
-  quoted: string
+  text: string
+  onText: (text: string) => void
+  quoteCount: number
   onReplied: () => void
-  onClose: () => void
 }) {
-  const [text, updateText] = useState(`${quoted}\n\n`)
   const [failed, updateFailed] = useState(false)
+  const field = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    if (quoteCount > 0 && field.current !== null) {
+      field.current.focus()
+      field.current.setSelectionRange(field.current.value.length, field.current.value.length)
+    }
+  }, [quoteCount])
   async function reply() {
     try {
       await replyToComment(slug, commentId, text)
       updateFailed(false)
       onReplied()
-      onClose()
     } catch {
       updateFailed(true)
     }
   }
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (isSubmitKey(event) && text.trim() !== '') {
+      event.preventDefault()
+      void reply()
+    }
+  }
   return (
     <div className="comment-reply">
-      <TextArea aria-label="답글" placeholder="답글 (최대 4000자)" value={text} onChange={(event) => updateText(event.target.value)} />
-      <div className="comment-draft-actions">
-        <Button size="sm" disabled={text.trim() === ''} onClick={() => void reply()}>답글 달기</Button>
-        <Button size="sm" variant="ghost" onClick={onClose}>취소</Button>
-      </div>
+      <TextArea
+        ref={field}
+        aria-label="답글"
+        placeholder={SUBMIT_HINT}
+        value={text}
+        onChange={(event) => onText(event.target.value)}
+        onKeyDown={onKeyDown}
+      />
+      <Button size="sm" disabled={text.trim() === ''} onClick={() => void reply()}>답글 달기</Button>
       {failed && <p className="comment-failure">답글을 저장하지 못했습니다.</p>}
     </div>
   )
@@ -88,7 +129,9 @@ function ResolveButton({ slug, comment, onChanged }: { slug: string; comment: Co
   }
   return (
     <div className="comment-resolve">
-      <Button size="sm" variant="ghost" onClick={() => void change()}>{comment.resolved ? '다시 열기' : '해결'}</Button>
+      <Button size="sm" variant="ghost" icon={comment.resolved ? IconRotateClockwise : IconCheck} onClick={() => void change()}>
+        {comment.resolved ? '다시 열기' : '해결'}
+      </Button>
       {failed && <p className="comment-failure">상태를 바꾸지 못했습니다.</p>}
     </div>
   )
