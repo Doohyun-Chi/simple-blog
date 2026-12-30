@@ -46,7 +46,7 @@ function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; si
   const likeBox = (placement: LikePlacement) => (likable ? <LikeButton control={likes} placement={placement} /> : undefined)
   return (
     <>
-      {signedIn && <CommentSection slug={slug} bodyRef={bodyRef} />}
+      {signedIn && <CommentSection slug={slug} bodyRef={bodyRef} content={post.content} />}
       <div ref={bodyRef}>
         <PostArticle
           post={post}

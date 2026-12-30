@@ -14,14 +14,17 @@ function openThreadOf(event: MouseEvent, threads: CommentThread[]) {
   }
 }
 
-/** Keeps the comment links of the body highlighted, the selected one marked, and makes a click on one select its thread. */
-export function useCommentLinks(bodyRef: RefObject<HTMLElement | null>, threads: CommentThread[] | null) {
+/**
+ * Keeps the comment links of the body highlighted, the selected one marked, and makes a click on one select its thread. The links
+ * are marked again whenever the body's `content` changes, as a new body brings new links.
+ */
+export function useCommentLinks(bodyRef: RefObject<HTMLElement | null>, threads: CommentThread[] | null, content: string) {
   const selected = useSelectedThread()
   useEffect(() => {
     if (bodyRef.current !== null && threads !== null) {
       markLinks(bodyRef.current, threads, selected)
     }
-  }, [bodyRef, threads, selected])
+  }, [bodyRef, threads, selected, content])
   useEffect(() => {
     const body = bodyRef.current
     if (body === null || threads === null) {

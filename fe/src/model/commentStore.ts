@@ -17,6 +17,7 @@ let selected: number | null = null
 let draft: Draft | null = null
 let reading: Reading | null = null
 let revision = 0
+let bodyRevision = 0
 let draftCount = 0
 const listeners = new Set<() => void>()
 
@@ -90,4 +91,14 @@ export function notifyCommentsChanged() {
 
 export function useCommentsRevision(): number {
   return useSyncExternalStore(subscribe, () => revision)
+}
+
+/** Tells the reader to read the body again, after a comment is saved: the body shows the new comment link. */
+export function notifyBodyChanged() {
+  bodyRevision += 1
+  publish()
+}
+
+export function useBodyRevision(): number {
+  return useSyncExternalStore(subscribe, () => bodyRevision)
 }

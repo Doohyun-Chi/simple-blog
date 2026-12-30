@@ -1,7 +1,7 @@
 import { Button, TextArea } from 'design-system'
 import { type FC, useState } from 'react'
 import { addComment, CommentWrite } from '../model/commentApi.ts'
-import { notifyCommentsChanged, selectThread, setReadingVersion } from '../model/commentStore.ts'
+import { notifyBodyChanged, notifyCommentsChanged, selectThread, setReadingVersion } from '../model/commentStore.ts'
 import './CommentThreads.css'
 
 interface CommentDraftProps {
@@ -24,6 +24,7 @@ export const CommentDraft: FC<CommentDraftProps> = ({ slug, version, anchorText 
     if (result.state === CommentWrite.SAVED) {
       setReadingVersion(result.creation.version)
       notifyCommentsChanged()
+      notifyBodyChanged()
       selectThread(result.creation.comment.id)
       return
     }

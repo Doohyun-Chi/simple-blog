@@ -12,6 +12,8 @@ interface CommentSectionProps {
   slug: string
   /** The element that holds the body, whose comment links are highlighted. */
   bodyRef: RefObject<HTMLElement | null>
+  /** The body's content, so the links are marked again when the body reads again. */
+  content: string
 }
 
 /**
@@ -19,11 +21,11 @@ interface CommentSectionProps {
  * highlighted; the threads themselves show in the right column. It shows nothing while the threads load, and the bar is only
  * rendered for a visitor who may read them.
  */
-export const CommentSection: FC<CommentSectionProps> = ({ slug, bodyRef }) => {
+export const CommentSection: FC<CommentSectionProps> = ({ slug, bodyRef, content }) => {
   const { remote } = useComments(slug)
   const [open, updateOpen] = useState(false)
   const threads = remote.state === 'loaded' ? remote.value.threads : null
-  useCommentLinks(bodyRef, threads)
+  useCommentLinks(bodyRef, threads, content)
   if (threads === null) {
     return null
   }
