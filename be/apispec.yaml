@@ -1964,7 +1964,8 @@ paths:
         Replaces the role, the permission group and the extra permissions of a member. Only a Captain may change a member.
         Promoting a member to CAPTAIN requires the permission group ALL. A Captain who becomes CREW is stored with the
         permission group EDITOR and no extra permissions, whatever the body says. The last Captain of a circle cannot be
-        changed to CREW; designate another Captain first.
+        changed to CREW; designate another Captain first. The response holds the values as stored, which can differ from
+        the request body (see the demotion rule above).
       operationId: updateCircleMember
       tags:
         - Circles
@@ -1978,7 +1979,7 @@ paths:
               $ref: '#/components/schemas/CircleMemberUpdate'
       responses:
         '200':
-          description: The changed member
+          description: The changed member, with the values as stored. They can differ from the request body.
           content:
             application/json:
               schema:
@@ -2026,6 +2027,50 @@ paths:
             body is not part of the contract.
         '409':
           description: The member is the last Captain of the circle. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/member-candidates:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    get:
+      summary: Search the users who can be added to a circle
+      description: >
+        Lists the users whose nick name contains q, for a requester with the ADD permission to pick from before calling
+        `POST /public/api/v1/circles/{slug}/members`. The match ignores case and is a plain substring match: `%` and `_` in q
+        match themselves. Only users with a nick name can match. Members of the circle are left out. The answer holds at
+        most 20 users, ordered by nick name, then userId. Each candidate carries only its userId and nickname, never an email.
+      operationId: listOfMemberCandidates
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: A part of the nick name to match, 2 to 60 characters.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 60
+      responses:
+        '200':
+          description: The users that match, possibly an empty list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleMemberCandidateList'
+        '400':
+          description: q is missing or not 2 to 60 characters long. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in and a member, but the requester lacks the ADD permission. The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
 components:
   securitySchemes:
     sessionCookie:
@@ -2062,7 +2107,7 @@ components:
         - SHARE
       description: >
         One permission of a circle. The effective permissions of a member are the permissions of its group plus its extra
-        permissions.
+        permissions. SHARE is listed here but no endpoint of this stage grants or checks it.
     CircleInput:
       type: object
       required:
@@ -2071,7 +2116,9 @@ components:
       properties:
         slug:
           type: string
-          description: The circle's URL identifier (`/circle/{slug}`), with the same rule as the slug of PostInput.
+          description: >
+            The circle's URL identifier (`/circle/{slug}`), with the same rule as the slug of PostInput. It is unique among
+            circles and does not change after creation.
           example: team-alpha
         name:
           type: string
@@ -2201,6 +2248,28 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CircleMember'
+    CircleMemberCandidate:
+      type: object
+      required:
+        - userId
+        - nickname
+      properties:
+        userId:
+          type: integer
+          format: int64
+          description: tb_user.id
+        nickname:
+          type: string
+          description: The nick name of the user (tb_user_setting.nick).
+    CircleMemberCandidateList:
+      type: object
+      required:
+        - candidates
+      properties:
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/CircleMemberCandidate'
     CircleMemberInput:
       type: object
       required:
