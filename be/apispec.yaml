@@ -1752,6 +1752,280 @@ paths:
           description: Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie). The response body is not part of the contract.
         '404':
           description: No bookmark has this id, or it is another user's. The response body is not part of the contract.
+  /public/api/v1/circles:
+    get:
+      summary: List the circles the signed-in user belongs to
+      description: >
+        Lists the circles the signed-in user is a member of, by name, then id. Each circle comes with the requester's own
+        membership: `myRole`, `myPermissionGroup` and `myPermissions` (the effective permissions: the group's plus the extra
+        ones). A visitor without a session is answered 401, because a circle is only for its members.
+      operationId: listOfCircles
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The circles of the user, possibly an empty list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleList'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+    post:
+      summary: Create a circle
+      description: >
+        Creates a circle with the given slug, name, description and default co-editing setting, and makes the signed-in
+        user its first Captain (role CAPTAIN, permission group ALL). The slug is the circle's URL identifier and does not
+        change afterwards.
+      operationId: createCircle
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleInput'
+      responses:
+        '201':
+          description: Created. The creator is the Captain of the circle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        '400':
+          description: >
+            The slug breaks the slug rule of PostInput, the name is missing, blank or longer than 128 characters, or the
+            description is longer than 1024 characters. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie).
+            The response body is not part of the contract.
+        '409':
+          description: Another circle has this slug. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    get:
+      summary: Show a circle the signed-in user belongs to
+      description: >
+        Returns the circle with this slug and the requester's membership. A circle the requester does not belong to is
+        answered 404, as if it did not exist.
+      operationId: showCircle
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The circle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+    put:
+      summary: Change the name, description or co-editing default of a circle
+      description: >
+        Replaces the name, the description and the default co-editing setting of the circle; the slug does not change. Only
+        a Captain may change it. A member who is not a Captain is answered 403, and a user who is not a member 404.
+      operationId: updateCircle
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleUpdate'
+      responses:
+        '200':
+          description: The changed circle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        '400':
+          description: >
+            The name is missing, blank or longer than 128 characters, the description is longer than 1024 characters, or
+            allowCoedit is missing. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is a member who is not a Captain. The
+            response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/members:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    get:
+      summary: List the members of a circle
+      description: >
+        Lists the members of the circle, Captains first, then by join date, oldest first. Every member comes with its role,
+        permission group and extra permissions. The email is shown only to a Captain: for any other requester the email
+        field is absent.
+      operationId: listOfCircleMembers
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The members of the circle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleMemberList'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+    post:
+      summary: Add an existing user to a circle as a Crew member
+      description: >
+        Adds a user who already has an account to the circle as CREW, with the given permission group (default EDITOR) and
+        extra permissions (default none). It needs the ADD permission. A user who is already a member is answered 409.
+        Inviting by email with a one-time token is not part of this contract.
+      operationId: addCircleMember
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleMemberInput'
+      responses:
+        '201':
+          description: Created. The new member
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleMember'
+        '400':
+          description: >
+            userId is missing, or the permission group or an extra permission is not one of the listed values. The response
+            body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester lacks the ADD permission. The response body
+            is not part of the contract.
+        '404':
+          description: >
+            No circle has this slug, the requester is not a member of it, or no user has this userId. The response body is
+            not part of the contract.
+        '409':
+          description: The user is already a member of the circle. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/members/{userId}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        description: The user's id (tb_user.id), as the member list gives it.
+        schema:
+          type: integer
+          format: int64
+    put:
+      summary: Change the role, permission group or extra permissions of a member
+      description: >
+        Replaces the role, the permission group and the extra permissions of a member. Only a Captain may change a member.
+        Promoting a member to CAPTAIN requires the permission group ALL. A Captain who becomes CREW is stored with the
+        permission group EDITOR and no extra permissions, whatever the body says. The last Captain of a circle cannot be
+        changed to CREW; designate another Captain first.
+      operationId: updateCircleMember
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleMemberUpdate'
+      responses:
+        '200':
+          description: The changed member
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleMember'
+        '400':
+          description: >
+            A value is missing or not one of the listed values, or the role is CAPTAIN with a permission group other than
+            ALL. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is not a Captain. The response body is not
+            part of the contract.
+        '404':
+          description: >
+            No circle has this slug, the requester is not a member of it, or the user is not a member of it. The response
+            body is not part of the contract.
+        '409':
+          description: The member is the last Captain of the circle and would become CREW. The response body is not part of the contract.
+    delete:
+      summary: Remove a member from a circle, or leave the circle
+      description: >
+        Removes the member from the circle. The member may remove themselves, which is leaving; another member may do so
+        only with the REMOVE permission. The circle's entries of the removed member in TB_POST_ACL are deleted, while the
+        posts, comments and history the member wrote are kept. The last Captain cannot leave or be removed; designate
+        another Captain first.
+      operationId: removeCircleMember
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The member is removed. No response body
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester removes another member without the REMOVE
+            permission. The response body is not part of the contract.
+        '404':
+          description: >
+            No circle has this slug, the requester is not a member of it, or the user is not a member of it. The response
+            body is not part of the contract.
+        '409':
+          description: The member is the last Captain of the circle. The response body is not part of the contract.
 components:
   securitySchemes:
     sessionCookie:
@@ -1759,6 +2033,205 @@ components:
       in: cookie
       name: JSESSIONID
   schemas:
+    CircleRole:
+      type: string
+      enum:
+        - CAPTAIN
+        - CREW
+      description: A member's role in the circle. A Captain manages the circle; a Crew member is an ordinary member.
+    CirclePermissionGroup:
+      type: string
+      enum:
+        - ALL
+        - EDITOR
+        - READER
+      description: >
+        A permission group defined by the system. ALL has every permission. EDITOR has PUBLISH, EDIT, COMMENT, VIEW and
+        SHARE. READER has COMMENT, VIEW and SHARE. SHARE is in the enum of this stage, but no endpoint of this stage grants
+        or checks it.
+    CirclePermission:
+      type: string
+      enum:
+        - VIEW
+        - COMMENT
+        - EDIT
+        - PUBLISH
+        - INVITE
+        - ADD
+        - REMOVE
+        - SHARE
+      description: >
+        One permission of a circle. The effective permissions of a member are the permissions of its group plus its extra
+        permissions.
+    CircleInput:
+      type: object
+      required:
+        - slug
+        - name
+      properties:
+        slug:
+          type: string
+          description: The circle's URL identifier (`/circle/{slug}`), with the same rule as the slug of PostInput.
+          example: team-alpha
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+        desc:
+          type:
+            - string
+            - 'null'
+          maxLength: 1024
+          description: The description of the circle and its purpose. A blank text is stored as null.
+        allowCoedit:
+          type: boolean
+          default: false
+          description: The default co-editing setting of the posts listed in the circle.
+    CircleUpdate:
+      type: object
+      required:
+        - name
+        - allowCoedit
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+        desc:
+          type:
+            - string
+            - 'null'
+          maxLength: 1024
+          description: The description of the circle. A blank text is stored as null.
+        allowCoedit:
+          type: boolean
+          description: The default co-editing setting of the posts listed in the circle.
+    Circle:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - desc
+        - allowCoedit
+        - createdDate
+        - myRole
+        - myPermissionGroup
+        - myPermissions
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: tb_circle.id
+        slug:
+          type: string
+        name:
+          type: string
+        desc:
+          type:
+            - string
+            - 'null'
+        allowCoedit:
+          type: boolean
+          description: tb_circle.allow_coedit, the default for posts listed in the circle.
+        createdDate:
+          type: string
+          format: date-time
+          description: The creation time of the circle, in KST.
+        myRole:
+          $ref: '#/components/schemas/CircleRole'
+        myPermissionGroup:
+          $ref: '#/components/schemas/CirclePermissionGroup'
+        myPermissions:
+          type: array
+          description: "The effective permissions of the requester: the permissions of its group plus its extra permissions."
+          items:
+            $ref: '#/components/schemas/CirclePermission'
+    CircleList:
+      type: object
+      required:
+        - circles
+      properties:
+        circles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Circle'
+    CircleMember:
+      type: object
+      required:
+        - userId
+        - nick
+        - role
+        - permissionGroup
+        - permissions
+        - joinedDate
+      properties:
+        userId:
+          type: integer
+          format: int64
+          description: tb_user.id
+        nick:
+          type:
+            - string
+            - 'null'
+          description: The nick name of the member in the blog. null until the user sets one.
+        role:
+          $ref: '#/components/schemas/CircleRole'
+        permissionGroup:
+          $ref: '#/components/schemas/CirclePermissionGroup'
+        permissions:
+          type: array
+          description: The extra permissions of the member beyond its group, as stored.
+          items:
+            $ref: '#/components/schemas/CirclePermission'
+        joinedDate:
+          type: string
+          format: date-time
+          description: The time the member joined the circle, in KST.
+        email:
+          type: string
+          format: email
+          description: The sign-in email of the member. Present only when the requester is a Captain; absent otherwise.
+    CircleMemberList:
+      type: object
+      required:
+        - members
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/CircleMember'
+    CircleMemberInput:
+      type: object
+      required:
+        - userId
+      properties:
+        userId:
+          type: integer
+          format: int64
+          description: The id of the user who already has an account (tb_user.id). The member is added as CREW.
+        permissionGroup:
+          $ref: '#/components/schemas/CirclePermissionGroup'
+        permissions:
+          type: array
+          default: []
+          items:
+            $ref: '#/components/schemas/CirclePermission'
+    CircleMemberUpdate:
+      type: object
+      required:
+        - role
+        - permissionGroup
+        - permissions
+      properties:
+        role:
+          $ref: '#/components/schemas/CircleRole'
+        permissionGroup:
+          $ref: '#/components/schemas/CirclePermissionGroup'
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/CirclePermission'
     Identity:
       type: object
       required:
