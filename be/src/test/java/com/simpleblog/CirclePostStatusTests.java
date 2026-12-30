@@ -62,6 +62,13 @@ class CirclePostStatusTests {
 	}
 
 	@Test
+	void answersAnUnknownStatusOfAListedPostWith400AndSavesNothing() throws Exception {
+		this.mockMvc.perform(update(", \"status\": \"bogus\"", "Changed title", 0L))
+			.andExpect(status().isBadRequest());
+		assertThat(titleOf(10)).isEqualTo("Draft of the editor");
+	}
+
+	@Test
 	void updatesTitleAndContentOfAListedPostAndKeepsItPrivate() throws Exception {
 		this.mockMvc.perform(update("", "Changed title", 0L))
 			.andExpect(status().isOk())
