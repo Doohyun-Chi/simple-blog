@@ -2594,6 +2594,43 @@ paths:
           description: >
             No such root comment on this post, or the requester is outside the linked circles. The response body is not part of the
             contract.
+  /public/api/v1/comments/{anchorKey}:
+    parameters:
+      - name: anchorKey
+        in: path
+        required: true
+        description: The anchor-key of a comment link, the UUID in `https://{domain}/comment/{anchor-key}`.
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Locate the thread of a comment link
+      description: >
+        Answers the post and the root comment of the comment link, so a reader who opens the link can be taken to its thread. The
+        rights are those of the GET operation of /public/api/v1/post/{slug}/comments: the requester must be a member with COMMENT in
+        a circle the post is linked to. A key no comment has, and a requester who is a member of none of the linked circles, are
+        answered 404; a member without COMMENT is answered 403. The answer holds only identifiers that are already public: the slug
+        of the post and the id of the root comment.
+      operationId: locateComment
+      tags:
+        - Comments
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The post and the thread of the comment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentLocation'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in, but the requester is a member without COMMENT. The response body is not part of the contract.
+        '404':
+          description: >
+            No comment has this key, or the requester is not a member of a circle the post is linked to. The response body is not
+            part of the contract.
 components:
   securitySchemes:
     sessionCookie:
@@ -2667,6 +2704,7 @@ components:
         - author
         - comment
         - resolved
+        - mine
         - createdDate
       properties:
         id:
@@ -2709,10 +2747,28 @@ components:
         resolved:
           type: boolean
           description: Whether the thread of the root comment is resolved. A reply carries the state of its root.
+        mine:
+          type: boolean
+          description: >
+            true when the requester wrote this comment. false for an anonymous requester. The requester's id is not part of the
+            contract.
         createdDate:
           type: string
           format: date-time
           description: The time the comment was made, in KST.
+    CommentLocation:
+      type: object
+      required:
+        - postSlug
+        - threadId
+      properties:
+        postSlug:
+          type: string
+          description: The slug of the post the comment is on, as in /public/api/v1/post/{slug}.
+        threadId:
+          type: integer
+          format: int64
+          description: The id of the root comment of the thread, as in Comment.id.
     CommentThread:
       type: object
       required:
