@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -108,8 +109,16 @@ public class CircleService {
 		if (input.allowCoedit() == null) {
 			throw new InvalidCircleException("allowCoedit is required");
 		}
-		membership.circle().change(name, desc, input.allowCoedit());
-		this.events.publishEvent(AuditEvent.ofCircle(userId, membership.circle().id(), AuditAction.CIRCLE_UPDATE, null));
+		Circle circle = membership.circle();
+		boolean renamed = !name.equals(circle.name()) || !Objects.equals(desc, circle.description());
+		boolean coedit = circle.allowCoedit() != input.allowCoedit();
+		circle.change(name, desc, input.allowCoedit());
+		if (renamed) {
+			this.events.publishEvent(AuditEvent.ofCircle(userId, circle.id(), AuditAction.CIRCLE_UPDATE, null));
+		}
+		if (coedit) {
+			this.events.publishEvent(AuditEvent.ofCircle(userId, circle.id(), AuditAction.CIRCLE_COEDIT_DEFAULT, null));
+		}
 		return CircleInfo.of(membership.circle(), membership.member());
 	}
 

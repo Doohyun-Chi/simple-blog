@@ -98,14 +98,15 @@ class CircleAuditActionTests {
 				.content("{\"name\": \"Team Alpha Two\", \"desc\": \"\", \"allowCoedit\": true}"))
 			.andExpect(status().isOk());
 		this.mockMvc.perform(get(ALPHA + "/audit-logs").with(as("captain@example.com", 101)))
-			.andExpect(jsonPath("$.logs[0].action").value("CIRCLE_UPDATE"))
-			.andExpect(jsonPath("$.logs[0].actorId").value(101))
-			.andExpect(jsonPath("$.logs[0].targetId").doesNotExist());
+			.andExpect(jsonPath("$.logs[?(@.action == 'CIRCLE_UPDATE')].actorId").value(org.hamcrest.Matchers.contains(101)))
+			.andExpect(jsonPath("$.logs[?(@.action == 'CIRCLE_UPDATE')].targetId").value(org.hamcrest.Matchers.contains((Object) null)));
 	}
 
 	@Test
-	void aCoeditChangeIsCoeditChangeOfThePost() throws Exception {
+	void aCoeditChangeIsCoeditChangeWithThePostInEachLinkedCircleAndNoCircleUpdate() throws Exception {
 		this.jdbcTemplate.update("insert into tb_circle_post (POST_ID, CIRCLE_ID, LISTED_DATETIME, ALLOW_COEDIT) values (10, 2,"
+				+ " '2026-12-02 00:00:00', false)");
+		this.jdbcTemplate.update("insert into tb_circle_post (POST_ID, CIRCLE_ID, LISTED_DATETIME, ALLOW_COEDIT) values (10, 1,"
 				+ " '2026-12-02 00:00:00', false)");
 		this.mockMvc.perform(put(BETA + "/posts/10").with(as("editor@example.com", 102)).with(csrf())
 				.contentType(MediaType.APPLICATION_JSON).content("{\"allowCoedit\": true}"))
@@ -114,6 +115,29 @@ class CircleAuditActionTests {
 			.andExpect(jsonPath("$.logs[0].action").value("COEDIT_CHANGE"))
 			.andExpect(jsonPath("$.logs[0].actorId").value(102))
 			.andExpect(jsonPath("$.logs[0].postId").value(10));
+		Integer rows = this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where ACTION = 'COEDIT_CHANGE'"
+				+ " and POST_ID = 10", Integer.class);
+		assertThat(rows).isEqualTo(2);
+		assertThat(circleUpdateRows()).isZero();
+	}
+
+	/** A change of only the default co-editing of the circle is CIRCLE_COEDIT_DEFAULT, with the circle as target and no post. */
+	@Test
+	void aChangeOfOnlyTheCircleDefaultCoeditIsCircleCoeditDefault() throws Exception {
+		var circle = this.jdbcTemplate.queryForMap("select NAME, DESCRIPTION from tb_circle where ID = 1");
+		this.mockMvc.perform(put(ALPHA).with(as("captain@example.com", 101)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\": \"" + circle.get("NAME") + "\", \"desc\": \"" + circle.get("DESCRIPTION")
+						+ "\", \"allowCoedit\": true}"))
+			.andExpect(status().isOk());
+		assertThat(circleUpdateRows()).isZero();
+		this.mockMvc.perform(get(ALPHA + "/audit-logs").with(as("captain@example.com", 101)))
+			.andExpect(jsonPath("$.logs[0].action").value("CIRCLE_COEDIT_DEFAULT"))
+			.andExpect(jsonPath("$.logs[0].actorId").value(101))
+			.andExpect(jsonPath("$.logs[0].postId").doesNotExist());
+	}
+
+	private Integer circleUpdateRows() {
+		return this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where ACTION = 'CIRCLE_UPDATE'", Integer.class);
 	}
 
 	@Test

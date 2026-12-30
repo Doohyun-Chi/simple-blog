@@ -135,7 +135,7 @@ public class CirclePostService {
 			throw new CircleForbiddenException("Only the author may set the co-editing of the post");
 		}
 		link.changeCoedit(input.allowCoedit());
-		this.events.publishEvent(AuditEvent.ofCirclePost(userId, membership.circle().id(), postId, AuditAction.COEDIT_CHANGE));
+		this.events.publishEvent(AuditEvent.ofPost(userId, postId, AuditAction.COEDIT_CHANGE));
 		return new CircleCoedit(postId, link.allowCoedit());
 	}
 
