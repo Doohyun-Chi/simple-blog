@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 
 import com.simpleblog.component.CacheRefresh;
+import com.simpleblog.component.InlineCommentKeeper;
 import com.simpleblog.component.PostFieldRules;
 import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.component.CirclePostViewers;
@@ -65,13 +66,16 @@ public class PostService {
 
 	private final PostAccess postAccess;
 
+	private final InlineCommentKeeper commentKeeper;
+
 	/** The most slugs one save may name in PostInput.replacedMedia, as in be/apispec.yaml. */
 	private static final int REPLACED_MEDIA_MAX = 100;
 
 	public PostService(PostRepository postRepository, PostTemplateRepository templateRepository, SlugEncoder slugEncoder, UserService userService,
 			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
 			UserSettingRepository settingRepository, PostFieldRules fieldRules, Clock clock,
-			ApplicationEventPublisher events, CirclePostViewers circlePostViewers, PostAccess postAccess) {
+			ApplicationEventPublisher events, CirclePostViewers circlePostViewers, PostAccess postAccess,
+			InlineCommentKeeper commentKeeper) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.slugEncoder = slugEncoder;
@@ -86,6 +90,7 @@ public class PostService {
 		this.events = events;
 		this.circlePostViewers = circlePostViewers;
 		this.postAccess = postAccess;
+		this.commentKeeper = commentKeeper;
 	}
 
 	/** A published post to anyone; a draft or private one only to its author, to anyone else it is as if it did not exist. */
@@ -151,7 +156,7 @@ public class PostService {
 			this.bookmarkService.follow(post.id(), newSlug);
 		}
 		long viewerId = this.userService.currentViewerId();
-		save(post, input, newSlug, source);
+		save(post, this.commentKeeper.keep(post, input), newSlug, source);
 		this.mediaService.discardUnused(viewerId, replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		this.events.publishEvent(new PostSaved(post.id()));
