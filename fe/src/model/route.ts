@@ -13,6 +13,7 @@ export type Route =
   | { kind: 'tags' }
   | { kind: 'circles' }
   | { kind: 'circle'; slug: string; tab: CircleTab }
+  | { kind: 'circleGate' }
   | { kind: 'edit'; slug: string }
   | { kind: 'search'; queryType: PostQueryType; query: string }
   | { kind: 'notFound'; path: string }
@@ -37,6 +38,9 @@ export const TAGS_PATH = '/tags'
 
 /** The circle list and the creation form, linked from the navigation. */
 export const CIRCLE_PATH = '/circle'
+
+/** The page a visitor reaches from an invitation mail: /circle/gate?token=...; it accepts the invitation. */
+export const CIRCLE_GATE_PATH = '/circle/gate'
 
 /** Matches /edit/{slug}: the area for revising an existing post, linked as `편집하기` from the post. */
 const EDIT_PATH = /^\/edit\/([^/]+)\/?$/
@@ -67,7 +71,7 @@ function homeRoute(pathname: string, search: string): Route | null {
 }
 
 /** A route at a fixed path, with or without a trailing slash. */
-function fixedRoute(path: string, kind: 'list' | 'books' | 'user' | 'bookmark' | 'tags' | 'circles'): RouteMatcher {
+function fixedRoute(path: string, kind: 'list' | 'books' | 'user' | 'bookmark' | 'tags' | 'circles' | 'circleGate'): RouteMatcher {
   return (pathname) => (trimmedPath(pathname) === path ? { kind } : null)
 }
 
@@ -114,6 +118,7 @@ const ROUTE_MATCHERS: RouteMatcher[] = [
   fixedRoute(BOOKMARK_PATH, 'bookmark'),
   fixedRoute(TAGS_PATH, 'tags'),
   fixedRoute(CIRCLE_PATH, 'circles'),
+  fixedRoute(CIRCLE_GATE_PATH, 'circleGate'),
   searchRoute,
   slugRoute(EDIT_PATH, 1, (_match, slug) => ({ kind: 'edit', slug })),
   slugRoute(CIRCLE_SLUG_PATH, 1, (match, slug) => ({ kind: 'circle', slug, tab: match[2] ? CircleTab.MEMBERS : CircleTab.GENERAL })),
@@ -137,7 +142,7 @@ export function isEditorRoute(route: Route): boolean {
 }
 
 /** The routes that take the whole width: no info area beside them. */
-const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle'])
+const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle', 'circleGate'])
 
 /**
  * Whether the info area is shown beside the content: not for the editor, the bookshelf, the bookmark page and the personalization
