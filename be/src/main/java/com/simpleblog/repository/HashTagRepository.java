@@ -20,11 +20,13 @@ public interface HashTagRepository extends Repository<HashTag, Long> {
 
 	long count();
 
-	/** The tags some post carries, the most used first, then by word; the pageable only limits the count. */
+	/** The tags the published posts carry, the most used first, then by word. Counted from the rows, so drafts and private posts add to no count; the pageable only limits the count. */
 	@Query("""
-			select new com.simpleblog.dto.Hashtag(t.word, t.refCount) from HashTag t
-			where t.refCount > 0
-			order by t.refCount desc, t.word asc""")
+			select new com.simpleblog.dto.Hashtag(t.word, cast(count(r) as Integer)) from HashTagRef r, HashTag t, Post p
+			where r.tagId = t.id and r.postId = p.id
+			  and p.type = com.simpleblog.entity.PostType.POST and p.status = com.simpleblog.entity.PostStatus.PUBLISH
+			group by t.id, t.word
+			order by count(r) desc, t.word asc""")
 	List<Hashtag> listOfHashtags(Pageable pageable);
 
 	/** Adds one post to the count in the database itself. */

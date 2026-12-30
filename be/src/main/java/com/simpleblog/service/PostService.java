@@ -9,6 +9,7 @@ import java.util.function.UnaryOperator;
 import com.simpleblog.component.CacheRefresh;
 import com.simpleblog.component.PostFieldRules;
 import com.simpleblog.component.SlugEncoder;
+import com.simpleblog.component.CirclePostViewers;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostConflict;
 import com.simpleblog.dto.PostDeleted;
@@ -59,13 +60,15 @@ public class PostService {
 
 	private final ApplicationEventPublisher events;
 
+	private final CirclePostViewers circlePostViewers;
+
 	/** The most slugs one save may name in PostInput.replacedMedia, as in be/apispec.yaml. */
 	private static final int REPLACED_MEDIA_MAX = 100;
 
 	public PostService(PostRepository postRepository, PostTemplateRepository templateRepository, SlugEncoder slugEncoder, UserService userService,
 			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
 			UserSettingRepository settingRepository, PostFieldRules fieldRules, Clock clock,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, CirclePostViewers circlePostViewers) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.slugEncoder = slugEncoder;
@@ -78,6 +81,7 @@ public class PostService {
 		this.fieldRules = fieldRules;
 		this.clock = clock;
 		this.events = events;
+		this.circlePostViewers = circlePostViewers;
 	}
 
 	/** A published post to anyone; a draft or private one only to its author, to anyone else it is as if it did not exist. */
@@ -85,7 +89,7 @@ public class PostService {
 	public PostBody postBody(String slug) {
 		long viewerId = this.userService.currentViewerId();
 		return this.postRepository.post(this.slugEncoder.encode(slug))
-			.filter((post) -> post.status() == PostStatus.PUBLISH || post.editableBy(viewerId))
+			.filter((post) -> this.circlePostViewers.readableBy(post, viewerId))
 			.map((post) -> PostBody.from(post, viewerId, bookmarkIdOf(viewerId, post)))
 			.orElseThrow(() -> new PostNotFoundException(slug));
 	}
@@ -95,7 +99,7 @@ public class PostService {
 	public PostVersion postVersion(String slug) {
 		long viewerId = this.userService.currentViewerId();
 		return this.postRepository.post(this.slugEncoder.encode(slug))
-			.filter((post) -> post.status() == PostStatus.PUBLISH || post.editableBy(viewerId))
+			.filter((post) -> this.circlePostViewers.readableBy(post, viewerId))
 			.map(PostVersion::from)
 			.orElseThrow(() -> new PostNotFoundException(slug));
 	}
