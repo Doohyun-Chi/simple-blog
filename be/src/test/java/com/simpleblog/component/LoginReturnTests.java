@@ -93,6 +93,10 @@ class LoginReturnTests {
 	}
 
 	@Test
+	void keepsTheInvitationTokenOfTheLinkWhenTheSignInReturns() throws Exception {
+		assertThat(remembered(START, "/circle/gate?token=AbC-123_x")).isEqualTo("/circle/gate?token=AbC-123_x");
+	}
+
 	void encodesTheReturnPageAsOneQueryValueThatComesBackUnchanged() throws Exception {
 		String path = "/search?query=KPI&queryType=keyword";
 		MockHttpServletRequest request = startRequest("/cb", null);

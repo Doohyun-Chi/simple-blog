@@ -6,7 +6,6 @@ import java.time.temporal.ChronoUnit;
 
 import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.CircleAccess.Membership;
-import com.simpleblog.component.CircleInvitationMailer;
 import com.simpleblog.component.CircleInvitationTokens;
 import com.simpleblog.dto.CircleInvitationInfo;
 import com.simpleblog.dto.CircleInvitationMail;
@@ -20,8 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Invites one address, in a transaction of its own: the pending invitation of the address is replaced, then the mail is sent. When
- * the mail fails the transaction is rolled back, so the previous pending invitation of the address stays.
+ * Saves the pending invitation of one address and commits it, before the mail is sent: the circle is not locked while the mail goes
+ * out. A failed mail leaves the invitation pending; a retry of the request replaces it with a new token.
  */
 @Service
 public class CircleInvitationWriter {
@@ -34,25 +33,26 @@ public class CircleInvitationWriter {
 
 	private final CircleInvitationTokens tokens;
 
-	private final CircleInvitationMailer mailer;
-
 	private final UserSettingRepository settingRepository;
 
 	private final Clock clock;
 
 	public CircleInvitationWriter(CircleAccess access, CircleInvitationRepository invitationRepository, CircleInvitationTokens tokens,
-			CircleInvitationMailer mailer, UserSettingRepository settingRepository, Clock clock) {
+			UserSettingRepository settingRepository, Clock clock) {
 		this.access = access;
 		this.invitationRepository = invitationRepository;
 		this.tokens = tokens;
-		this.mailer = mailer;
 		this.settingRepository = settingRepository;
 		this.clock = clock;
 	}
 
-	/** Invites the normalized address to the circle; needs INVITE. Returns the invitation as sent. */
+	/** An invitation saved and committed, with the mail that is to be sent for it. */
+	public record PendingInvitation(CircleInvitationInfo info, CircleInvitationMail mail) {
+	}
+
+	/** Replaces the pending invitation of the normalized address with a new one, committed. Needs INVITE. */
 	@Transactional
-	public CircleInvitationInfo invite(String slug, long inviterId, String email) {
+	public PendingInvitation save(String slug, long inviterId, String email) {
 		Membership membership = this.access.lockedMembershipOf(slug, inviterId);
 		CircleAccess.requirePermission(membership, CirclePermission.INVITE);
 		Circle circle = membership.circle();
@@ -61,8 +61,8 @@ public class CircleInvitationWriter {
 		this.invitationRepository.deletePendingOf(circle.id(), email);
 		CircleInvitation saved = this.invitationRepository.save(
 				CircleInvitation.of(circle.id(), email, CircleInvitationTokens.hashOf(token), inviterId, now));
-		this.mailer.send(new CircleInvitationMail(email, circle.name(), circle.description(), nickOf(inviterId), token));
-		return new CircleInvitationInfo(email, saved.expiresDatetime());
+		return new PendingInvitation(new CircleInvitationInfo(email, saved.expiresDatetime()),
+				new CircleInvitationMail(email, circle.name(), circle.description(), nickOf(inviterId), token));
 	}
 
 	private String nickOf(long userId) {

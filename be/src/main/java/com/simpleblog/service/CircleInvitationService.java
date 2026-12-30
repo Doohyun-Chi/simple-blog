@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
+import com.simpleblog.component.CircleInvitationMailer;
 import com.simpleblog.component.CircleInvitationTokens;
 import com.simpleblog.dto.CircleInfo;
 import com.simpleblog.dto.CircleInvitationInfo;
@@ -56,14 +57,17 @@ public class CircleInvitationService {
 
 	private final UserRepository userRepository;
 
+	private final CircleInvitationMailer mailer;
+
 	private final CircleInvitationTokens tokens;
 
 	private final Clock clock;
 
 	public CircleInvitationService(CircleInvitationWriter writer, CircleInvitationRepository invitationRepository,
 			CircleRepository circleRepository, CircleMemberRepository memberRepository, UserRepository userRepository,
-			CircleInvitationTokens tokens, Clock clock) {
+			CircleInvitationMailer mailer, CircleInvitationTokens tokens, Clock clock) {
 		this.writer = writer;
+		this.mailer = mailer;
 		this.invitationRepository = invitationRepository;
 		this.circleRepository = circleRepository;
 		this.memberRepository = memberRepository;
@@ -77,7 +81,9 @@ public class CircleInvitationService {
 		List<String> emails = emailsOf(input);
 		List<CircleInvitationInfo> sent = new ArrayList<>();
 		for (String email : emails) {
-			sent.add(this.writer.invite(slug, userId, email));
+			CircleInvitationWriter.PendingInvitation pending = this.writer.save(slug, userId, email);
+			this.mailer.send(pending.mail());
+			sent.add(pending.info());
 		}
 		return new CircleInvitationList(sent);
 	}
