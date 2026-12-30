@@ -2320,6 +2320,82 @@ paths:
             template, or does not exist. The response body is not part of the contract.
         '409':
           description: The post is published, or it is already linked to this circle. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/audit-logs:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    get:
+      summary: List the audit log of a circle, the newest first
+      description: >
+        Returns the rows of the audit log of the circle, newest first: by creation time descending, then id descending. Only a
+        Captain of the circle may read it. A signed-in member who is not a Captain is answered 403; a signed-in user who is not a
+        member, and a slug no circle has, are answered 404; a visitor who is not signed in is answered 401. The filters are optional:
+        from and to are KST calendar dates, both inclusive, and from later than to is answered 400; action keeps the rows of one
+        action code. limit and offset page the rows as on the circle's posts list. A read writes no audit row.
+      operationId: listOfCircleAuditLogs
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: false
+          description: The first KST date to keep, as YYYY-MM-DD, inclusive. Left out, the log has no lower bound.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          description: The last KST date to keep, as YYYY-MM-DD, inclusive. Left out, the log has no upper bound.
+          schema:
+            type: string
+            format: date
+        - name: action
+          in: query
+          required: false
+          description: Keeps only the rows of this action code. Left out, every action.
+          schema:
+            $ref: '#/components/schemas/AuditAction'
+        - name: limit
+          in: query
+          required: false
+          description: The maximum number of rows to return. A value outside 1 to 100, or not an integer, is rejected with 400.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          description: The number of the newest matches to skip before limit applies. A negative value is rejected with 400.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: The rows of the audit log in the page; an empty list when none matches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogList'
+        '400':
+          description: >
+            from or to is not a date, from is later than to, action is not a code of AuditAction, or limit or offset is out of range.
+            The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in, but the requester is a member who is not a Captain. The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
   /public/api/v1/circles/{slug}/posts/{postId}:
     parameters:
       - name: slug
@@ -3396,6 +3472,103 @@ components:
             unknown, an internal image of the library, a video, someone else's or still in use, is left as it is. If the
             save is refused, nothing is deleted. More than 100 slugs are rejected with 400. Left out or empty, nothing is
             deleted.
+    AuditAction:
+      type: string
+      enum:
+        - CIRCLE_CREATE
+        - MEMBER_INVITE
+        - MEMBER_JOIN
+        - MEMBER_REMOVE
+        - ROLE_CHANGE
+        - PERMISSION_CHANGE
+        - POST_LINK
+        - POST_UNLINK
+        - POST_CREATE
+        - POST_UPDATE
+        - POST_PUBLISH
+        - POST_DELETE
+        - POST_READ
+        - COEDIT_CHANGE
+        - COMMENT_CREATE
+        - COMMENT_REPLY
+        - COMMENT_RESOLVE
+      description: The action of an audit row (architecture-for-circle, #112). ROLE_CHANGE covers the Captain's appointment and removal.
+    AuditLog:
+      type: object
+      required:
+        - id
+        - circleId
+        - postId
+        - actorId
+        - actorKind
+        - keyTail
+        - channel
+        - action
+        - targetId
+        - detail
+        - createdDate
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: tb_circle_audit_log.id.
+        circleId:
+          type: integer
+          format: int64
+          description: The circle the row belongs to.
+        postId:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: The post the action is about, when it is about one; null otherwise.
+        actorId:
+          type: integer
+          format: int64
+          description: The user who acted; for an agent, the owner of the MCP key.
+        actorKind:
+          type: string
+          enum:
+            - USER
+            - AGENT
+          description: 'Who acted: the signed-in user, or an agent acting with the MCP key of a user.'
+        keyTail:
+          type:
+            - string
+            - 'null'
+          description: The last six characters of the MCP key, when the action came through MCP; null otherwise.
+        channel:
+          type: string
+          enum:
+            - WEB
+            - MCP
+          description: How the action was made.
+        action:
+          $ref: '#/components/schemas/AuditAction'
+        targetId:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: The id of the target when it is not the circle or the post, such as a member or a comment; null otherwise.
+        detail:
+          type:
+            - string
+            - 'null'
+          description: A short text of the change.
+        createdDate:
+          type: string
+          format: date-time
+          description: The time of the action, in KST.
+    AuditLogList:
+      type: object
+      required:
+        - logs
+      properties:
+        logs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
     PostList:
       type: object
       required:
