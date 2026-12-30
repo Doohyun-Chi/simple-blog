@@ -568,9 +568,10 @@ paths:
       summary: List the hash tags, the most used first
       description: >
         Returns the hash tags that at least one post carries (tb_hashtag.ref_count above 0), for the tag cloud. Order:
-        ref_count descending, then word ascending. `word` is the spelling the tag was first saved with, `count` its ref_count, the
-        number of posts of type post that carry it, whatever their status: a tag only a draft carries is listed too. The
-        answer is the same for every requester and needs no sign-in. A tag is not listed until the post processing that follows a
+        ref_count descending, then word ascending. `word` is the spelling the tag was first saved with, `count` the number of
+        published posts (tb_post.type 'post', tb_post.status 'publish') that carry it. A tag that only drafts or private posts
+        carry is not listed, and drafts and private posts add to no count. The answer is the same for every requester and needs
+        no sign-in. A tag is not listed until the post processing that follows a
         save has recorded it, shortly after the save.
       operationId: listOfHashtags
       tags:
@@ -788,6 +789,10 @@ paths:
         has a status ('publish' publishes the post, 'draft' makes it a draft again); otherwise it stays as it is. The first
         publish records the publish date (tb_post.published_datetime); it is kept when the post goes back to draft, so
         publishing it again does not change it.
+        A post linked to a circle (see /public/api/v1/circles/{slug}/posts) is private and stays private while it is linked: a body
+        that carries a status (draft, publish or private) is refused with 409, and the status changes only when the post is
+        unlinked from every circle. A body with a status of any other value is answered 400, as before. Its title, slug and
+        content are updated as before.
         If the body slug differs from the path slug, the post is renamed; the old slug no longer resolves, and the new slug
         must follow the slug rule of PostInput; the post_slug of the bookmarks of the post follows it. A body slug equal to the path slug keeps the slug as it is, whatever
         characters it has, so rows migrated from WordPress can be updated.
@@ -795,7 +800,10 @@ paths:
         The body must carry the `version` the client read (`PostBody.version`). It is compared with tb_post.version right after the
         author check, before anything else changes; when they differ nothing is saved and the answer is 409 with the latest
         post (`PostConflict`). A save that races another one between its read and its write is answered the same way. A body
-        without `version` is rejected with 400, there is no transition period. A successful save adds 1 to the version and records
+        without `version` is rejected with 400, there is no transition period. The checks run in this order: the version is
+        present and well formed (400); the author and the post are checked (403, 404); the version is compared (409); a status
+        of a post linked to a circle is refused (409); the fields are checked (400); a slug used by another post is refused (409).
+        A successful save adds 1 to the version and records
         `modifiedSource` `editor`.
       operationId: updatePost
       tags:
@@ -832,9 +840,10 @@ paths:
           description: No row in tb_post has the path slug. The response body is not part of the contract.
         '409':
           description: >
-            Two causes. The post changed since the client read it (the body `version` differs from tb_post.version): the body is
-            `PostConflict`, the latest post, and nothing was saved. Or another post already has the body slug: there is no
-            response body. A client tells them apart by the body.
+            Three causes. The post changed since the client read it (the body `version` differs from tb_post.version): the body is
+            `PostConflict`, the latest post, and nothing was saved. Or the post is linked to a circle and the body carries a status:
+            nothing is saved. Or another post already has the body slug. The last two have no response body, so a client cannot
+            tell them apart by the body.
           content:
             application/json:
               schema:
@@ -875,10 +884,11 @@ paths:
       summary: Read a body of a post or a page.
       description: >
         Returns the tb_post row whose slug matches, whatever its type. The slug is unique across all types. A published
-        row is returned to everyone. A draft or a private row is returned only to its author (tb_post.author_id), who
-        must send the session cookie; to anyone else, including an anonymous visitor, it answers 404 exactly as for a slug
-        no row has, so its existence is not revealed. For unknown slugs, it responds with 404. A signed-in requester also gets
-        bookmarkId, the id of the post in their own bookmarks.
+        row is returned to everyone. A draft row is returned only to its author (tb_post.author_id), who must send the session
+        cookie. A private row is returned to its author too, and also to a signed-in member who holds VIEW of any circle the
+        post is linked to (see /public/api/v1/circles/{slug}/posts). To anyone else, including an anonymous visitor, a draft or a
+        private row answers 404 exactly as for a slug no row has, so its existence is not revealed. For unknown slugs, it responds
+        with 404. A signed-in requester also gets bookmarkId, the id of the post in their own bookmarks.
       operationId: postBody
       tags:
         - Posts
@@ -2205,6 +2215,138 @@ paths:
         '410':
           description: >
             The invitation token has expired or was already used. Nothing changes. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/posts:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    get:
+      summary: List the posts linked to a circle, published and private
+      description: >
+        Returns the posts linked to the circle, the published ones and the private ones, for a signed-in member who holds VIEW.
+        Each post comes as a summary, without content. The order is the same as the main list: the publish date (or the creation
+        date for a row never published) descending, then id descending. limit and offset work as on /public/api/v1/posts. The
+        answer is the same for every member who holds VIEW. A visitor who is not signed in is answered 401; a non-member, or a
+        slug no circle has, is answered 404.
+      operationId: listOfCirclePosts
+      tags:
+        - Circles
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: The maximum number of posts to return. A value outside 1 to 100, or not an integer, is rejected with 400.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          required: false
+          description: The number of the newest matches to skip before limit applies. A negative value is rejected with 400.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: The posts of the circle; an empty list when it has none
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostList'
+        '400':
+          description: limit or offset is out of range or not an integer. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+    post:
+      summary: Publish a post of the signed-in user to a circle
+      description: >
+        Links the post named by postId to the circle, and the post becomes private (tb_post.status 'private'). The requester must
+        be the author of the post and hold PUBLISH in the circle. The circle row is locked before the permission is read. The
+        checks run in this order: a non-member is answered 404; a member without PUBLISH is answered 403; a post that is not the
+        requester's own, a page, a template or an unknown id is
+        answered 404, so other authors' posts are not revealed; a published post (status 'publish') is answered 409, and it must
+        be made a draft first; a post already linked to this circle is answered 409. A post linked to other circles is accepted:
+        one post may be published to several circles. A refused request changes nothing.
+      operationId: createCirclePost
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CirclePostInput'
+      responses:
+        '201':
+          description: The post, linked to the circle; its status is private
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostSummary'
+        '400':
+          description: postId is missing or is not an integer. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is a member without PUBLISH. The response body is
+            not part of the contract.
+        '404':
+          description: >
+            No circle has this slug, the requester is not a member of it, or the post is not the requester's own, is a page or a
+            template, or does not exist. The response body is not part of the contract.
+        '409':
+          description: The post is published, or it is already linked to this circle. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/posts/{postId}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+      - name: postId
+        in: path
+        required: true
+        description: The id of the post, as in PostSummary.id.
+        schema:
+          type: integer
+          format: int64
+    delete:
+      summary: Unlink a post from a circle
+      description: >
+        Removes the link between the post and the circle; the post itself is not deleted. The requester must be the author of the
+        post or hold PUBLISH in the circle. The circle row is locked before the permission is read. When no circle link remains,
+        the post's status becomes 'draft'; when links to other circles remain, it stays 'private'. The members of the other
+        circles keep reading it. A non-member is answered 404; a member who is neither the author nor a PUBLISH holder is
+        answered 403; a post with no link to this circle, or an unknown id, is answered 404.
+      operationId: deleteCirclePost
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The link is removed
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is neither the author of the post nor a PUBLISH
+            holder. The response body is not part of the contract.
+        '404':
+          description: >
+            No circle has this slug, the requester is not a member, or the post has no link to this circle. The response body is
+            not part of the contract.
 components:
   securitySchemes:
     sessionCookie:
@@ -2212,6 +2354,15 @@ components:
       in: cookie
       name: JSESSIONID
   schemas:
+    CirclePostInput:
+      type: object
+      required:
+        - postId
+      properties:
+        postId:
+          type: integer
+          format: int64
+          description: The id of the post to publish to the circle, as in PostSummary.id. The post must be the requester's own.
     CircleInvitationInput:
       type: object
       required:
@@ -3019,6 +3170,9 @@ components:
             The number of likes of the post (tb_post_social_stat.social_count), 0 before its first like. In both views.
           examples:
             - 12
+        canEdit:
+          type: boolean
+          description: true when the requester is the post's author; the same meaning as PostBody.canEdit.
         liked:
           type: boolean
           description: >
@@ -3204,6 +3358,7 @@ components:
     PostBody:
       type: object
       required:
+        - id
         - title
         - slug
         - content
@@ -3219,6 +3374,11 @@ components:
         - version
         - modifiedSource
       properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+          description: tb_post.id, the id of the post; used by the circle post endpoints.
         version:
           type: integer
           format: int64

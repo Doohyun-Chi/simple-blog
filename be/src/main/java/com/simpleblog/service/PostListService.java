@@ -1,21 +1,17 @@
 package com.simpleblog.service;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 import com.simpleblog.component.LikePattern;
+import com.simpleblog.component.PostAuthorship;
+import com.simpleblog.component.PostLikes;
 import com.simpleblog.component.PostListRows;
 import com.simpleblog.dto.PostList;
 import com.simpleblog.dto.PostListRequest;
 import com.simpleblog.dto.PostQueryType;
 import com.simpleblog.dto.PostSummary;
-import com.simpleblog.entity.PostSocialStat;
 import com.simpleblog.exception.InvalidPostQueryException;
 import com.simpleblog.repository.PostRepository;
-import com.simpleblog.repository.PostSocialRepository;
-import com.simpleblog.repository.PostSocialStatRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,21 +25,20 @@ public class PostListService {
 
 	private final PostRepository postRepository;
 
-	private final PostSocialStatRepository statRepository;
-
-	private final PostSocialRepository socialRepository;
-
 	private final LikePattern likePattern;
 
 	private final PostListRows rows;
 
-	public PostListService(PostRepository postRepository, PostSocialStatRepository statRepository,
-			PostSocialRepository socialRepository, LikePattern likePattern, PostListRows rows) {
+	private final PostAuthorship authorship;
+
+	private final PostLikes likes;
+
+	public PostListService(PostRepository postRepository, LikePattern likePattern, PostListRows rows, PostLikes likes, PostAuthorship authorship) {
 		this.postRepository = postRepository;
-		this.statRepository = statRepository;
-		this.socialRepository = socialRepository;
 		this.likePattern = likePattern;
 		this.rows = rows;
+		this.likes = likes;
+		this.authorship = authorship;
 	}
 
 	/**
@@ -56,25 +51,8 @@ public class PostListService {
 		String pattern = this.likePattern.containing(request.query() == null ? "" : request.query());
 		List<PostSummary> rows = rowsOf(pattern, viewerId, request);
 		boolean hasNext = request.limit() != null && rows.size() > request.limit();
-		return new PostList(withLikes(hasNext ? rows.subList(0, request.limit()) : rows, viewerId), hasNext);
-	}
-
-	/**
-	 * The summaries with the number of likes of each post (0 for a post never liked) and whether the viewer likes it, read in
-	 * one query each; an anonymous visitor likes none.
-	 */
-	private List<PostSummary> withLikes(List<PostSummary> summaries, long viewerId) {
-		if (summaries.isEmpty()) {
-			return summaries;
-		}
-		List<Long> ids = summaries.stream().map(PostSummary::id).toList();
-		Map<Long, Integer> likes = this.statRepository.findAllByPostIdIn(ids)
-			.stream()
-			.collect(Collectors.toMap(PostSocialStat::postId, PostSocialStat::socialCount));
-		Set<Long> liked = viewerId == UserService.ANONYMOUS ? Set.of() : Set.copyOf(this.socialRepository.listOfLikedPostIds(viewerId, ids));
-		return summaries.stream()
-			.map((summary) -> summary.withLikes(likes.getOrDefault(summary.id(), 0), liked.contains(summary.id())))
-			.toList();
+		List<PostSummary> page = hasNext ? rows.subList(0, request.limit()) : rows;
+		return new PostList(this.authorship.withCanEdit(this.likes.withLikes(page, viewerId), viewerId), hasNext);
 	}
 
 	private void validate(PostListRequest request) {

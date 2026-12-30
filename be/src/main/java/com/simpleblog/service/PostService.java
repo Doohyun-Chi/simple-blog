@@ -9,6 +9,7 @@ import java.util.function.UnaryOperator;
 import com.simpleblog.component.CacheRefresh;
 import com.simpleblog.component.PostFieldRules;
 import com.simpleblog.component.SlugEncoder;
+import com.simpleblog.component.CirclePostViewers;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostConflict;
 import com.simpleblog.dto.PostDeleted;
@@ -22,6 +23,7 @@ import com.simpleblog.entity.PostType;
 import com.simpleblog.entity.UserSetting;
 import com.simpleblog.exception.DuplicatePostSlugException;
 import com.simpleblog.exception.InvalidPostException;
+import com.simpleblog.exception.LinkedPostStatusException;
 import com.simpleblog.exception.NotPostAuthorException;
 import com.simpleblog.exception.PostConflictException;
 import com.simpleblog.exception.PostNotFoundException;
@@ -59,13 +61,15 @@ public class PostService {
 
 	private final ApplicationEventPublisher events;
 
+	private final CirclePostViewers circlePostViewers;
+
 	/** The most slugs one save may name in PostInput.replacedMedia, as in be/apispec.yaml. */
 	private static final int REPLACED_MEDIA_MAX = 100;
 
 	public PostService(PostRepository postRepository, PostTemplateRepository templateRepository, SlugEncoder slugEncoder, UserService userService,
 			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
 			UserSettingRepository settingRepository, PostFieldRules fieldRules, Clock clock,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, CirclePostViewers circlePostViewers) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.slugEncoder = slugEncoder;
@@ -78,6 +82,7 @@ public class PostService {
 		this.fieldRules = fieldRules;
 		this.clock = clock;
 		this.events = events;
+		this.circlePostViewers = circlePostViewers;
 	}
 
 	/** A published post to anyone; a draft or private one only to its author, to anyone else it is as if it did not exist. */
@@ -85,7 +90,7 @@ public class PostService {
 	public PostBody postBody(String slug) {
 		long viewerId = this.userService.currentViewerId();
 		return this.postRepository.post(this.slugEncoder.encode(slug))
-			.filter((post) -> post.status() == PostStatus.PUBLISH || post.editableBy(viewerId))
+			.filter((post) -> this.circlePostViewers.readableBy(post, viewerId))
 			.map((post) -> PostBody.from(post, viewerId, bookmarkIdOf(viewerId, post)))
 			.orElseThrow(() -> new PostNotFoundException(slug));
 	}
@@ -95,7 +100,7 @@ public class PostService {
 	public PostVersion postVersion(String slug) {
 		long viewerId = this.userService.currentViewerId();
 		return this.postRepository.post(this.slugEncoder.encode(slug))
-			.filter((post) -> post.status() == PostStatus.PUBLISH || post.editableBy(viewerId))
+			.filter((post) -> this.circlePostViewers.readableBy(post, viewerId))
 			.map(PostVersion::from)
 			.orElseThrow(() -> new PostNotFoundException(slug));
 	}
@@ -133,8 +138,9 @@ public class PostService {
 	@Transactional
 	public PostBody updatePost(String slug, PostInput input, PostSource source) {
 		requireVersion(input);
-		String newSlug = storedSlugOfUpdate(slug, input);
 		Post post = editablePost(slug, input.version());
+		requireStatusUnlessListed(post, input);
+		String newSlug = storedSlugOfUpdate(slug, input);
 		if (this.postRepository.slugInUseExcept(newSlug, post.id())) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
@@ -230,6 +236,13 @@ public class PostService {
 	/** The images the input names as replaced, none when it names none. Checked with the other fields; see requireValidFields. */
 	private List<String> replacedMediaOf(PostInput input) {
 		return input.replacedMedia() == null ? List.of() : input.replacedMedia();
+	}
+
+	/** A post listed in a circle stays private: an update that carries a status is refused, see {@link LinkedPostStatusException}. */
+	private void requireStatusUnlessListed(Post post, PostInput input) {
+		if (input.status() != null && this.circlePostViewers.isListed(post.id())) {
+			throw new LinkedPostStatusException(post.id());
+		}
 	}
 
 	/** Applies the status of the input when it has one; a first publish is recorded at {@code now}. */

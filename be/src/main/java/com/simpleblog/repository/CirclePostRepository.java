@@ -1,0 +1,39 @@
+package com.simpleblog.repository;
+
+import java.util.List;
+
+import com.simpleblog.dto.PostSummary;
+import com.simpleblog.entity.CirclePost;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+
+public interface CirclePostRepository extends JpaRepository<CirclePost, Long> {
+
+	boolean existsByCircleIdAndPostId(Long circleId, Long postId);
+
+	long countByPostId(Long postId);
+
+	/** The circles a post is listed in. */
+	@Query("select cp.circleId from CirclePost cp where cp.postId = :postId")
+	List<Long> listOfCircleIdsOf(Long postId);
+
+	/** Removes the link of the post to the circle; the post itself stays. Answers the number of links removed, 0 or 1. */
+	@Modifying(flushAutomatically = true)
+	@Query("delete from CirclePost cp where cp.circleId = :circleId and cp.postId = :postId")
+	int deleteLinkOf(Long circleId, Long postId);
+
+	/**
+	 * The published and the private posts listed in the circle, newest first as the main list orders them. A draft is never
+	 * listed, so it is left out even when a link to it remains.
+	 */
+	@Query("""
+			select new com.simpleblog.dto.PostSummary(p.id, p.title, p.slug, p.status, p.createdAt, p.publishedAt, p.authorNick)
+			from CirclePost cp, Post p
+			where cp.postId = p.id and cp.circleId = :circleId
+			  and p.status in (com.simpleblog.entity.PostStatus.PUBLISH, com.simpleblog.entity.PostStatus.PRIVATE)
+			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
+	List<PostSummary> listOfCirclePosts(Long circleId, Pageable pageable);
+
+}

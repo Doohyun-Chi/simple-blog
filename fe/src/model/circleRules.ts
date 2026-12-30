@@ -1,3 +1,4 @@
+import type { PostSummary } from './Post.ts'
 import { type Circle, CirclePermission, CirclePermissionGroup, CircleRole } from './Circle.ts'
 
 /** Whether the requester is a Captain of the circle, the only role that changes the circle and its members. */
@@ -79,4 +80,9 @@ export function emailsTyped(text: string): string[] {
 /** An expiry time shown as 'YYYY-MM-DD HH:mm' (the server gives KST without a zone). */
 export function expiryTextOf(expiresDate: string): string {
   return expiresDate.replace('T', ' ').slice(0, 16)
+}
+
+/** The unlink control of a post in a circle shows for its author (canEdit) and for a member who may publish (PUBLISH). */
+export function showsUnlinkControl(circle: Circle, post: PostSummary): boolean {
+  return post.canEdit === true || hasPermission(circle, CirclePermission.PUBLISH)
 }

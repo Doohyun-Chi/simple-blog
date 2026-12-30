@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react'
 import { ApiError } from './apiClient.ts'
-import type { PostInput } from './Post.ts'
+import type { PostBody, PostInput } from './Post.ts'
 import { ConflictError, type PostConflict } from './PostConflict.ts'
 import { createPost, deletePost, updatePost } from './postApi.ts'
 import type { PostVersionHandle } from './usePostVersion.ts'
 
 /** Why a save failed, in the terms the writer can act on. */
-export type SaveFailure = 'invalid' | 'duplicate' | 'conflict' | 'expired' | 'forbidden' | 'missing' | 'failed'
+export type SaveFailure = 'invalid' | 'duplicate' | 'linked' | 'conflict' | 'expired' | 'forbidden' | 'missing' | 'failed'
 
 /** How a removal ended: the post is gone, only its author may delete it, or it failed for another reason. */
 export type RemoveResult = 'removed' | 'forbidden' | 'failed'
@@ -17,7 +17,8 @@ export type SaveState =
   | { status: 'saved'; slug: string }
   | { status: 'failed'; failure: SaveFailure; conflict?: PostConflict }
 
-function failureOf(error: unknown): SaveFailure {
+/** A 409 without a body is a duplicate slug or, when the save carried a status, a post listed in a circle (linked). */
+function failureOf(error: unknown, withStatus: boolean): SaveFailure {
   if (error instanceof ConflictError) {
     return 'conflict'
   }
@@ -34,7 +35,7 @@ function failureOf(error: unknown): SaveFailure {
     case 404:
       return 'missing'
     case 409:
-      return 'duplicate'
+      return withStatus ? 'linked' : 'duplicate'
     default:
       return 'failed'
   }
@@ -54,7 +55,7 @@ function removeFailureOf(error: unknown): RemoveResult {
  * An update carries the version the editor read and takes the one the save answers; a post saved elsewhere since fails the
  * save as a conflict that holds the latest post.
  */
-export function useSavePost(existingSlug: string | null, postVersion: PostVersionHandle): {
+export function useSavePost(existingSlug: string | null, postVersion: PostVersionHandle, onSaved?: (post: PostBody) => void): {
   state: SaveState
   save: (input: PostInput) => Promise<boolean>
   remove: () => Promise<RemoveResult>
@@ -69,10 +70,11 @@ export function useSavePost(existingSlug: string | null, postVersion: PostVersio
       const body = await (existing === null ? createPost(input) : updatePost(existing, { ...input, version: postVersion.current() }))
       postVersion.adopt(body.version, { title: body.title, content: body.content, hashTags: body.hashTags })
       savedSlug.current = input.slug
+      onSaved?.(body)
       updateState({ status: 'saved', slug: input.slug })
       return true
     } catch (error: unknown) {
-      const failure = failureOf(error)
+      const failure = failureOf(error, input.status !== undefined)
       if (failure === 'missing') {
         savedSlug.current = null
       }

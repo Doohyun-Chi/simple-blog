@@ -4,6 +4,7 @@ import { googleLoginUrl } from '../model/identityApi.ts'
 import { contentPath, editPath } from '../model/route.ts'
 import type { TemplateSummary } from '../model/Template.ts'
 import type { RemoveFailure } from '../model/usePostDraft.ts'
+import { LINKED_STATUS_TEXT } from '../model/useCircleLink.ts'
 import type { SaveFailure, SaveState } from '../model/useSavePost.ts'
 
 const REMOVE_FAILURE_TEXT: Record<RemoveFailure, string> = {
@@ -14,6 +15,7 @@ const REMOVE_FAILURE_TEXT: Record<RemoveFailure, string> = {
 const SAVE_FAILURE_TEXT: Record<SaveFailure, string> = {
   invalid: '제목, Slug, 해시태그를 확인해 주세요.',
   duplicate: '이미 사용 중인 Slug입니다.',
+  linked: LINKED_STATUS_TEXT,
   conflict: '다른 곳에서 글이 수정되어 저장하지 않았습니다.',
   expired: '로그인이 만료되어 저장하지 못했습니다.',
   forbidden: '저장할 권한이 없습니다.',

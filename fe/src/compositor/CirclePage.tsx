@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CircleGeneralForm } from '../component/CircleGeneralForm.tsx'
 import { CircleLeaveButton } from '../component/CircleLeaveButton.tsx'
 import { CircleMemberPanel } from '../component/CircleMemberPanel.tsx'
+import { CirclePostPanel } from '../component/CirclePostPanel.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import { type Circle, CircleTab } from '../model/Circle.ts'
 import { showCircle } from '../model/circleApi.ts'
@@ -14,17 +15,37 @@ interface CirclePageProps {
   tab: CircleTab
 }
 
-/** The tab links of one circle: 일반 and 멤버십. The current one is marked. */
+/** The tabs of a circle, in the order they show. */
+const CIRCLE_TABS: { tab: CircleTab; label: string }[] = [
+  { tab: CircleTab.GENERAL, label: '일반' },
+  { tab: CircleTab.MEMBERS, label: '멤버십' },
+  { tab: CircleTab.POSTS, label: '글' },
+]
+
+/** The tab links of one circle. The current one is marked. */
 function CircleTabs({ slug, tab }: { slug: string; tab: CircleTab }) {
   return (
     <nav className="circle-tabs" aria-label="써클 탭">
-      <a href={circleTabPathOf(slug, CircleTab.GENERAL)} aria-current={tab === CircleTab.GENERAL ? 'page' : undefined}>일반</a>
-      <a href={circleTabPathOf(slug, CircleTab.MEMBERS)} aria-current={tab === CircleTab.MEMBERS ? 'page' : undefined}>멤버십</a>
+      {CIRCLE_TABS.map((item) => (
+        <a key={item.tab} href={circleTabPathOf(slug, item.tab)} aria-current={tab === item.tab ? 'page' : undefined}>{item.label}</a>
+      ))}
     </nav>
   )
 }
 
-/** The screen of one circle: its general information or its membership, and the 탈퇴 control of the requester. */
+/** The body of the current tab: the general information, the membership, or the posts listed in the circle. */
+function CircleTabBody({ slug, tab, circle, onSaved }: { slug: string; tab: CircleTab; circle: Circle; onSaved: (saved: Circle) => void }) {
+  switch (tab) {
+    case CircleTab.MEMBERS:
+      return <CircleMemberPanel circle={circle} />
+    case CircleTab.POSTS:
+      return <CirclePostPanel slug={slug} circle={circle} />
+    case CircleTab.GENERAL:
+      return <CircleGeneralForm circle={circle} onSaved={onSaved} />
+  }
+}
+
+/** The screen of one circle: its tab, and the 탈퇴 control of the requester. */
 export function CirclePage({ slug, tab }: CirclePageProps) {
   const loaded = useRemote(`circle:${slug}`, (signal) => showCircle(slug, signal))
   const [saved, setSaved] = useState<Circle | null>(null)
@@ -38,9 +59,7 @@ export function CirclePage({ slug, tab }: CirclePageProps) {
   return (
     <section className="circle-page" aria-label="써클">
       <CircleTabs slug={slug} tab={tab} />
-      {tab === CircleTab.MEMBERS
-        ? <CircleMemberPanel circle={circle} />
-        : <CircleGeneralForm circle={circle} onSaved={setSaved} />}
+      <CircleTabBody slug={slug} tab={tab} circle={circle} onSaved={setSaved} />
       <CircleLeaveButton slug={slug} />
     </section>
   )

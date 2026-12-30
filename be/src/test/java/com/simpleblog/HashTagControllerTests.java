@@ -39,6 +39,8 @@ class HashTagControllerTests {
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
 
+	private long nextPostId = 1000;
+
 	@BeforeEach
 	@AfterEach
 	void clear() {
@@ -58,6 +60,16 @@ class HashTagControllerTests {
 				values (?, 't', 'c', ?, ?, ?, 1, ?, '2026-11-05 00:45:11', '2026-11-05 00:45:11')""", id, "slug-" + id, type, status, hashTags);
 	}
 
+	/** Links the tag to {@code count} published posts, so the public list, which counts published posts, lists it. */
+	private void carryInPublishedPosts(String word, int count) {
+		for (int i = 0; i < count; i++) {
+			long postId = this.nextPostId++;
+			insertPost(postId, "post", "publish", word);
+			this.jdbcTemplate.update("insert into tb_hashtag_ref (TAG_ID, POST_ID) values ((select ID from tb_hashtag where TAG_KEY = ?), ?)",
+					word.toLowerCase(), postId);
+		}
+	}
+
 	private Map<String, Integer> counts() {
 		return this.jdbcTemplate.queryForList("select TAG_WORD, REF_COUNT from tb_hashtag")
 			.stream()
@@ -69,6 +81,9 @@ class HashTagControllerTests {
 		insertTag("beta", 3);
 		insertTag("Zed", 7);
 		insertTag("alpha", 3);
+		carryInPublishedPosts("beta", 3);
+		carryInPublishedPosts("Zed", 7);
+		carryInPublishedPosts("alpha", 3);
 		insertTag("empty", 0);
 		this.mockMvc.perform(get(HASHTAGS))
 			.andExpect(status().isOk())
@@ -85,6 +100,7 @@ class HashTagControllerTests {
 	void cutsTheListAtTheLimitAndAnswersTheFirstHundredByDefault() throws Exception {
 		for (int i = 1; i <= 105; i++) {
 			insertTag("tag" + String.format("%03d", i), 1);
+			carryInPublishedPosts("tag" + String.format("%03d", i), 1);
 		}
 		this.mockMvc.perform(get(HASHTAGS).param("limit", "2"))
 			.andExpect(jsonPath("$.hashtags[*].word", contains("tag001", "tag002")));
