@@ -21,6 +21,8 @@ import { SignedInContext } from '../model/SignedIn.ts'
 import { useReplayPending } from '../model/useReplayPending.ts'
 import { useSession } from '../model/useSession.ts'
 import { BookmarkPage } from './BookmarkPage.tsx'
+import { CircleListPage } from './CircleListPage.tsx'
+import { CirclePage } from './CirclePage.tsx'
 import { BookShelf } from './BookShelf.tsx'
 import { HashTagCloudPage } from './HashTagCloudPage.tsx'
 import { HomePage } from './HomePage.tsx'
@@ -58,6 +60,10 @@ const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
   edit: (route, { session }) => <SignInGate session={session}><PostReviser key={route.slug} slug={route.slug} /></SignInGate>,
   bookmark: (_route, { session }) => <SignInGate session={session}><BookmarkPage /></SignInGate>,
   tags: () => <HashTagCloudPage />,
+  circles: (_route, { session }) => <SignInGate session={session}><CircleListPage /></SignInGate>,
+  circle: (route, { session }) => (
+    <SignInGate session={session}><CirclePage key={route.slug} slug={route.slug} tab={route.tab} /></SignInGate>
+  ),
   user: (_route, { session }) => <SignInGate session={session}><UserSettingPage /></SignInGate>,
   notFound: (route) => <StatusMessage>Not found: <code>{route.path}</code></StatusMessage>,
   search: (route) => <PostSearch key={`${route.queryType}:${route.query}`} queryType={route.queryType} query={route.query} />,
