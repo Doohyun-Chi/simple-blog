@@ -6,7 +6,7 @@ import { createPost, deletePost, updatePost } from './postApi.ts'
 import type { PostVersionHandle } from './usePostVersion.ts'
 
 /** Why a save failed, in the terms the writer can act on. */
-export type SaveFailure = 'invalid' | 'duplicate' | 'conflict' | 'expired' | 'forbidden' | 'missing' | 'failed'
+export type SaveFailure = 'invalid' | 'duplicate' | 'linked' | 'conflict' | 'expired' | 'forbidden' | 'missing' | 'failed'
 
 /** How a removal ended: the post is gone, only its author may delete it, or it failed for another reason. */
 export type RemoveResult = 'removed' | 'forbidden' | 'failed'
@@ -17,7 +17,8 @@ export type SaveState =
   | { status: 'saved'; slug: string }
   | { status: 'failed'; failure: SaveFailure; conflict?: PostConflict }
 
-function failureOf(error: unknown): SaveFailure {
+/** A 409 without a body is a duplicate slug or, when the save carried a status, a post listed in a circle (linked). */
+function failureOf(error: unknown, withStatus: boolean): SaveFailure {
   if (error instanceof ConflictError) {
     return 'conflict'
   }
@@ -34,7 +35,7 @@ function failureOf(error: unknown): SaveFailure {
     case 404:
       return 'missing'
     case 409:
-      return 'duplicate'
+      return withStatus ? 'linked' : 'duplicate'
     default:
       return 'failed'
   }
@@ -72,7 +73,7 @@ export function useSavePost(existingSlug: string | null, postVersion: PostVersio
       updateState({ status: 'saved', slug: input.slug })
       return true
     } catch (error: unknown) {
-      const failure = failureOf(error)
+      const failure = failureOf(error, input.status !== undefined)
       if (failure === 'missing') {
         savedSlug.current = null
       }

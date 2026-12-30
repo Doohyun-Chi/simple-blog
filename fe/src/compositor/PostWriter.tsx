@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { PostInput, PostStarter, PostType } from '../model/Post.ts'
+import type { CircleLink } from '../model/useCircleLink.ts'
 import type { TemplateKept } from '../model/Template.ts'
 import { useIdleInterval } from '../model/useIdleInterval.ts'
 import { type PostStart, usePostVersion } from '../model/usePostVersion.ts'
@@ -19,6 +20,8 @@ interface PostWriterProps {
   starter?: PostStarter
   /** For a new post: the slug of the template to start from. Ignored when `initial` is given. */
   template?: string
+  /** For a post that exists: its id and stored status, which decide the circle controls of the editor. */
+  circle?: CircleLink
   /** For a template being revised: its purpose and patterns, null when it has none. Left out for a post or a page. */
   templateKept?: TemplateKept
 }
@@ -29,14 +32,14 @@ function startOf(initial: PostInput): PostStart {
 }
 
 /** The content area for /write and /edit/{slug}: the editor, saving through the backend; a template keeps its purpose and patterns too. */
-export function PostWriter({ initial, contentType, starter, template, templateKept }: PostWriterProps) {
+export function PostWriter({ initial, contentType, starter, template, circle, templateKept }: PostWriterProps) {
   const postVersion = usePostVersion(initial === undefined ? null : startOf(initial))
   const idleMinutes = useIdleInterval()
   const { state, save, remove } = useSavePost(initial?.slug ?? null, postVersion)
   const templateSave = useTemplateSave(save, templateKept)
   return (
     <Suspense fallback={<StatusMessage>편집기를 불러오는 중…</StatusMessage>}>
-      <PostEditor saveState={state} onSave={templateSave.save} onRemove={remove} initial={initial} contentType={contentType}
+      <PostEditor saveState={state} onSave={templateSave.save} onRemove={remove} initial={initial} contentType={contentType} circle={circle}
         starter={starter} initialTemplate={template} templateInfo={templateSave.info} postVersion={postVersion} idleMinutes={idleMinutes} />
     </Suspense>
   )
