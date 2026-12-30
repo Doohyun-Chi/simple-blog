@@ -419,3 +419,48 @@ Revoke된 키는 서버에서 자동 업데이트하고 별도로 저장할 필�
 - 각 템플릿의 이름을 편집 화면 링크로 표시하고, 공개되지 않은 템플릿은 상태(초안, 비공개)를, 목적이 있으면 목적을 한 줄로 이어서 표시한다.
 - 목록 아래 우측에 `새 템플릿` 버튼을 두고, 이름, Slug(기본값 `template-`), 목적, 제목·Slug 패턴(선택)을 입력받아 빈 템플릿을 만든 뒤 그 편집 화면으로 이동한다.
 
+
+## 써클 (Circle)
+써클은 팀 단위의 글 공간이다. 로그인한 사용자만 쓸 수 있고, 방문자에게는 로그인 화면을 보인다(`SignInGate`). 비멤버가 보는 써클은 없는 것과 같다(404).
+API는 `be/apispec.yaml`의 `/public/api/v1/circles`를 따른다.
+
+### 화면과 경로
+- `/circle`: 내가 속한 써클 목록과 `새 써클` 입력. 목록은 이름 순이며, 각 항목은 써클 화면으로 이동한다.
+- `/circle/{slug}`: 일반(General). 이름, 설명, 공동 편집 기본값을 보여 준다. Captain만 이름, 설명, 공동 편집 기본값을 바꿀 수 있다.
+- `/circle/{slug}/members`: 멤버십(Membership). 멤버의 닉네임, Role, Permission Group, 추가 권한을 보여 준다.
+
+두 화면은 같은 상단 탭(일반, 멤버십)으로 오간다. Crew는 조회만 한다.
+
+### 새 써클
+`새 써클` 입력은 이름(1~128자), 설명(선택, 1024자 이내), 공동 편집 기본값(기본 꺼짐)을 받는다. `만들기`를 누르면 써클을 만들고
+그 써클의 일반 화면으로 이동한다. 만든 사람은 Captain이 된다. 사용자 초대(이메일)는 이 단계에 없다(1b).
+
+### 권한에 따른 표시
+- 이름, 설명, 공동 편집 기본값 편집 영역과 `저장`은 Captain에게만 보인다.
+- `멤버 추가` 입력(닉네임 검색 후 추가)은 ADD 권한이 있는 멤버에게만 보인다. 검색은 2자 이상이며, 결과는 닉네임만 보여 준다. 추가된 사람은 Crew, 그룹은 EDITOR로 들어간다.
+- 멤버의 `추방`은 REMOVE 권한이 있는 멤버에게만 보인다.
+- 멤버 행의 Role, Permission Group, 추가 권한 편집과 `Captain 지정`은 Captain에게만 보인다. Captain을 Crew로 바꾸면 서버가 EDITOR와 빈 추가 권한으로 저장하고, 화면은 응답 값을 그대로 보여 준다.
+- 이메일은 Captain 화면에만 보인다. 응답에 이메일이 없으면 칸을 비워 둔다.
+- `탈퇴`는 모든 멤버에게 보인다. 마지막 Captain은 탈퇴할 수 없고, 그때는 다른 멤버를 Captain으로 지정하라는 안내를 보인다.
+
+### 오류 표시
+- 409 (같은 slug, 이미 멤버, 마지막 Captain): 입력 근처에 문장으로 알린다. 화면을 닫지 않는다.
+- 403: 권한이 없다는 문장을 보이고, 해당 컨트롤은 숨긴다.
+- 404: `써클을 찾을 수 없습니다.`를 보인다.
+
+### API 연결
+| 화면 동작 | API (operationId) |
+| --- | --- |
+| 목록 | `GET /public/api/v1/circles` (listOfCircles) |
+| 새 써클 | `POST /public/api/v1/circles` (createCircle) |
+| 일반 조회 | `GET /public/api/v1/circles/{slug}` (showCircle) |
+| 일반 저장 | `PUT /public/api/v1/circles/{slug}` (updateCircle) |
+| 멤버 목록 | `GET /public/api/v1/circles/{slug}/members` (listOfCircleMembers) |
+| 후보 검색 | `GET /public/api/v1/circles/{slug}/member-candidates?q=` (listOfMemberCandidates) |
+| 멤버 추가 | `POST /public/api/v1/circles/{slug}/members` (addCircleMember) |
+| 멤버 변경 | `PUT /public/api/v1/circles/{slug}/members/{userId}` (updateCircleMember) |
+| 추방, 탈퇴 | `DELETE /public/api/v1/circles/{slug}/members/{userId}` (removeCircleMember) |
+
+### 이번 단계에서 하지 않는 것
+- 메뉴의 `Circle` 항목(써클을 고른 뒤 보이는 메뉴). 화면은 경로로 직접 연다.
+- 이메일 초대와 초대 토큰(1b), 글 게시, 공동 편집, 인라인 댓글, 감사 로그, 글 단위 SHARE.
