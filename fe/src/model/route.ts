@@ -47,14 +47,15 @@ export const CIRCLE_GATE_PATH = '/circle/gate'
 const EDIT_PATH = /^\/edit\/([^/]+)\/?$/
 const COMMENT_LINK_PATH = /^\/comment\/([^/]+)\/?$/
 
-/** Matches /circle/{slug} and /circle/{slug}/members, with an optional trailing slash. */
-const CIRCLE_SLUG_PATH = /^\/circle\/([^/]+)(\/members|\/posts)?\/?$/
+/** Matches /circle/{slug}, /circle/{slug}/members, /circle/{slug}/posts and /circle/{slug}/audit, with an optional trailing slash. */
+const CIRCLE_SLUG_PATH = /^\/circle\/([^/]+)(\/members|\/posts|\/audit)?\/?$/
 
 /** The path suffix of each circle tab; the general tab has none. */
 const CIRCLE_TAB_SUFFIX: Record<CircleTab, string> = {
 	[CircleTab.GENERAL]: '',
 	[CircleTab.MEMBERS]: '/members',
 	[CircleTab.POSTS]: '/posts',
+	[CircleTab.AUDIT]: '/audit',
 }
 
 /** The tab of a circle path by its suffix; no suffix is the general tab. */
