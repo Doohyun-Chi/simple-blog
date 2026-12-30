@@ -3546,6 +3546,13 @@ components:
             when it is linked to none or to several).
           examples:
             - true
+        circleSlug:
+          type: string
+          description: >
+            the slug of the circle the post is linked to; present only while the post is linked to exactly one circle, the same
+            condition as allowCoedit.
+          examples:
+            - team-alpha
         author:
           type:
             - string
