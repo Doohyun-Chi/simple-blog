@@ -96,6 +96,7 @@ public class CircleMemberService {
 		BlogUser user = this.userRepository.findById(newUserId)
 			.orElseThrow(() -> new CircleNotFoundException("No user has the id " + newUserId));
 		long circleId = membership.circle().id();
+		this.circleRepository.lockedById(circleId);
 		if (this.memberRepository.existsByCircleIdAndUserId(circleId, newUserId)) {
 			throw new CircleConflictException("The user is a member of the circle already");
 		}
