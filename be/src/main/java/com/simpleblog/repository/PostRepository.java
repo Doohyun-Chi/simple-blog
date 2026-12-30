@@ -1,5 +1,6 @@
 package com.simpleblog.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -139,6 +140,10 @@ public interface PostRepository extends Repository<Post, Long> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select p from Post p where p.id = :id")
 	Optional<Post> lockedById(Long id);
+
+	/** Which of these posts the user wrote, in one query: the ids among them whose author is the user. */
+	@Query("select p.id from Post p where p.id in :postIds and p.authorId = :authorId")
+	List<Long> listOfIdsAuthoredBy(Collection<Long> postIds, long authorId);
 
 	/** The post or page with this slug, of any status. SLUG is unique across all of them, so there is at most one. */
 	@Query("select p from Post p where p.slug = :slug")

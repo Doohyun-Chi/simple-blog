@@ -7,6 +7,7 @@ import java.util.List;
 
 import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.CircleAccess.Membership;
+import com.simpleblog.component.PostAuthorship;
 import com.simpleblog.component.PostLikes;
 import com.simpleblog.dto.CirclePostInput;
 import com.simpleblog.dto.PostList;
@@ -43,14 +44,17 @@ public class CirclePostService {
 
 	private final PostLikes likes;
 
+	private final PostAuthorship authorship;
+
 	private final Clock clock;
 
 	public CirclePostService(CircleAccess access, CirclePostRepository linkRepository, PostRepository postRepository, PostLikes likes,
-			Clock clock) {
+			PostAuthorship authorship, Clock clock) {
 		this.access = access;
 		this.linkRepository = linkRepository;
 		this.postRepository = postRepository;
 		this.likes = likes;
+		this.authorship = authorship;
 		this.clock = clock;
 	}
 
@@ -84,7 +88,8 @@ public class CirclePostService {
 		Membership membership = this.access.membershipOf(slug, userId);
 		List<PostSummary> rows = this.linkRepository.listOfCirclePosts(membership.circle().id(), pageOf(limit, offset));
 		boolean hasNext = limit != null && rows.size() > limit;
-		return new PostList(this.likes.withLikes(hasNext ? rows.subList(0, limit) : rows, userId), hasNext);
+		List<PostSummary> page = hasNext ? rows.subList(0, limit) : rows;
+		return new PostList(this.authorship.withCanEdit(this.likes.withLikes(page, userId), userId), hasNext);
 	}
 
 	/**

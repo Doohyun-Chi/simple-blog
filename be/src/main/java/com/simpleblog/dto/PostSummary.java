@@ -14,30 +14,36 @@ import com.simpleblog.entity.PostStatus;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record PostSummary(Long id, String title, String slug, PostStatus status, LocalDateTime date,
 		@JsonInclude(JsonInclude.Include.ALWAYS) LocalDateTime published, @JsonInclude(JsonInclude.Include.ALWAYS) String author,
-		int likes, boolean liked, String thumbnail, String excerpt) {
+		int likes, boolean liked, String thumbnail, String excerpt, boolean canEdit) {
 
 	/** A summary as the list query reads it: no card data, and no likes until {@link #withLikes} adds them. */
 	public PostSummary(Long id, String title, String slug, PostStatus status, LocalDateTime date, LocalDateTime published,
 			String author) {
-		this(id, title, slug, status, date, published, author, 0, false, null, null);
+		this(id, title, slug, status, date, published, author, 0, false, null, null, false);
 	}
 
 	/** A card as the card query reads it: the thumbnail as stored, no likes yet. */
 	public PostSummary(Long id, String title, String slug, PostStatus status, LocalDateTime date, LocalDateTime published,
 			String author, String thumbnail, String excerpt) {
-		this(id, title, slug, status, date, published, author, 0, false, thumbnail, excerpt);
+		this(id, title, slug, status, date, published, author, 0, false, thumbnail, excerpt, false);
 	}
 
 	/** The summary with this thumbnail instead, such as the stored source made absolute. */
 	public PostSummary withThumbnail(String thumbnail) {
 		return new PostSummary(this.id, this.title, this.slug, this.status, this.date, this.published, this.author, this.likes,
-				this.liked, thumbnail, this.excerpt);
+				this.liked, thumbnail, this.excerpt, this.canEdit);
+	}
+
+	/** The summary marked as one the requester wrote, or not. */
+	public PostSummary withCanEdit(boolean canEdit) {
+		return new PostSummary(this.id, this.title, this.slug, this.status, this.date, this.published, this.author, this.likes,
+				this.liked, this.thumbnail, this.excerpt, canEdit);
 	}
 
 	/** The summary with the number of likes of its post, and whether the requester likes it. */
 	public PostSummary withLikes(int likes, boolean liked) {
 		return new PostSummary(this.id, this.title, this.slug, this.status, this.date, this.published, this.author, likes, liked,
-				this.thumbnail, this.excerpt);
+				this.thumbnail, this.excerpt, this.canEdit);
 	}
 
 }

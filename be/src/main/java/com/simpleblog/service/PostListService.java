@@ -3,6 +3,7 @@ package com.simpleblog.service;
 import java.util.List;
 
 import com.simpleblog.component.LikePattern;
+import com.simpleblog.component.PostAuthorship;
 import com.simpleblog.component.PostLikes;
 import com.simpleblog.component.PostListRows;
 import com.simpleblog.dto.PostList;
@@ -28,13 +29,16 @@ public class PostListService {
 
 	private final PostListRows rows;
 
+	private final PostAuthorship authorship;
+
 	private final PostLikes likes;
 
-	public PostListService(PostRepository postRepository, LikePattern likePattern, PostListRows rows, PostLikes likes) {
+	public PostListService(PostRepository postRepository, LikePattern likePattern, PostListRows rows, PostLikes likes, PostAuthorship authorship) {
 		this.postRepository = postRepository;
 		this.likePattern = likePattern;
 		this.rows = rows;
 		this.likes = likes;
+		this.authorship = authorship;
 	}
 
 	/**
@@ -47,7 +51,8 @@ public class PostListService {
 		String pattern = this.likePattern.containing(request.query() == null ? "" : request.query());
 		List<PostSummary> rows = rowsOf(pattern, viewerId, request);
 		boolean hasNext = request.limit() != null && rows.size() > request.limit();
-		return new PostList(this.likes.withLikes(hasNext ? rows.subList(0, request.limit()) : rows, viewerId), hasNext);
+		List<PostSummary> page = hasNext ? rows.subList(0, request.limit()) : rows;
+		return new PostList(this.authorship.withCanEdit(this.likes.withLikes(page, viewerId), viewerId), hasNext);
 	}
 
 	private void validate(PostListRequest request) {
