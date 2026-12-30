@@ -141,6 +141,14 @@ public interface PostRepository extends Repository<Post, Long> {
 	@Query("select p from Post p where p.id = :id")
 	Optional<Post> lockedById(Long id);
 
+	/**
+	 * Sets the content of a post without a version change: a comment link added to the body. A bulk update does not bump the
+	 * {@code @Version} field, unlike a save.
+	 */
+	@Modifying
+	@Query("update Post p set p.content = :content where p.id = :id")
+	int changeContentKeepingVersion(Long id, String content);
+
 	/** Which of these posts the user wrote, in one query: the ids among them whose author is the user. */
 	@Query("select p.id from Post p where p.id in :postIds and p.authorId = :authorId")
 	List<Long> listOfIdsAuthoredBy(Collection<Long> postIds, long authorId);

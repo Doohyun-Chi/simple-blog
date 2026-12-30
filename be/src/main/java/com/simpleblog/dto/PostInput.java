@@ -13,4 +13,10 @@ import com.simpleblog.entity.PostStatus;
  */
 public record PostInput(String title, String slug, String content, PostStatus status, String hashTags, List<String> replacedMedia,
 		Long version) {
+
+	/** The same input with another content: the comment links of a body are kept in step on every save. */
+	public PostInput withContent(String other) {
+		return new PostInput(title, slug, other, status, hashTags, replacedMedia, version);
+	}
+
 }

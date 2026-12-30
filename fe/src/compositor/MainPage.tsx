@@ -1,3 +1,5 @@
+import { CommentAside } from '../component/CommentAside.tsx'
+import { CommentLinkPage } from '../component/CommentLinkPage.tsx'
 import type { ReactNode } from 'react'
 import { AdSlot } from '../component/AdSlot.tsx'
 import { Contents } from '../component/Contents.tsx'
@@ -58,6 +60,7 @@ const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
   write: (route, { session }) => <SignInGate session={session}><PostWriter starter={route.starter ?? undefined}
     template={route.template ?? undefined} circleSlug={route.circle} /></SignInGate>,
   books: (_route, { session }) => <BookShelf canWrite={session.status === 'signedIn'} />,
+  comment: (route) => <CommentLinkPage anchorKey={route.key} />,
   edit: (route, { session }) => <SignInGate session={session}><PostReviser key={route.slug} slug={route.slug} /></SignInGate>,
   bookmark: (_route, { session }) => <SignInGate session={session}><BookmarkPage /></SignInGate>,
   tags: () => <HashTagCloudPage />,
@@ -88,10 +91,11 @@ function asideOf(route: Route, { bookmarks, session }: RouteContext, posts: Remo
   if (!hasAside(route)) {
     return undefined
   }
-  return (
+  const recent = (
     <RecentPostsAside recent={posts} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)}
       selectedCircle={selectedCircleOf(route)} />
   )
+  return route.kind === 'content' ? <CommentAside fallback={recent} /> : recent
 }
 
 /** The side column ad, on a screen wide enough for it (PC) and a route that shows it. */
