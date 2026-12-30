@@ -7,10 +7,14 @@ export interface Reading {
   canResolve: boolean
 }
 
-/** A comment being written on a text the visitor picked in the body. The id tells one draft from the next. */
+/**
+ * A comment being written on a text the visitor picked in the body. The id tells one draft from the next; the range is where the
+ * text was when the visitor picked it, kept so the text stays marked while the comment is written.
+ */
 export interface Draft {
   id: number
   anchorText: string
+  range: Range | null
 }
 
 let selected: number | null = null
@@ -46,10 +50,10 @@ export function useSelectedThread(): number | null {
 }
 
 /** Opens a comment on the picked text in the right column; it closes the selected thread. */
-export function openDraft(anchorText: string) {
+export function openDraft(anchorText: string, range: Range | null) {
   draftCount += 1
   selected = null
-  draft = { id: draftCount, anchorText }
+  draft = { id: draftCount, anchorText, range }
   publish()
 }
 

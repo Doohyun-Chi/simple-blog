@@ -4,9 +4,10 @@ import { type FC, type RefObject, useEffect, useState } from 'react'
 import { openDraft } from '../model/commentStore.ts'
 import './CommentThreads.css'
 
-/** The selected text and where its icon goes: the end of the selection, in window coordinates. */
+/** The selected text, its range, and where its icon goes: the end of the selection, in window coordinates. */
 interface Picked {
   text: string
+  range: Range
   x: number
   y: number
 }
@@ -24,7 +25,7 @@ function pickedOf(body: HTMLElement | null): Picked | null {
   if (text === '' || !body.contains(range.commonAncestorContainer) || end === undefined) {
     return null
   }
-  return { text, x: end.right, y: end.bottom }
+  return { text, range: range.cloneRange(), x: end.right, y: end.bottom }
 }
 
 /**
@@ -56,7 +57,7 @@ export const CommentComposer: FC<{ bodyRef: RefObject<HTMLElement | null> }> = (
       style={{ left: picked.x, top: picked.y }}
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => {
-        openDraft(picked.text)
+        openDraft(picked.text, picked.range)
         updatePicked(null)
       }}
     />

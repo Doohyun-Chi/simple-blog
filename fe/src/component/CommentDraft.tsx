@@ -1,6 +1,7 @@
 import { Button, TextArea } from 'design-system'
-import { type FC, useState } from 'react'
+import { type FC, useEffect, useState } from 'react'
 import { addComment, CommentWrite } from '../model/commentApi.ts'
+import { markDraftText, unmarkDraftText } from '../model/commentDraftMark.ts'
 import { notifyBodyChanged, notifyCommentsChanged, selectThread, setReadingVersion } from '../model/commentStore.ts'
 import './CommentThreads.css'
 
@@ -10,15 +11,21 @@ interface CommentDraftProps {
   version: number
   /** The text the visitor picked in the body, which the comment is made on. */
   anchorText: string
+  /** Where that text is in the body, marked while the comment is written. */
+  range: Range | null
 }
 
 /**
  * The comment being written in the right column. A saved comment shows its thread; a 409 keeps the text and asks the visitor to
  * read the post again and pick the text again.
  */
-export const CommentDraft: FC<CommentDraftProps> = ({ slug, version, anchorText }) => {
+export const CommentDraft: FC<CommentDraftProps> = ({ slug, version, anchorText, range }) => {
   const [text, updateText] = useState('')
   const [failure, updateFailure] = useState<string | null>(null)
+  useEffect(() => {
+    markDraftText(range)
+    return unmarkDraftText
+  }, [range])
   async function save() {
     const result = await addComment(slug, { version, anchorText, comment: text })
     if (result.state === CommentWrite.SAVED) {

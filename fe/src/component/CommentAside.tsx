@@ -18,7 +18,7 @@ export const CommentAside: FC<{ fallback: ReactNode }> = ({ fallback }) => {
     return fallback
   }
   if (draft !== null) {
-    return <CommentDraft key={draft.id} slug={reading.slug} version={reading.version} anchorText={draft.anchorText} />
+    return <CommentDraft key={draft.id} slug={reading.slug} version={reading.version} anchorText={draft.anchorText} range={draft.range} />
   }
   if (threadId === null) {
     return fallback

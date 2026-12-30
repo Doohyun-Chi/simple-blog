@@ -44,6 +44,12 @@
   background-color: rgb(255 200 60 / 0.8);
 }
 
+/* The text of the comment being written: a highlight of its own, apart from the selection's colour. */
+::highlight(comment-draft) {
+  background-color: rgb(120 170 255 / 0.35);
+  text-decoration: underline dotted rgb(40 90 200);
+}
+
 .comment-icon {
   position: fixed;
   z-index: 10;
