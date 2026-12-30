@@ -1,8 +1,8 @@
 import { ApiError, apiUrl, requestJson } from './apiClient.ts'
 import { csrfHeaders } from './csrfToken.ts'
 import type {
-  Circle, CircleInput, CircleList, CircleMemberCandidateList, CircleMemberInput, CircleMemberList, CircleMember, CircleMemberUpdate,
-  CircleUpdate,
+  Circle, CircleInput, CircleInvitationList, CircleList, CircleMemberCandidateList, CircleMemberInput, CircleMemberList, CircleMember,
+  CircleMemberUpdate, CircleUpdate,
 } from './Circle.ts'
 
 const CIRCLES_PATH = '/public/api/v1/circles'
@@ -122,4 +122,9 @@ export function invitationFailureOf(error: unknown): string {
     default:
       return '요청을 처리하지 못했습니다.'
   }
+}
+
+/** Sends the invitation mails to the addresses, for a requester with INVITE. A 503 means the mail failed; the same request can be sent again. */
+export function sendCircleInvitations(slug: string, emails: string[]): Promise<CircleInvitationList> {
+  return requestJson<CircleInvitationList>(`${circlePath(slug)}/invitations`, jsonRequest('POST', { emails }))
 }

@@ -1,0 +1,15 @@
+.circle-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.circle-invite-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.circle-invite-sent {
+  padding: 0;
+  list-style: none;
+}
