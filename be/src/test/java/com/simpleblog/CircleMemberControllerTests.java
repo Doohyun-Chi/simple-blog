@@ -172,4 +172,24 @@ class CircleMemberControllerTests {
 		this.mockMvc.perform(delete(MEMBERS + "/me").with(captain()).with(csrf())).andExpect(status().isConflict());
 	}
 
+	@Test
+	void refusesShareWhenAddingAMemberAndAddsNothing() throws Exception {
+		this.mockMvc.perform(post(MEMBERS).with(editor()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"userId\": 105, \"permissions\": [\"SHARE\"]}"))
+			.andExpect(status().isBadRequest());
+		this.mockMvc.perform(post(MEMBERS).with(editor()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"userId\": 105}"))
+			.andExpect(status().isCreated());
+	}
+
+	@Test
+	void refusesShareWhenChangingAMemberAndKeepsTheStoredValues() throws Exception {
+		this.mockMvc.perform(put(MEMBERS + "/102").with(captain()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"role\": \"CREW\", \"permissionGroup\": \"READER\", \"permissions\": [\"SHARE\"]}"))
+			.andExpect(status().isBadRequest());
+		this.mockMvc.perform(get(MEMBERS).with(captain()))
+			.andExpect(jsonPath("$.members[?(@.userId == 102)].permissionGroup").value(hasItem("EDITOR")))
+			.andExpect(jsonPath("$.members[?(@.userId == 102)].permissions").value(hasItem(hasItem("ADD"))));
+	}
+
 }

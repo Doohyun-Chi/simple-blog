@@ -88,6 +88,7 @@ public class CircleMemberService {
 		CircleAccess.requirePermission(membership, CirclePermission.ADD);
 		long newUserId = requireUserId(input.userId());
 		CirclePermissionGroup group = input.permissionGroup() == null ? CirclePermissionGroup.EDITOR : input.permissionGroup();
+		refuseShare(input.permissions());
 		Set<CirclePermission> extra = CirclePermission.enumSetOf(listOrEmpty(input.permissions()));
 		BlogUser user = this.userRepository.findById(newUserId)
 			.orElseThrow(() -> new CircleNotFoundException("No user has the id " + newUserId));
@@ -159,11 +160,19 @@ public class CircleMemberService {
 	}
 
 	private void validUpdate(CircleMemberUpdate input) {
+		refuseShare(input.permissions());
 		if (input.role() == null || input.permissionGroup() == null || input.permissions() == null) {
 			throw new InvalidCircleException("role, permissionGroup and permissions are required");
 		}
 		if (input.role() == CircleRole.CAPTAIN && input.permissionGroup() != CirclePermissionGroup.ALL) {
 			throw new InvalidCircleException("A Captain has the permission group ALL");
+		}
+	}
+
+	/** SHARE is not granted in this stage: no endpoint grants or checks it, so a request that names it is refused. */
+	private static void refuseShare(List<CirclePermission> permissions) {
+		if (permissions != null && permissions.contains(CirclePermission.SHARE)) {
+			throw new InvalidCircleException("SHARE cannot be granted in this stage");
 		}
 	}
 
