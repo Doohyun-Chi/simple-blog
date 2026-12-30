@@ -2392,6 +2392,202 @@ paths:
           description: >
             No circle has this slug, the requester is not a member, or the post has no link to this circle. The response body is
             not part of the contract.
+  /public/api/v1/post/{slug}/comments:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The current slug of the post, encoded as in the GET operation of /public/api/v1/post/{slug}.
+        schema:
+          type: string
+    get:
+      summary: List the comment threads of a post
+      description: >
+        Lists the threads of the post, oldest first: each root comment with its replies in the order they were made. The post
+        must be linked to a circle (see /public/api/v1/circles/{slug}/posts), and the requester must hold COMMENT in a circle it
+        is linked to. A requester who is a member of none of the linked circles, and a post with no link, are answered 404; a
+        member without COMMENT is answered 403. The query `resolved` keeps only the threads whose root is resolved (true) or not
+        resolved (false); left out, every thread is listed. A read does not change the post.
+      operationId: listOfPostComments
+      tags:
+        - Comments
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: resolved
+          in: query
+          required: false
+          description: true for resolved threads only, false for unresolved threads only; left out for all.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: The threads of the post
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentThreadList'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in, but the requester is a member without COMMENT. The response body is not part of the contract.
+        '404':
+          description: >
+            No row in tb_post has the path slug, the post is not linked to a circle, or the requester is not a member of a circle it
+            is linked to. The response body is not part of the contract.
+    post:
+      summary: Add an inline comment on a text of the post
+      description: >
+        Adds a root comment on the text `anchorText` of the post. The body must carry the `version` the client read. The server
+        finds `anchorText` in the body, at `position` when it is given, otherwise the text must occur once in its paragraph; it
+        turns that text into a comment link `https://{domain}/comment/{anchor-key}` and saves the body. The save keeps the
+        version, the modified time and the modified source of the post. The comment and the body change are saved together, and
+        a refused request changes nothing. The requester must hold COMMENT in a circle the post is linked to, under the rules of
+        the GET operation of this path. A body that is not the one the client read, or an `anchorText` that does not identify
+        one place in the body, is answered 409 with the latest post (`PostConflict`); nothing is saved.
+      operationId: createPostComment
+      tags:
+        - Comments
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+      responses:
+        '201':
+          description: The comment, and the version of the post, which is unchanged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentCreation'
+        '400':
+          description: >
+            A required field is missing, the comment is empty or longer than 4000 characters, or the version is missing. The response body
+            is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is a member without COMMENT. The response body is not part
+            of the contract.
+        '404':
+          description: >
+            No row in tb_post has the path slug, the post is not linked to a circle, or the requester is not a member of a circle it
+            is linked to. The response body is not part of the contract.
+        '409':
+          description: >
+            The body changed since the client read it (the body `version` differs), or `anchorText` does not identify one place in
+            the body. The body is `PostConflict`, the latest post, and nothing was saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostConflict'
+  /public/api/v1/post/{slug}/comments/{commentId}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The current slug of the post, encoded as in the GET operation of /public/api/v1/post/{slug}.
+        schema:
+          type: string
+      - name: commentId
+        in: path
+        required: true
+        description: The id of the comment, as in Comment.id.
+        schema:
+          type: integer
+          format: int64
+    put:
+      summary: Resolve or reopen a comment thread
+      description: >
+        Sets `resolved` of a root comment, which is the state of its whole thread. Only the author of the post and the author of
+        the root comment may set it; any other requester is answered 403. A reply id is answered 400, because the state belongs to
+        the root. The body of the post is not changed. The requester must hold COMMENT under the rules of the GET operation of
+        /public/api/v1/post/{slug}/comments, and a requester outside the linked circles is answered 404.
+      operationId: updateCommentResolved
+      tags:
+        - Comments
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentUpdateInput'
+      responses:
+        '200':
+          description: The comment with its new state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          description: resolved is missing or is not a boolean, or the id is a reply. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, the requester is a member without COMMENT, or the requester is neither
+            the author of the post nor the author of the root comment. The response body is not part of the contract.
+        '404':
+          description: No such comment on this post, or the requester is outside the linked circles. The response body is not part of the contract.
+  /public/api/v1/post/{slug}/comments/{commentId}/replies:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The current slug of the post, encoded as in the GET operation of /public/api/v1/post/{slug}.
+        schema:
+          type: string
+      - name: commentId
+        in: path
+        required: true
+        description: The id of the root comment, as in Comment.id.
+        schema:
+          type: integer
+          format: int64
+    post:
+      summary: Reply to a root comment
+      description: >
+        Adds a reply to the root comment, which is its thread's only level of replies: a reply to a reply is answered 400. The
+        reply is saved with the author and the writer kind of the requester. The body of the post is not changed. The requester
+        must hold COMMENT under the rules of the GET operation of /public/api/v1/post/{slug}/comments.
+      operationId: createCommentReply
+      tags:
+        - Comments
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentReplyInput'
+      responses:
+        '201':
+          description: The reply
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          description: >
+            The comment is missing or empty or longer than 4000 characters, or the id is a reply. The response body is not part of the
+            contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is a member without COMMENT. The response body is not part
+            of the contract.
+        '404':
+          description: >
+            No such root comment on this post, or the requester is outside the linked circles. The response body is not part of the
+            contract.
 components:
   securitySchemes:
     sessionCookie:
@@ -2408,6 +2604,141 @@ components:
           type: integer
           format: int64
           description: The id of the post to publish to the circle, as in PostSummary.id. The post must be the requester's own.
+    CommentInput:
+      type: object
+      required:
+        - version
+        - anchorText
+        - comment
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The version of the post the client read (PostBody.version). A save with another version is answered 409.
+        anchorText:
+          type: string
+          minLength: 1
+          description: The text the writer selected, inside one paragraph of the body, without markup.
+        position:
+          type: integer
+          minimum: 0
+          description: >
+            The character offset of anchorText in the body as stored (PostBody.content). Given, it picks the occurrence of anchorText
+            at this place; left out, anchorText must occur once in its paragraph.
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: The comment, in Markdown, at most 4000 characters.
+    CommentReplyInput:
+      type: object
+      required:
+        - comment
+      properties:
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: The reply, in Markdown, at most 4000 characters.
+    CommentUpdateInput:
+      type: object
+      required:
+        - resolved
+      properties:
+        resolved:
+          type: boolean
+          description: true resolves the thread of the root comment; false reopens it.
+    Comment:
+      type: object
+      required:
+        - id
+        - parentId
+        - anchorUrl
+        - anchorText
+        - authorKind
+        - author
+        - comment
+        - resolved
+        - createdDate
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: tb_post_inline_comment.id, the comment id.
+        parentId:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: The id of the root comment; null for a root comment.
+        anchorUrl:
+          type:
+            - string
+            - 'null'
+          description: The comment link `https://{domain}/comment/{anchor-key}` of a root comment; null for a reply.
+        anchorText:
+          type:
+            - string
+            - 'null'
+          description: The text the root comment was made on, as it was when the comment was made; null for a reply.
+        authorKind:
+          type: string
+          enum:
+            - USER
+            - AGENT
+          description: >
+            Who wrote the comment: the signed-in user, or an agent acting with the MCP key of a user.
+        author:
+          type:
+            - string
+            - 'null'
+          description: >
+            The nick name of the writer, the rule of PostBody.author: null when none is set. An agent's comment carries the nick
+            name of the owner of the key.
+        comment:
+          type: string
+          description: The comment, in Markdown.
+        resolved:
+          type: boolean
+          description: Whether the thread of the root comment is resolved. A reply carries the state of its root.
+        createdDate:
+          type: string
+          format: date-time
+          description: The time the comment was made, in KST.
+    CommentThread:
+      type: object
+      required:
+        - comment
+        - replies
+      properties:
+        comment:
+          $ref: '#/components/schemas/Comment'
+        replies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+    CommentThreadList:
+      type: object
+      required:
+        - threads
+      properties:
+        threads:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommentThread'
+    CommentCreation:
+      type: object
+      required:
+        - comment
+        - version
+      properties:
+        comment:
+          $ref: '#/components/schemas/Comment'
+        version:
+          type: integer
+          format: int64
+          description: The version of the post after the save. A comment does not change it, so it is the version the client sent.
     CircleCoeditInput:
       type: object
       required:
