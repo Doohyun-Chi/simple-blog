@@ -77,6 +77,15 @@ class CircleCoeditTests {
 	}
 
 	@Test
+	void aCoEditorOfOneLinkedCircleEditsTheBodyWhileThePostIsLinkedToAnother() throws Exception {
+		setCoedit(true);
+		this.jdbcTemplate.update("insert into tb_circle_post (POST_ID, CIRCLE_ID, LISTED_DATETIME, ALLOW_COEDIT) values (10, 1,"
+				+ " '2026-12-02 00:00:00', false)");
+		this.mockMvc.perform(saveAs(105, TITLE, "edited across two circles", 0L)).andExpect(status().isOk());
+		assertThat(contentOf(10)).isEqualTo("edited across two circles");
+	}
+
+	@Test
 	void aMemberWithoutEditIsRefusedTheBodyEvenWithTheSetting() throws Exception {
 		setCoedit(true);
 		this.mockMvc.perform(saveAs(103, TITLE, "new body", 0L)).andExpect(status().isForbidden());

@@ -17,6 +17,7 @@ import com.simpleblog.exception.NotPostAuthorException;
 import com.simpleblog.exception.PostConflictException;
 import com.simpleblog.exception.PostNotFoundException;
 import com.simpleblog.repository.CircleMemberRepository;
+import com.simpleblog.repository.CircleRepository;
 import com.simpleblog.repository.CirclePostRepository;
 import com.simpleblog.repository.PostRepository;
 import com.simpleblog.service.UserService;
@@ -39,18 +40,22 @@ public class PostAccess {
 
 	private final CircleMemberRepository memberRepository;
 
+	private final CircleRepository circleRepository;
+
 	public PostAccess(PostRepository postRepository, SlugEncoder slugEncoder, UserService userService,
-			CirclePostRepository linkRepository, CircleMemberRepository memberRepository) {
+			CirclePostRepository linkRepository, CircleMemberRepository memberRepository, CircleRepository circleRepository) {
 		this.postRepository = postRepository;
 		this.slugEncoder = slugEncoder;
 		this.userService = userService;
 		this.linkRepository = linkRepository;
 		this.memberRepository = memberRepository;
+		this.circleRepository = circleRepository;
 	}
 
 	/** The post with this slug when the requester may change its body and the version is the current one: a body-only change. */
 	public Post bodyEditable(String slug, long version) {
 		Post post = foundOf(slug);
+		lockLinkedCircles(post);
 		requireBodyRight(post, rightsOf(post, this.userService.currentViewerId()), slug);
 		requireVersion(post, version);
 		return post;
@@ -59,6 +64,7 @@ public class PostAccess {
 	/** The post with this slug for an update of its fields: body right, the fields the requester may change, then the version. */
 	public Post updatable(String slug, PostInput input) {
 		Post post = foundOf(slug);
+		lockLinkedCircles(post);
 		PostRights rights = rightsOf(post, this.userService.currentViewerId());
 		requireBodyRight(post, rights, slug);
 		requireChangedFieldsAllowed(post, input, rights);
@@ -97,6 +103,13 @@ public class PostAccess {
 			return PostRights.MANAGER;
 		}
 		return new PostRights(link.allowCoedit() && member.can(CirclePermission.EDIT), false);
+	}
+
+	/** Locks the circles the post is linked to, in ascending id order, before any right is read: the project's lock order. */
+	private void lockLinkedCircles(Post post) {
+		this.linkRepository.listOfCircleIdsOf(post.id()).stream()
+			.sorted()
+			.forEach(this.circleRepository::lockedById);
 	}
 
 	private Post foundOf(String slug) {
