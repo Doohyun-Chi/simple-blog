@@ -1929,8 +1929,8 @@ paths:
                 $ref: '#/components/schemas/CircleMember'
         '400':
           description: >
-            userId is missing, or the permission group or an extra permission is not one of the listed values. The response
-            body is not part of the contract.
+            userId is missing, or the permission group or an extra permission is not one of the listed values, or the extra
+            permissions contain SHARE. The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
@@ -1986,8 +1986,8 @@ paths:
                 $ref: '#/components/schemas/CircleMember'
         '400':
           description: >
-            A value is missing or not one of the listed values, or the role is CAPTAIN with a permission group other than
-            ALL. The response body is not part of the contract.
+            A value is missing or not one of the listed values, the extra permissions contain SHARE, or the role is CAPTAIN with a
+            permission group other than ALL. The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
@@ -2317,6 +2317,8 @@ components:
         permissions:
           type: array
           default: []
+          description: >
+            The extra permissions. SHARE is refused with 400: no endpoint of this stage grants it.
           items:
             $ref: '#/components/schemas/CirclePermission'
     CircleMemberUpdate:
@@ -2332,6 +2334,8 @@ components:
           $ref: '#/components/schemas/CirclePermissionGroup'
         permissions:
           type: array
+          description: >
+            The extra permissions. SHARE is refused with 400: no endpoint of this stage grants it.
           items:
             $ref: '#/components/schemas/CirclePermission'
     Identity:
