@@ -93,7 +93,7 @@ class McpCommentToolsTests {
 		this.jdbcTemplate.update("update tb_post set status = 'private' where id = 10");
 		asUser(104).call("list_post_comments", "{\"slug\": \"draft-of-editor\"}")
 			.andExpect(jsonPath("$.result.isError").value(true))
-			.andExpect(jsonPath("$.result.content[0].text").value("No post or page has the slug: draft-of-editor"));
+			.andExpect(jsonPath("$.result.content[0].text").value("No published post with slug: draft-of-editor"));
 	}
 
 	@Test

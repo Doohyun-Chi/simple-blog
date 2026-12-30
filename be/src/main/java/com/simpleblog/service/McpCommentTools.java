@@ -38,25 +38,15 @@ public class McpCommentTools {
 
 	/** The threads of the post in the order of their comment links in the body; a thread without a link comes last. */
 	public CommentThreadList listComments(String slug, Boolean resolved) {
-		PostBody body = visible(slug);
+		PostBody body = this.postService.postBody(slug);
 		CommentThreadList threads = withRight(() -> this.commentService.threadsOf(slug, resolved));
 		return new CommentThreadList(inBodyOrder(threads.threads(), body.content()));
 	}
 
 	/** A reply to a root comment, saved with the key's user as its author and the kind AGENT. */
 	public Comment reply(String slug, long commentId, String comment) {
-		visible(slug);
+		this.postService.postBody(slug);
 		return withRight(() -> this.commentService.reply(slug, commentId, new CommentReplyInput(comment), AuthorKind.AGENT));
-	}
-
-	/** The post when the key's user may see it; otherwise it is as if it did not exist, with the text the spec gives. */
-	private PostBody visible(String slug) {
-		try {
-			return this.postService.postBody(slug);
-		}
-		catch (PostNotFoundException ex) {
-			throw new McpToolException("No post or page has the slug: " + slug);
-		}
 	}
 
 	private <T> T withRight(Supplier<T> action) {
