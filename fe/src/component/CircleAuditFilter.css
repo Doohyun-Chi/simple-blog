@@ -1,0 +1,12 @@
+.circle-audit-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.circle-audit-filter label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
