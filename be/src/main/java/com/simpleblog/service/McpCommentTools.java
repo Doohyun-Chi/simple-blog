@@ -60,7 +60,9 @@ public class McpCommentTools {
 
 	private static List<CommentThread> inBodyOrder(List<CommentThread> threads, String content) {
 		List<String> keys = CommentAnchors.keysInOrder(content);
-		return threads.stream().sorted(Comparator.comparingInt((CommentThread thread) -> positionOf(thread, keys))).toList();
+		return threads.stream()
+				.sorted(Comparator.comparingInt((CommentThread thread) -> positionOf(thread, keys)))
+				.toList();
 	}
 
 	private static int positionOf(CommentThread thread, List<String> keys) {
