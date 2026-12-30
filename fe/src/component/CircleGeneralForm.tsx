@@ -11,6 +11,11 @@ interface CircleGeneralFormProps {
   onSaved: (circle: Circle) => void
 }
 
+/** Whether the circle has a description to show. */
+function hasDescOf(circle: Circle): boolean {
+  return circle.desc !== null
+}
+
 /** The general information of a circle: name, description and the co-editing default. Only a Captain changes them. */
 export function CircleGeneralForm({ circle, onSaved }: CircleGeneralFormProps) {
   const editable = showsCaptainControls(circle)
@@ -36,7 +41,7 @@ export function CircleGeneralForm({ circle, onSaved }: CircleGeneralFormProps) {
     return (
       <section className="circle-general" aria-label="써클 일반 정보">
         <Text variant="heading">{circle.name}</Text>
-        {circle.desc !== null && <p className="circle-general-desc">{circle.desc}</p>}
+        {hasDescOf(circle) && <p className="circle-general-desc">{circle.desc}</p>}
         <Text variant="small">공동 편집 기본값: {circle.allowCoedit ? '허용' : '허용 안 함'}</Text>
       </section>
     )

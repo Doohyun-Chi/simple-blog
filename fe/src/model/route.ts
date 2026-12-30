@@ -136,13 +136,13 @@ export function isEditorRoute(route: Route): boolean {
   return route.kind === 'write' || route.kind === 'edit'
 }
 
+/** The routes that take the whole width: no info area beside them. */
+const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle'])
+
 /**
  * Whether the info area is shown beside the content: not for the editor, the bookshelf, the bookmark page and the personalization
  * page, which take the whole width.
  */
-/** The routes that take the whole width: no info area beside them. */
-const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle'])
-
 export function hasAside(route: Route): boolean {
   return !isEditorRoute(route) && !FULL_WIDTH_KINDS.has(route.kind)
 }

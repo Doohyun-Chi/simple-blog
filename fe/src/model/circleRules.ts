@@ -24,3 +24,17 @@ export function showsRemoveControl(circle: Circle): boolean {
 export function showsCaptainControls(circle: Circle): boolean {
   return isCaptain(circle)
 }
+
+/**
+ * The extra permissions a Captain may check on a member. SHARE is left out: the server refuses it, since no endpoint of this stage
+ * grants or checks it.
+ */
+export const GRANTABLE_PERMISSIONS: CirclePermission[] = [
+  CirclePermission.VIEW,
+  CirclePermission.COMMENT,
+  CirclePermission.EDIT,
+  CirclePermission.PUBLISH,
+  CirclePermission.INVITE,
+  CirclePermission.ADD,
+  CirclePermission.REMOVE,
+]

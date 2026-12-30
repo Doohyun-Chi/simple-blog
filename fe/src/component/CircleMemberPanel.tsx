@@ -1,5 +1,5 @@
 import { Text } from 'design-system'
-import { type Circle } from '../model/Circle.ts'
+import { type Circle, type CircleMember } from '../model/Circle.ts'
 import { showsAddBox, showsCaptainControls, showsRemoveControl } from '../model/circleRules.ts'
 import { useCircleMembers } from '../model/useCircleMembers.ts'
 import { CircleMemberAddBox } from './CircleMemberAddBox.tsx'
@@ -9,6 +9,11 @@ import './CircleMemberPanel.css'
 
 interface CircleMemberPanelProps {
   circle: Circle
+}
+
+/** Changes when the server values change, so a row starts its draft again from them. */
+function memberKeyOf(member: CircleMember): string {
+  return [member.userId, member.role, member.permissionGroup, member.permissions.join(',')].join(':')
 }
 
 /** The members of a circle: each member's nick name, role, group and extra permissions, then the add box for ADD holders. */
@@ -22,7 +27,7 @@ export function CircleMemberPanel({ circle }: CircleMemberPanelProps) {
       {members.state === 'loaded' && (
         <ul className="circle-member-list">
           {members.value.members.map((member) => (
-            <CircleMemberRow key={member.userId} member={member} captain={showsCaptainControls(circle)}
+            <CircleMemberRow key={memberKeyOf(member)} member={member} captain={showsCaptainControls(circle)}
               canRemove={showsRemoveControl(circle)} onChange={(update) => change(member.userId, update)}
               onRemove={() => remove(member.userId)} />
           ))}
