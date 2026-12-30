@@ -3542,7 +3542,8 @@ components:
         allowCoedit:
           type: boolean
           description: >
-            the allow_coedit of the circle link of this post; present only while the post is linked to a circle (absent otherwise).
+            the allow_coedit of the circle link of this post; present only while the post is linked to exactly one circle (absent
+            when it is linked to none or to several).
           examples:
             - true
         author:
