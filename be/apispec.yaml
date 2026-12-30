@@ -2122,10 +2122,10 @@ paths:
         a member also gets an invitation; it is refused at acceptance with 409. The mail holds the circle's name and description,
         the inviter's nick name, and the join link, which is the path /circle/gate with the query parameter token set to the one-time
         token, under the frontend's base address of the environment. It holds no post content. The tokens are stored only as hashes.
-        If the mail for an address cannot be sent, the request stops at once with 503: the addresses handled before it keep their
-        new valid tokens, and the failed address and the ones after it keep their previous pending invitations, unchanged. The
-        same request can be sent again safely. The pending
-        invitations are kept, and the same request can be sent again.
+        Each address's invitation is saved and committed before its mail is sent. If the mail for an address cannot be sent, that
+        address keeps its new pending invitation, which was never mailed, and the request stops at once with 503. The addresses
+        before it were mailed with their new tokens; the addresses after it keep their previous pending invitations, unchanged.
+        The same request can be sent again safely.
       operationId: createCircleInvitations
       tags:
         - Circles
@@ -2158,8 +2158,9 @@ paths:
           description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
         '503':
           description: >
-            The mail for an address could not be sent, and the request stopped there. The addresses handled before it keep their new
-            tokens; the failed address and the later ones keep their previous pending invitations. The same request can be sent again.
+            The mail for an address could not be sent, and the request stopped there. The failed address keeps its new pending
+            invitation, which was never mailed; the addresses before it were mailed; the later ones keep their previous pending
+            invitations. The same request can be sent again.
   /public/api/v1/circle-invitations/{token}/membership:
     parameters:
       - name: token
