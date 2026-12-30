@@ -798,7 +798,7 @@ paths:
         characters it has, so rows migrated from WordPress can be updated.
         The body (content) may be updated when PostBody.canEditBody is true for the requester: the author; the Captain of a
         circle the post is linked to (canManage); a member of a linked circle whose link row carries allow_coedit true and who holds
-        EDIT in that circle; or the Captain of a linked circle when the author is not a member of it. The title, slug, hashTags and
+        EDIT in that circle. The title, slug, hashTags and
         status may be changed only when PostBody.canManage is true. A changed value without that right is answered 403; a value equal
         to the stored one passes. Every other requester is answered 403. Every row is a post or a page.
         The body must carry the `version` the client read (`PostBody.version`). It is compared with tb_post.version right after the
@@ -3529,8 +3529,7 @@ components:
           type: boolean
           description: >
             Whether the requester may update the body (content) of this row: canManage, or a member of a linked circle whose link
-            carries allow_coedit true and who holds EDIT in that circle, or the Captain of a linked circle when the author is not a
-            member of it. false for an anonymous visitor.
+            carries allow_coedit true and who holds EDIT in that circle. false for an anonymous visitor.
           examples:
             - false
         canManage:
