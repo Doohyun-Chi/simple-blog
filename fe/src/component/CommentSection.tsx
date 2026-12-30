@@ -1,4 +1,5 @@
 import { Button } from 'design-system'
+import { IconMessages } from '@tabler/icons-react'
 import { type FC, type RefObject, useState } from 'react'
 import type { CommentThread } from '../model/Comment.ts'
 import { useCommentLinks } from '../model/useCommentLinks.ts'
@@ -36,7 +37,7 @@ export const CommentSection: FC<CommentSectionProps> = ({ slug, bodyRef, content
   }
   return (
     <>
-      <Button size="sm" variant="secondary" onClick={() => updateOpen(true)}>토론 보기 ({threads.length})</Button>
+      <Button variant="link" size="sm" icon={IconMessages} onClick={() => updateOpen(true)}>토론 ({threads.length})</Button>
       {open && <CommentDiscussion threads={threads} onPick={pick} onClose={() => updateOpen(false)} />}
     </>
   )
