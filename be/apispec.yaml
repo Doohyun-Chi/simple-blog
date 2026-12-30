@@ -790,8 +790,9 @@ paths:
         publish records the publish date (tb_post.published_datetime); it is kept when the post goes back to draft, so
         publishing it again does not change it.
         A post linked to a circle (see /public/api/v1/circles/{slug}/posts) is private and stays private while it is linked: a body
-        that carries a status is refused with 409 whatever its value, and the status changes only when the post is unlinked from
-        every circle. Its title, slug and content are updated as before.
+        that carries a status (draft, publish or private) is refused with 409, and the status changes only when the post is
+        unlinked from every circle. A body with a status of any other value is answered 400, as before. Its title, slug and
+        content are updated as before.
         If the body slug differs from the path slug, the post is renamed; the old slug no longer resolves, and the new slug
         must follow the slug rule of PostInput; the post_slug of the bookmarks of the post follows it. A body slug equal to the path slug keeps the slug as it is, whatever
         characters it has, so rows migrated from WordPress can be updated.
@@ -799,7 +800,10 @@ paths:
         The body must carry the `version` the client read (`PostBody.version`). It is compared with tb_post.version right after the
         author check, before anything else changes; when they differ nothing is saved and the answer is 409 with the latest
         post (`PostConflict`). A save that races another one between its read and its write is answered the same way. A body
-        without `version` is rejected with 400, there is no transition period. A successful save adds 1 to the version and records
+        without `version` is rejected with 400, there is no transition period. The checks run in this order: the version is
+        present and well formed (400); the author and the post are checked (403, 404); the version is compared (409); a status
+        of a post linked to a circle is refused (409); the fields are checked (400); a slug used by another post is refused (409).
+        A successful save adds 1 to the version and records
         `modifiedSource` `editor`.
       operationId: updatePost
       tags:
