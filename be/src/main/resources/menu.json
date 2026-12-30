@@ -32,6 +32,13 @@
     "uri": "/books"
   },
   {
+    "icon": "user",
+    "label": "써클",
+    "type": "uri",
+    "uri": "/circle",
+    "signedIn": true
+  },
+  {
     "icon": "list",
     "label": "How-To",
     "type" : "collection",
