@@ -2318,9 +2318,9 @@ paths:
       description: >
         Removes the link between the post and the circle; the post itself is not deleted. The requester must be the author of the
         post or hold PUBLISH in the circle. The circle row is locked before the permission is read. When no circle link remains,
-        the post's status becomes 'draft'; when links to other circles remain, it stays 'private'. The members of the other circles keep reading it. A non-member is answered 404; a
-        member who is neither the author nor a PUBLISH holder is answered 403; a post with no link to this circle, or an unknown
-        id, is answered 404.
+        the post's status becomes 'draft'; when links to other circles remain, it stays 'private'. The members of the other
+        circles keep reading it. A non-member is answered 404; a member who is neither the author nor a PUBLISH holder is
+        answered 403; a post with no link to this circle, or an unknown id, is answered 404.
       operationId: deleteCirclePost
       tags:
         - Circles
