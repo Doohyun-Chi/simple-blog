@@ -152,6 +152,11 @@
   margin-left: auto;
 }
 
+/* The text is 1em of the date line, not the small size of the button. */
+.post-article-discussion .comment-discussion-button {
+  font-size: 1em;
+}
+
 .post-article-discussion + .like-button-meta {
   margin-left: 0;
 }

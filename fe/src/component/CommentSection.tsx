@@ -37,7 +37,7 @@ export const CommentSection: FC<CommentSectionProps> = ({ slug, bodyRef, content
   }
   return (
     <>
-      <Button variant="link" size="sm" icon={IconMessages} onClick={() => updateOpen(true)}>토론 ({threads.length})</Button>
+      <Button className="comment-discussion-button" variant="link" size="sm" icon={IconMessages} onClick={() => updateOpen(true)}>토론 ({threads.length})</Button>
       {open && <CommentDiscussion threads={threads} onPick={pick} onClose={() => updateOpen(false)} />}
     </>
   )
