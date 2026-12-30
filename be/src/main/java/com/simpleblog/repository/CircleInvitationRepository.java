@@ -16,6 +16,10 @@ public interface CircleInvitationRepository extends JpaRepository<CircleInvitati
 	@Query("select i from CircleInvitation i where i.tokenHash = :tokenHash")
 	Optional<CircleInvitation> lockedByTokenHash(String tokenHash);
 
+	/** The circle of the invitation with this token hash, read without a lock: the circle is locked before the invitation row. */
+	@Query("select i.circleId from CircleInvitation i where i.tokenHash = :tokenHash")
+	Optional<Long> circleIdOf(String tokenHash);
+
 	/** Removes the pending invitations of one address in one circle, so that a new one replaces them. Used ones stay. */
 	@Modifying
 	@Query("delete from CircleInvitation i where i.circleId = :circleId and i.email = :email and i.usedDatetime is null")

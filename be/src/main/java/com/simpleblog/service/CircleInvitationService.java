@@ -85,15 +85,15 @@ public class CircleInvitationService {
 	/** Makes the requester a CREW member with EDITOR, then marks the invitation used. Checked in the order the spec states. */
 	@Transactional
 	public CircleInfo accept(String token, long userId) {
-		CircleInvitation invitation = this.invitationRepository.lockedByTokenHash(CircleInvitationTokens.hashOf(token))
+		String tokenHash = CircleInvitationTokens.hashOf(token);
+		Circle circle = lockedCircleOf(tokenHash);
+		CircleInvitation invitation = this.invitationRepository.lockedByTokenHash(tokenHash)
 			.orElseThrow(() -> new CircleNotFoundException("No invitation has this token"));
 		LocalDateTime now = siteNow();
 		if (!invitation.isUsableAt(now)) {
 			throw new CircleGoneException("The invitation has expired or was already used");
 		}
 		requireInvitedEmail(invitation, userId);
-		Circle circle = this.circleRepository.findById(invitation.circleId())
-			.orElseThrow(() -> new CircleNotFoundException("No circle has this invitation"));
 		if (this.memberRepository.existsByCircleIdAndUserId(circle.id(), userId)) {
 			throw new CircleConflictException("The user is a member of the circle already");
 		}
@@ -101,6 +101,14 @@ public class CircleInvitationService {
 				CircleMember.of(circle.id(), userId, CircleRole.CREW, CirclePermissionGroup.EDITOR, EnumSet.noneOf(CirclePermission.class), now));
 		invitation.markUsed(now);
 		return CircleInfo.of(circle, member);
+	}
+
+	/** The circle of the token, locked before the invitation row: the order the invite writer uses too, so the two cannot deadlock. */
+	private Circle lockedCircleOf(String tokenHash) {
+		Long circleId = this.invitationRepository.circleIdOf(tokenHash)
+			.orElseThrow(() -> new CircleNotFoundException("No invitation has this token"));
+		return this.circleRepository.lockedById(circleId)
+			.orElseThrow(() -> new CircleNotFoundException("No circle has this invitation"));
 	}
 
 	private void requireInvitedEmail(CircleInvitation invitation, long userId) {

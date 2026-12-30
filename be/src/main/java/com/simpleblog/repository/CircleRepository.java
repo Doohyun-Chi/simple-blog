@@ -30,6 +30,11 @@ public interface CircleRepository extends Repository<Circle, Long> {
 	@Query("select c from Circle c where c.slug = :slug")
 	Optional<Circle> lockedBySlug(String slug);
 
+	/** The circle with this id, locked: the invitation accept locks it before the invitation row, as the invite writer does. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select c from Circle c where c.id = :id")
+	Optional<Circle> lockedById(Long id);
+
 	/** The circles with one of these ids, by name, then id. */
 	@Query("select c from Circle c where c.id in :ids order by c.name, c.id")
 	List<Circle> listOfCirclesIn(Collection<Long> ids);
