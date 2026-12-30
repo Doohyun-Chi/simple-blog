@@ -1,0 +1,27 @@
+.circle-general {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.circle-general-desc,
+.circle-general-desc-input {
+  white-space: pre-wrap;
+}
+
+.circle-general-desc-input {
+  min-height: 6rem;
+  width: 100%;
+  font: inherit;
+}
+
+.circle-general-coedit {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.circle-general-actions {
+  display: flex;
+  justify-content: flex-end;
+}

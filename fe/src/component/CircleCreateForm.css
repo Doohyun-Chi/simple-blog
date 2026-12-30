@@ -1,0 +1,22 @@
+.circle-create {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.circle-create-desc {
+  min-height: 6rem;
+  width: 100%;
+  font: inherit;
+}
+
+.circle-create-coedit {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.circle-create-actions {
+  display: flex;
+  justify-content: flex-end;
+}

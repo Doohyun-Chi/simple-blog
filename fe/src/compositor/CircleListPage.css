@@ -1,0 +1,13 @@
+.circle-list-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.circle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}

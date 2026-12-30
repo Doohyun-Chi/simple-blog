@@ -1,5 +1,6 @@
 import { HOME_TAB_PARAM, HomeTab, homeTabOf } from './HomeTab.ts'
 import { DEFAULT_POST_QUERY_TYPE, type PostQueryType, postQueryTypeOf, type PostStarter, PostType } from './Post.ts'
+import { CircleTab } from './Circle.ts'
 
 export type Route =
   | { kind: 'home'; tab: HomeTab }
@@ -10,6 +11,8 @@ export type Route =
   | { kind: 'user' }
   | { kind: 'bookmark' }
   | { kind: 'tags' }
+  | { kind: 'circles' }
+  | { kind: 'circle'; slug: string; tab: CircleTab }
   | { kind: 'edit'; slug: string }
   | { kind: 'search'; queryType: PostQueryType; query: string }
   | { kind: 'notFound'; path: string }
@@ -32,8 +35,14 @@ export const BOOKMARK_PATH = '/bookmark'
 /** The tag cloud, linked as `태그` from the navigation. */
 export const TAGS_PATH = '/tags'
 
+/** The circle list and the creation form, linked from the navigation. */
+export const CIRCLE_PATH = '/circle'
+
 /** Matches /edit/{slug}: the area for revising an existing post, linked as `편집하기` from the post. */
 const EDIT_PATH = /^\/edit\/([^/]+)\/?$/
+
+/** Matches /circle/{slug} and /circle/{slug}/members, with an optional trailing slash. */
+const CIRCLE_SLUG_PATH = /^\/circle\/([^/]+)(\/members)?\/?$/
 
 /** Post search results: /search?query={query}&queryType={queryType}. The parameter names follow be/apispec.yaml. */
 const SEARCH_PATH = /^\/search\/?$/
@@ -58,7 +67,7 @@ function homeRoute(pathname: string, search: string): Route | null {
 }
 
 /** A route at a fixed path, with or without a trailing slash. */
-function fixedRoute(path: string, kind: 'list' | 'books' | 'user' | 'bookmark' | 'tags'): RouteMatcher {
+function fixedRoute(path: string, kind: 'list' | 'books' | 'user' | 'bookmark' | 'tags' | 'circles'): RouteMatcher {
   return (pathname) => (trimmedPath(pathname) === path ? { kind } : null)
 }
 
@@ -104,8 +113,10 @@ const ROUTE_MATCHERS: RouteMatcher[] = [
   fixedRoute(USER_PATH, 'user'),
   fixedRoute(BOOKMARK_PATH, 'bookmark'),
   fixedRoute(TAGS_PATH, 'tags'),
+  fixedRoute(CIRCLE_PATH, 'circles'),
   searchRoute,
   slugRoute(EDIT_PATH, 1, (_match, slug) => ({ kind: 'edit', slug })),
+  slugRoute(CIRCLE_SLUG_PATH, 1, (match, slug) => ({ kind: 'circle', slug, tab: match[2] ? CircleTab.MEMBERS : CircleTab.GENERAL })),
   slugRoute(CONTENT_PATH, SLUG_INDEX, (match, slug) => ({ kind: 'content', type: match[TYPE_INDEX] as PostType, slug })),
 ]
 
@@ -129,8 +140,11 @@ export function isEditorRoute(route: Route): boolean {
  * Whether the info area is shown beside the content: not for the editor, the bookshelf, the bookmark page and the personalization
  * page, which take the whole width.
  */
+/** The routes that take the whole width: no info area beside them. */
+const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle'])
+
 export function hasAside(route: Route): boolean {
-  return !isEditorRoute(route) && route.kind !== 'books' && route.kind !== 'user' && route.kind !== 'bookmark'
+  return !isEditorRoute(route) && !FULL_WIDTH_KINDS.has(route.kind)
 }
 
 /** Builds the URL path for writing a new post, starting from a title and slug when given. */
@@ -170,6 +184,16 @@ export function returnPathOf(referrer: string, origin: string): string {
 /** Builds the URL path for a piece of content, encoding the slug so non-ASCII slugs stay valid. */
 export function contentPath(type: PostType, slug: string): string {
   return `/${type}/${encodeURIComponent(slug)}`
+}
+
+/** Builds the URL path of a circle, encoding its slug. */
+export function circlePathOf(slug: string): string {
+  return `${CIRCLE_PATH}/${encodeURIComponent(slug)}`
+}
+
+/** Builds the URL path of one tab of a circle: its general screen, or its membership. */
+export function circleTabPathOf(slug: string, tab: CircleTab): string {
+  return tab === CircleTab.MEMBERS ? `${circlePathOf(slug)}/members` : circlePathOf(slug)
 }
 
 /** Builds the URL path for revising a post, encoding the slug like contentPath. */

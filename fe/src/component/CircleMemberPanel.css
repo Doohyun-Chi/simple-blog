@@ -1,0 +1,10 @@
+.circle-member-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.circle-member-list {
+  padding: 0;
+  list-style: none;
+}
