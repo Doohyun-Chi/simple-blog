@@ -44,7 +44,8 @@ export function PostWriter({ initial, contentType, starter, template, circle, ci
   const templateSave = useTemplateSave(save, templateKept)
   return (
     <Suspense fallback={<StatusMessage>편집기를 불러오는 중…</StatusMessage>}>
-      <PostEditor saveState={state} onSave={templateSave.save} onRemove={remove} initial={initial} contentType={contentType} circle={link} rights={rights ?? FULL_EDIT_RIGHTS}
+      <PostEditor saveState={state} onSave={templateSave.save} onRemove={remove} initial={initial} contentType={contentType}
+        circle={link} rights={rights ?? FULL_EDIT_RIGHTS}
         starter={starter} initialTemplate={template} templateInfo={templateSave.info} postVersion={postVersion} idleMinutes={idleMinutes} />
     </Suspense>
   )
