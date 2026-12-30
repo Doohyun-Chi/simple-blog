@@ -118,6 +118,22 @@ paths:
         (`~~17~~`) still has its number. A row is not split into cells: it is the line as written. There is no tool that
         writes a decision: a row is added with `update_post_section` in mode `append`.
 
+        - `list_post_comments` (`ListPostCommentsArguments`): the comment threads of a post, each root comment with its replies,
+        as `GET /public/api/v1/post/{slug}/comments` of apispec.yaml. The threads are in the order of their comment links in the
+        body, the first link first; a thread with no link in the body (a comment on the whole post) comes last, in the order it
+        was made. `resolved` keeps only the resolved or the unresolved threads, as that operation's query does. It answers
+        `CommentThreadList`. A post the key's user cannot see is refused with `isError` true and the text `No post or page has
+        the slug: {slug}`, as `read_post` does. A visible post whose comments the key's user may not read, because it is not
+        linked to a circle or the key's user holds no COMMENT in the linked circles, is refused with `isError` true and the
+        text `The key's user has no comment right on this post.`, the same for both reasons.
+
+        - `reply_post_comment` (`ReplyPostCommentArguments`): adds a reply to a root comment of a post, as `POST
+        /public/api/v1/post/{slug}/comments/{commentId}/replies` of apispec.yaml. `commentId` is the id of the root comment,
+        as `list_post_comments` gives it; a reply to a reply is sent with the id of its root, so the id of a reply is refused
+        with `isError` true, and so is a `commentId` that no comment of the post has. The reply is saved with the key's user as
+        its author and `authorKind` `AGENT`; the body of the post is not changed. The same refusals as `list_post_comments`
+        apply. It answers `Comment`, the reply, not the thread.
+
 
         Sections. A section is an ATX heading line of the content (`#` to `######`, a space, the text) and every line
         after it up to the next heading of the same or a higher level (as many `#` or fewer), or the end of the content;
@@ -148,7 +164,7 @@ paths:
         among all posts and pages, and a saved post is cached and fed like one written in the editor. `content` is Markdown;
         an image is written as a link to its file URL, and there is no tool that uploads one. Both tools answer what the
         save decided as `PostWrite`, not the post: the client wrote the content, so it is not sent back. A tool lists
-        `annotations.readOnlyHint` in `tools/list`: true for the nine that read.
+        `annotations.readOnlyHint` in `tools/list`: true for the ten that read.
 
 
         A tool answers a `ToolResult`: `structuredContent` holds the data, and `content` holds the same data as one JSON
@@ -160,7 +176,8 @@ paths:
         section name no heading or more than one heading has, a `newHeading` that is not a heading of the level of the
         section or that another heading already has, a
         `content` that would change the structure outside the section or give a heading a name that another heading
-        already has, or an image that has no source. A call
+        already has, an image that has no source, a post whose comments the key's user may not read or reply to, or a
+        `commentId` that is a reply or no comment of the post. A call
         that is not shaped right, such as an unknown tool, a missing required argument (`baseVersion` too) or an argument of the wrong type,
         is a JSON-RPC error (-32602).
 
@@ -332,6 +349,27 @@ paths:
                       ids:
                         - 2
                         - 3
+              listPostComments:
+                value:
+                  jsonrpc: '2.0'
+                  id: 14
+                  method: tools/call
+                  params:
+                    name: list_post_comments
+                    arguments:
+                      slug: architecture-for-post-overwrite-protection
+                      resolved: false
+              replyPostComment:
+                value:
+                  jsonrpc: '2.0'
+                  id: 15
+                  method: tools/call
+                  params:
+                    name: reply_post_comment
+                    arguments:
+                      slug: architecture-for-post-overwrite-protection
+                      commentId: 2
+                      comment: 'The decision is kept; see row 3 of the Decision Log.'
       responses:
         '200':
           description: >
@@ -583,6 +621,58 @@ paths:
                       content:
                         - type: text
                           text: 'No image source has the slug: photo-3fa9c1d2'
+                commentThreads:
+                  value:
+                    jsonrpc: '2.0'
+                    id: 14
+                    result:
+                      isError: false
+                      structuredContent:
+                        threads:
+                          - comment:
+                              id: 2
+                              parentId: null
+                              anchorUrl: 'https://example.com/comment/3f2c9a1e-5b7d-4e8a-9c01-7d6e5f4a3b2c'
+                              anchorText: the decision is kept
+                              authorKind: USER
+                              author: reader
+                              comment: Why is the decision kept?
+                              resolved: false
+                              mine: false
+                              createdDate: '2026-12-20T10:00:00'
+                            replies: []
+                      content:
+                        - type: text
+                          text: '{"threads":[{"comment":{"id":2,...},"replies":[]}]}'
+                commentReply:
+                  value:
+                    jsonrpc: '2.0'
+                    id: 15
+                    result:
+                      isError: false
+                      structuredContent:
+                        id: 5
+                        parentId: 2
+                        anchorUrl: null
+                        anchorText: null
+                        authorKind: AGENT
+                        author: reader
+                        comment: 'The decision is kept; see row 3 of the Decision Log.'
+                        resolved: false
+                        mine: true
+                        createdDate: '2026-12-26T10:20:00'
+                      content:
+                        - type: text
+                          text: '{"id":5,"parentId":2,...}'
+                commentsRefused:
+                  value:
+                    jsonrpc: '2.0'
+                    id: 14
+                    result:
+                      isError: true
+                      content:
+                        - type: text
+                          text: 'The key''s user has no comment right on this post.'
                 unknownMethod:
                   value:
                     jsonrpc: '2.0'
@@ -711,8 +801,8 @@ components:
             The data of the tool, as `PostSummaries` (the lists), `PostContent` (`read_post`), `PostWrite` (`create_post`
             and `update_post`), `PostSectionStructure` (`read_post_section_structure`), `PostSection`
             (`read_post_section`), `PostVersion` (`update_post_section`), `PostChanges` (`read_post_changes`),
-            `PostDecisions` (`read_post_decisions`) or `MediaSource` (`read_media_source`). Absent when `isError` is
-            true.
+            `PostDecisions` (`read_post_decisions`), `MediaSource` (`read_media_source`), `CommentThreadList`
+            (`list_post_comments`) or `Comment` (`reply_post_comment`). Absent when `isError` is true.
         content:
           type: array
           description: The same data as one JSON text, or the reason of the failure.
@@ -828,6 +918,37 @@ components:
         slug:
           type: string
           description: The slug of the image, the last part of its URL `/public/api/v1/media/{slug}` in a post's Markdown.
+    ListPostCommentsArguments:
+      type: object
+      required:
+        - slug
+      properties:
+        slug:
+          type: string
+          description: The slug of the post, as for `read_post`.
+        resolved:
+          type: boolean
+          description: true keeps the resolved threads only, false the unresolved ones; left out, every thread.
+    ReplyPostCommentArguments:
+      type: object
+      required:
+        - slug
+        - commentId
+        - comment
+      properties:
+        slug:
+          type: string
+          description: The slug of the post, as for `read_post`.
+        commentId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The id of the root comment to reply to, as `list_post_comments` gives it in `Comment.id`.
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: The reply, in Markdown, at most 4000 characters.
     CreatePostArguments:
       type: object
       required:
