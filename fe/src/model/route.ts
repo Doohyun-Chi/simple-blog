@@ -162,7 +162,7 @@ export function isEditorRoute(route: Route): boolean {
 }
 
 /** The routes that take the whole width: no info area beside them. */
-const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circleGate'])
+const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle', 'circleGate'])
 
 /**
  * Whether the info area is shown beside the content: not for the editor, the bookshelf, the bookmark page and the personalization
