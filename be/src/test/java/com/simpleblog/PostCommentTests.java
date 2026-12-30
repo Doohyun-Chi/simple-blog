@@ -81,6 +81,12 @@ class PostCommentTests {
 	}
 
 	@Test
+	void aPostSavedBeforeVersionsIsCommentableAtVersionZero() throws Exception {
+		this.jdbcTemplate.update("update tb_post set version = 0 where id = 10");
+		this.mockMvc.perform(addComment(103, 0L, "body", "a remark on a migrated post")).andExpect(status().isCreated());
+	}
+
+	@Test
 	void aTextThatIdentifiesNoPlaceIsAConflictAndNothingIsSaved() throws Exception {
 		this.mockMvc.perform(addComment(103, 1L, "missing", "remark")).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.version").value(1));

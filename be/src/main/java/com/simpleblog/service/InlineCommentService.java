@@ -150,7 +150,7 @@ public class InlineCommentService {
 	}
 
 	private static void requireCreateInput(CommentInput input) {
-		if (input.version() == null || input.version() < 1) {
+		if (input.version() == null || input.version() < 0) {
 			throw new InvalidCommentException("version is required.");
 		}
 		requireText(input.anchorText(), ANCHOR_TEXT_MAX, "anchorText");
