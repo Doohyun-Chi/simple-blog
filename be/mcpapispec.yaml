@@ -122,8 +122,8 @@ paths:
         as `GET /public/api/v1/post/{slug}/comments` of apispec.yaml. The threads are in the order of their comment links in the
         body, the first link first; a thread with no link in the body (a comment on the whole post) comes last, in the order it
         was made. `resolved` keeps only the resolved or the unresolved threads, as that operation's query does. It answers
-        `CommentThreadList`. A post the key's user cannot see is refused with `isError` true and the text `No post or page has
-        the slug: {slug}`, as `read_post` does. A visible post whose comments the key's user may not read, because it is not
+        `CommentThreadList`. A post the key's user cannot see is refused with `isError` true and the text `No published post with
+        slug: {slug}`, as `read_post` does. A visible post whose comments the key's user may not read, because it is not
         linked to a circle or the key's user holds no COMMENT in the linked circles, is refused with `isError` true and the
         text `The key's user has no comment right on this post.`, the same for both reasons.
 
@@ -441,7 +441,7 @@ paths:
                       isError: true
                       content:
                         - type: text
-                          text: 'No post or page has the slug: my-first-post'
+                          text: 'No published post with slug: my-first-post'
                 mediaSource:
                   value:
                     jsonrpc: '2.0'
