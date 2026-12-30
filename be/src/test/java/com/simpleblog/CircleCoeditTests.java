@@ -93,6 +93,12 @@ class CircleCoeditTests {
 	}
 
 	@Test
+	void theBodyCarriesFalseWhenTheOnlyLinkDisallowsCoedit() throws Exception {
+		this.mockMvc.perform(get(POST).with(TestUsers.signedInWithId("editor@example.com", 102)))
+			.andExpect(jsonPath("$.allowCoedit").value(false));
+	}
+
+	@Test
 	void theBodyHasNoCoeditWhenLinkedToSeveralCircles() throws Exception {
 		this.jdbcTemplate.update("insert into tb_circle_post (POST_ID, CIRCLE_ID, LISTED_DATETIME, ALLOW_COEDIT) values (10, 1,"
 				+ " '2026-12-02 00:00:00', false)");
