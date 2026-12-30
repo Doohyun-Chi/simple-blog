@@ -89,13 +89,15 @@ class CircleCoeditTests {
 	void theBodyCarriesTheCoeditOfTheOnlyLink() throws Exception {
 		setCoedit(true);
 		this.mockMvc.perform(get(POST).with(TestUsers.signedInWithId("editor@example.com", 102)))
-			.andExpect(jsonPath("$.allowCoedit").value(true));
+			.andExpect(jsonPath("$.allowCoedit").value(true))
+			.andExpect(jsonPath("$.circleSlug").value("team-beta"));
 	}
 
 	@Test
 	void theBodyCarriesFalseWhenTheOnlyLinkDisallowsCoedit() throws Exception {
 		this.mockMvc.perform(get(POST).with(TestUsers.signedInWithId("editor@example.com", 102)))
-			.andExpect(jsonPath("$.allowCoedit").value(false));
+			.andExpect(jsonPath("$.allowCoedit").value(false))
+			.andExpect(jsonPath("$.circleSlug").value("team-beta"));
 	}
 
 	@Test
@@ -103,14 +105,16 @@ class CircleCoeditTests {
 		this.jdbcTemplate.update("insert into tb_circle_post (POST_ID, CIRCLE_ID, LISTED_DATETIME, ALLOW_COEDIT) values (10, 1,"
 				+ " '2026-12-02 00:00:00', false)");
 		this.mockMvc.perform(get(POST).with(TestUsers.signedInWithId("editor@example.com", 102)))
-			.andExpect(jsonPath("$.allowCoedit").doesNotExist());
+			.andExpect(jsonPath("$.allowCoedit").doesNotExist())
+			.andExpect(jsonPath("$.circleSlug").doesNotExist());
 	}
 
 	@Test
 	void theBodyHasNoCoeditWhenUnlinked() throws Exception {
 		this.jdbcTemplate.update("delete from tb_circle_post where post_id = 10");
 		this.mockMvc.perform(get(POST).with(TestUsers.signedInWithId("editor@example.com", 102)))
-			.andExpect(jsonPath("$.allowCoedit").doesNotExist());
+			.andExpect(jsonPath("$.allowCoedit").doesNotExist())
+			.andExpect(jsonPath("$.circleSlug").doesNotExist());
 	}
 
 	@Test

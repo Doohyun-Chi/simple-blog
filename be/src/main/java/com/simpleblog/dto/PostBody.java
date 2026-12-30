@@ -18,15 +18,15 @@ import com.simpleblog.entity.PostType;
 public record PostBody(long id, String title, String slug, String content, PostStatus status, PostType type, LocalDateTime date,
 		LocalDateTime published, LocalDateTime modified, String hashTags, boolean canEdit, boolean canEditBody, boolean canManage,
 		String author, Long bookmarkId, long version, PostSource modifiedSource,
-		@JsonInclude(JsonInclude.Include.NON_NULL) Boolean allowCoedit) {
+		@JsonInclude(JsonInclude.Include.NON_NULL) Boolean allowCoedit, @JsonInclude(JsonInclude.Include.NON_NULL) String circleSlug) {
 
 	/** {@code canEditBody} and {@code canManage} are the requester's rights over the post (see PostAccess). */
-	/** {@code allowCoedit} is the co-editing setting of the post's only circle link; null (absent) unless the post is linked to exactly one circle. */
-	public static PostBody from(Post post, long viewerId, PostRights rights, Boolean allowCoedit, Long bookmarkId) {
+	/** {@code allowCoedit} and {@code circleSlug} come from the post's only circle link; null (absent) unless it is linked to exactly one circle. */
+	public static PostBody from(Post post, long viewerId, PostRights rights, SoleCircle sole, Long bookmarkId) {
 		return new PostBody(post.id(), post.title(), post.slug(), post.content(), post.status(), post.type(), post.createdAt(),
 				post.publishedAt(), post.modifiedAt(), Objects.requireNonNullElse(post.hashTags(), ""),
 				post.editableBy(viewerId), rights.canEditBody(), rights.canManage(), post.authorNick(), bookmarkId, post.version(),
-				post.modifiedSource(), allowCoedit);
+				post.modifiedSource(), sole == null ? null : sole.allowCoedit(), sole == null ? null : sole.slug());
 	}
 
 }

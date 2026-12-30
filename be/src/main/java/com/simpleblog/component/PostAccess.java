@@ -9,6 +9,7 @@ import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostConflict;
 import com.simpleblog.dto.PostInput;
 import com.simpleblog.dto.PostRights;
+import com.simpleblog.dto.SoleCircle;
 import com.simpleblog.entity.CircleMember;
 import com.simpleblog.entity.CirclePermission;
 import com.simpleblog.entity.CirclePost;
@@ -75,13 +76,19 @@ public class PostAccess {
 
 	/** The body of the post as the requester sees it: the rights of the requester, and their bookmark of it. */
 	public PostBody bodyOf(Post post, long viewerId, Long bookmarkId) {
-		return PostBody.from(post, viewerId, rightsOf(post, viewerId), soleCoeditOf(post), bookmarkId);
+		return PostBody.from(post, viewerId, rightsOf(post, viewerId), soleCircleOf(post), bookmarkId);
 	}
 
-	/** The co-editing setting of the post's link when it is linked to exactly one circle; null for none or for several. */
-	private Boolean soleCoeditOf(Post post) {
+	/** The circle of the post's link when it is linked to exactly one circle; null for none or for several. */
+	private SoleCircle soleCircleOf(Post post) {
 		List<CirclePost> links = this.linkRepository.findByPostId(post.id());
-		return links.size() == 1 ? links.get(0).allowCoedit() : null;
+		if (links.size() != 1) {
+			return null;
+		}
+		CirclePost link = links.get(0);
+		return this.circleRepository.findById(link.circleId())
+			.map((circle) -> new SoleCircle(circle.slug(), link.allowCoedit()))
+			.orElse(null);
 	}
 
 	/** The requester's rights over the post: the author's, else those held through the circles the post is linked to. */
