@@ -810,6 +810,12 @@ paths:
         is refused (409); the fields are checked (400); a slug used by another post is refused (409).
         A successful save adds 1 to the version and records
         `modifiedSource` `editor`.
+        The comment links of the body are kept in step with the comments of the post (see
+        /public/api/v1/post/{slug}/comments) on every save, without a version change. A comment link of a comment the post has is kept
+        when it is in the body; when it is missing, it is restored at the place where its `anchorText` is still found once in the same
+        paragraph, and when no such place is found, the comment becomes a comment on the whole post (its `anchorUrl` is null and its
+        `anchorText` is kept). A comment link to no comment of the post is removed and its text kept; when the same link is in the body
+        twice, the first one is kept.
       operationId: updatePost
       tags:
         - Posts
