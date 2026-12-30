@@ -796,13 +796,18 @@ paths:
         If the body slug differs from the path slug, the post is renamed; the old slug no longer resolves, and the new slug
         must follow the slug rule of PostInput; the post_slug of the bookmarks of the post follows it. A body slug equal to the path slug keeps the slug as it is, whatever
         characters it has, so rows migrated from WordPress can be updated.
-        Only the author of the row (tb_post.author_id) can update it; every row is a post or a page.
+        The body (content) may be updated when PostBody.canEditBody is true for the requester: the author; the Captain of a
+        circle the post is linked to (canManage); a member of a linked circle whose link row carries allow_coedit true and who holds
+        EDIT in that circle. The title, slug, hashTags and
+        status may be changed only when PostBody.canManage is true. A changed value without that right is answered 403; a value equal
+        to the stored one passes. Every other requester is answered 403. Every row is a post or a page.
         The body must carry the `version` the client read (`PostBody.version`). It is compared with tb_post.version right after the
         author check, before anything else changes; when they differ nothing is saved and the answer is 409 with the latest
         post (`PostConflict`). A save that races another one between its read and its write is answered the same way. A body
         without `version` is rejected with 400, there is no transition period. The checks run in this order: the version is
-        present and well formed (400); the author and the post are checked (403, 404); the version is compared (409); a status
-        of a post linked to a circle is refused (409); the fields are checked (400); a slug used by another post is refused (409).
+        present and well formed (400); the requester may update the body and the post exists (403, 404);
+        a field the requester may not change is refused (403); the version is compared (409); a status of a post linked to a circle
+        is refused (409); the fields are checked (400); a slug used by another post is refused (409).
         A successful save adds 1 to the version and records
         `modifiedSource` `editor`.
       operationId: updatePost
@@ -835,7 +840,10 @@ paths:
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
-          description: Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie), or the post was written by another user. The response body is not part of the contract.
+          description: >
+            Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie), or the
+            requester may not update the post, or the request changes a field it may not change (a value equal to the stored one is
+            not a change). The response body is not part of the contract.
         '404':
           description: No row in tb_post has the path slug. The response body is not part of the contract.
         '409':
@@ -2321,6 +2329,43 @@ paths:
         schema:
           type: integer
           format: int64
+    put:
+      summary: Set whether the post can be co-edited in a circle
+      description: >
+        Sets allow_coedit of the link row between the post named by postId and the circle. true lets the members who hold EDIT in
+        the circle update the body of the post (see updatePost). Only the author of the post may set it; a PUBLISH holder who is
+        not the author is answered 403. The circle row is locked before the permission is read. A non-member is answered 404, and
+        so is a post with no link to this circle or an unknown id. A refused request changes nothing.
+      operationId: setCircleCoedit
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleCoeditInput'
+      responses:
+        '200':
+          description: The setting is saved; the answer is the new setting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleCoedit'
+        '400':
+          description: allowCoedit is missing or is not a boolean. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is not the author of the post. The response body is
+            not part of the contract.
+        '404':
+          description: >
+            No circle has this slug, the requester is not a member, or the post has no link to this circle. The response body is
+            not part of the contract.
     delete:
       summary: Unlink a post from a circle
       description: >
@@ -2363,6 +2408,27 @@ components:
           type: integer
           format: int64
           description: The id of the post to publish to the circle, as in PostSummary.id. The post must be the requester's own.
+    CircleCoeditInput:
+      type: object
+      required:
+        - allowCoedit
+      properties:
+        allowCoedit:
+          type: boolean
+          description: The new allow_coedit of the link row between the post and the circle.
+    CircleCoedit:
+      type: object
+      required:
+        - postId
+        - allowCoedit
+      properties:
+        postId:
+          type: integer
+          format: int64
+          description: The id of the post, as in PostSummary.id.
+        allowCoedit:
+          type: boolean
+          description: The allow_coedit of the link row after the change.
     CircleInvitationInput:
       type: object
       required:
@@ -3369,6 +3435,8 @@ components:
         - modified
         - hashTags
         - canEdit
+        - canEditBody
+        - canManage
         - author
         - bookmarkId
         - version
@@ -3457,6 +3525,34 @@ components:
             author. A post or a page can be updated and deleted by its author.
           examples:
             - false
+        canEditBody:
+          type: boolean
+          description: >
+            Whether the requester may update the body (content) of this row: canManage, or a member of a linked circle whose link
+            carries allow_coedit true and who holds EDIT in that circle. false for an anonymous visitor.
+          examples:
+            - false
+        canManage:
+          type: boolean
+          description: >
+            Whether the requester may change the title, slug, hashTags and status of this row: the author, or the Captain of a
+            circle the post is linked to. false for an anonymous visitor. canEdit is unchanged and still means the author.
+          examples:
+            - false
+        allowCoedit:
+          type: boolean
+          description: >
+            the allow_coedit of the circle link of this post; present only while the post is linked to exactly one circle (absent
+            when it is linked to none or to several).
+          examples:
+            - true
+        circleSlug:
+          type: string
+          description: >
+            the slug of the circle the post is linked to; present only while the post is linked to exactly one circle, the same
+            condition as allowCoedit.
+          examples:
+            - team-alpha
         author:
           type:
             - string

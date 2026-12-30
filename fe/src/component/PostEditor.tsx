@@ -27,13 +27,12 @@ import {
   toolbarPlugin,
 } from '@mdxeditor/editor'
 import '@mdxeditor/editor/style.css'
-import { confirm } from 'design-system'
 import { type FC, useMemo, useState } from 'react'
 import {
+  type EditRights,
   EMPTY_POST,
+  FULL_EDIT_RIGHTS,
   POST_HASH_TAGS_MAX_LENGTH,
-  POST_SLUG_MAX_LENGTH,
-  POST_TITLE_MAX_LENGTH,
   type PostInput,
   type PostStarter,
   PostType,
@@ -51,14 +50,15 @@ import type { CircleLinkState } from '../model/useCircleLink.ts'
 import type { PostVersionHandle } from '../model/usePostVersion.ts'
 import { useTemplateMaking } from '../model/useTemplateMaking.ts'
 import type { RemoveResult, SaveState } from '../model/useSavePost.ts'
+import type { CoeditSetting } from '../model/circlePostApi.ts'
 import type { TemplateInfo } from '../model/useTemplateSave.ts'
 import { EditConflict } from './EditConflict.tsx'
 import { FullScreenToggle } from './FullScreenToggle.tsx'
-import { HintedField, PostEditorField } from './PostEditorField.tsx'
-import { PostHistoryCompare } from './PostHistoryCompare.tsx'
-import { PostEditorActions } from './PostEditorActions.tsx'
+import { PostEditorField } from './PostEditorField.tsx'
 import { PostEditorCircle } from './PostEditorCircle.tsx'
-import { FieldHint, SlugNote, TitleNote } from './PostEditorNotes.tsx'
+import { FieldHint } from './PostEditorNotes.tsx'
+import { PostEditorSlugLine } from './PostEditorSlugLine.tsx'
+import { PostEditorTitleLine } from './PostEditorTitleLine.tsx'
 import { TemplateInfoFields } from './TemplateInfoFields.tsx'
 import { TemplateMaking } from './TemplateMaking.tsx'
 import { ViewModeToggle } from './ViewModeToggle.tsx'
@@ -68,7 +68,6 @@ import { EditorToc } from './EditorToc.tsx'
 import { DrawioImageToolbar } from './DrawioImageToolbar.tsx'
 import { InsertDrawio } from './InsertDrawio.tsx'
 import { MediaPanel } from './MediaPanel.tsx'
-import { NewPostTemplates } from './NewPostTemplates.tsx'
 import { PostLinkDialog } from './PostLinkDialog.tsx'
 import { InsertMermaid, MermaidCodeBlockEditor } from './MermaidCodeBlockEditor.tsx'
 import './PostEditor.css'
@@ -156,15 +155,6 @@ function editorPlugins(onImageFailed: (error: unknown) => void) {
   ]
 }
 
-/** Whether the editor offers 템플릿으로 만들기: for a post saved at least once; a new one offers 템플릿 선택 instead. */
-function makesTemplate(contentType: PostType, exists: boolean): boolean {
-  return contentType === PostType.POST && exists
-}
-
-const REMOVE_QUESTION = '이 글을 삭제할까요? 삭제한 글은 되돌릴 수 없습니다.'
-
-const UNPUBLISH_QUESTION = '공개를 취소하고 초안으로 되돌릴까요? 공유 링크와 피드에서 더 이상 보이지 않습니다.'
-
 interface PostEditorProps {
   /** Where the last save stands. */
   saveState: SaveState
@@ -184,6 +174,10 @@ interface PostEditorProps {
   templateInfo?: TemplateInfo
   /** The circle state of the post: its id and stored status once saved. */
   circle: CircleLinkState
+  /** The rights of the visitor over the post; omitted for a new post, a template or a page, which the author has in full. */
+  rights?: EditRights
+  /** The co-editing setting of a post linked to exactly one circle; omitted otherwise. */
+  coedit?: CoeditSetting
   /** The version of the post the editor has read, which saves carry and move on. */
   postVersion: PostVersionHandle
   /** Minutes without a key after which the editor is idle and checks the post's version at the next key. */
@@ -204,6 +198,7 @@ export function PostEditor(props: PostEditorProps) {
   const { saveState, onSave, onRemove, initial, contentType = PostType.POST, starter, initialTemplate, templateInfo } = props
   const { postVersion, idleMinutes } = props
   const link = props.circle
+  const rights = props.rights ?? FULL_EDIT_RIGHTS
   const draft = usePostDraft({ initial: initial ?? { ...EMPTY_POST, ...starter }, existing: initial !== undefined, saveState, onSave, onRemove })
   const [fullScreen, updateFullScreen] = useState(false)
   const [imageNote, updateImageNote] = useState<string | null>(null)
@@ -225,48 +220,12 @@ export function PostEditor(props: PostEditorProps) {
         onFocusCapture={focusBodyOnTab}>
         <EditConflict conflict={conflict} mine={draft.content} />
         <TemplateInfoFields info={templateInfo} />
-        <div className="post-editor-title-line">
-          <HintedField
-            name="title"
-            label="제목"
-            autoFocus={initial === undefined}
-            inputRef={titleInput}
-            placeholder={`제목 (최대 ${POST_TITLE_MAX_LENGTH}자)`}
-            value={draft.title}
-            onEdit={draft.editTitle}
-            note={<TitleNote saveState={saveState} unsaved={draft.unsaved} published={draft.published} contentType={contentType}
-              removeFailure={draft.removeFailure} sessionExpired={draft.sessionExpired} />}
-          />
-          {initial === undefined && (
-            <NewPostTemplates title={draft.title} slug={draft.slug} content={draft.content} saved={draft.exists} fill={draft.fill}
-              onStarted={focusTitle} initialTemplate={initialTemplate} />
-          )}
-          <PostEditorActions
-            canSave={draft.canSave}
-            canRemove={draft.canRemove}
-            publishLocked={link.linked}
-            published={draft.published}
-            onSave={() => void draft.save()}
-            onPublish={() => void draft.publish()}
-            onUnpublish={() => void draft.unpublish(() => confirm(UNPUBLISH_QUESTION, { danger: true, okLabel: '공개 취소' }))}
-            onRemove={() => void draft.remove(() => confirm(REMOVE_QUESTION, { danger: true, okLabel: '삭제' }))}
-            onMakeTemplate={makesTemplate(contentType, draft.exists) ? () => void making.start() : undefined}
-            canMakeTemplate={draft.canSave}
-          />
-        </div>
-        <PostEditorCircle contentType={contentType} link={link} />
+        <PostEditorTitleLine draft={draft} saveState={saveState} contentType={contentType} isNew={initial === undefined}
+          initialTemplate={initialTemplate} titleInput={titleInput} focusTitle={focusTitle} making={making}
+          publishLocked={link.linked || !rights.canManage} rights={rights} />
+        <PostEditorCircle contentType={contentType} link={link} coedit={props.coedit} />
         <TemplateMaking making={making} />
-        <div className="post-editor-title-line">
-          <HintedField
-            name="slug"
-            label="Slug"
-            placeholder={`Slug (최대 ${POST_SLUG_MAX_LENGTH}자)`}
-            value={draft.slug}
-            onEdit={draft.editSlug}
-            note={<SlugNote slug={draft.slug} savedSlug={draft.savedSlug} />}
-          />
-          {draft.exists && <PostHistoryCompare slug={draft.savedSlug} draft={draft} postVersion={postVersion} />}
-        </div>
+        <PostEditorSlugLine draft={draft} postVersion={postVersion} disabled={!rights.canManage} />
         <ReplacedMediaContext value={draft.replaceMedia}>
           <MDXEditor
             ref={bodyEditor}
@@ -293,6 +252,7 @@ export function PostEditor(props: PostEditorProps) {
           placeholder={`#해시태그, 쉼표로 구분 (최대 ${POST_HASH_TAGS_MAX_LENGTH}자)`}
           value={draft.typedTags}
           onEdit={draft.editTags}
+          disabled={!rights.canManage}
         />
       </form>
     </FullScreenContext>

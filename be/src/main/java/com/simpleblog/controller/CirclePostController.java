@@ -1,5 +1,7 @@
 package com.simpleblog.controller;
 
+import com.simpleblog.dto.CircleCoedit;
+import com.simpleblog.dto.CircleCoeditInput;
 import com.simpleblog.dto.CirclePostInput;
 import com.simpleblog.dto.PostList;
 import com.simpleblog.dto.PostSummary;
@@ -11,6 +13,7 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -43,6 +46,12 @@ public class CirclePostController {
 	public PostSummary createCirclePost(@AuthenticationPrincipal OidcUser user, @PathVariable String slug,
 			@RequestBody CirclePostInput input) {
 		return this.postService.publish(slug, this.userService.idOf(user), input);
+	}
+
+	@PutMapping("/{postId}")
+	public CircleCoedit setCircleCoedit(@AuthenticationPrincipal OidcUser user, @PathVariable String slug, @PathVariable long postId,
+			@RequestBody CircleCoeditInput input) {
+		return this.postService.setCoedit(slug, this.userService.idOf(user), postId, input);
 	}
 
 	@DeleteMapping("/{postId}")

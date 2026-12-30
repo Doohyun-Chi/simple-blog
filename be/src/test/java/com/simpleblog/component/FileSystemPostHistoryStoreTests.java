@@ -42,7 +42,7 @@ class FileSystemPostHistoryStoreTests {
 	}
 
 	private static PostBackup backup(long version, PostStatus status) {
-		return new PostBackup(version, status, "제목", "slug", "a,b", CONTENT, Instant.parse("2026-12-08T01:36:20Z"), PostSource.EDITOR);
+		return new PostBackup(version, status, "제목", "slug", "a,b", CONTENT, Instant.parse("2026-12-08T01:36:20Z"), PostSource.EDITOR, null);
 	}
 
 	private List<String> namesIn(long postId) throws IOException {

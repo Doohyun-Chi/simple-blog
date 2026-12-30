@@ -11,15 +11,18 @@ interface PostEditorFieldProps {
   autoFocus?: boolean
   /** The input element, to move the focus to it later. */
   inputRef?: Ref<HTMLInputElement>
+  /** Whether the visitor may not change the field: a co-editor may change the body only. */
+  disabled?: boolean
 }
 
 /** A single line text input of the editor. */
-export function PostEditorField({ name, label, placeholder, value, onEdit, autoFocus, inputRef }: PostEditorFieldProps) {
+export function PostEditorField({ name, label, placeholder, value, onEdit, autoFocus, inputRef, disabled }: PostEditorFieldProps) {
   return (
     <TextInput
       ref={inputRef}
       name={name}
       autoFocus={autoFocus}
+      disabled={disabled}
       placeholder={placeholder}
       aria-label={label}
       value={value}

@@ -92,7 +92,7 @@ class CirclePostStatusTests {
 	@Test
 	void answersANonAuthorWith403BeforeTheStatusCheck() throws Exception {
 		this.mockMvc.perform(update(", \"status\": \"publish\"", "Changed title", 0L)
-			.with(TestUsers.signedInWithId("captain@example.com", 101)))
+			.with(TestUsers.signedInWithId("outsider@example.com", 104)))
 			.andExpect(status().isForbidden());
 		assertThat(statusOf(10)).isEqualTo("private");
 	}

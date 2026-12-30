@@ -41,7 +41,7 @@ function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; si
   return (
     <PostArticle
       post={post}
-      editHref={post.canEdit ? editPath(slug) : undefined}
+      editHref={post.canEditBody ? editPath(slug) : undefined}
       shareHref={isShareable(post) ? shareUrl(slug) : undefined}
       slug={slug}
       history={history}
