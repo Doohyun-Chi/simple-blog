@@ -46,7 +46,22 @@ export const CIRCLE_GATE_PATH = '/circle/gate'
 const EDIT_PATH = /^\/edit\/([^/]+)\/?$/
 
 /** Matches /circle/{slug} and /circle/{slug}/members, with an optional trailing slash. */
-const CIRCLE_SLUG_PATH = /^\/circle\/([^/]+)(\/members)?\/?$/
+const CIRCLE_SLUG_PATH = /^\/circle\/([^/]+)(\/members|\/posts)?\/?$/
+
+/** The path suffix of each circle tab; the general tab has none. */
+const CIRCLE_TAB_SUFFIX: Record<CircleTab, string> = {
+	[CircleTab.GENERAL]: '',
+	[CircleTab.MEMBERS]: '/members',
+	[CircleTab.POSTS]: '/posts',
+}
+
+/** The tab of a circle path by its suffix; no suffix is the general tab. */
+function circleTabOf(suffix: string | undefined): CircleTab {
+	return suffix === undefined ? CircleTab.GENERAL : TAB_BY_SUFFIX[suffix]
+}
+const TAB_BY_SUFFIX = Object.fromEntries(
+	Object.entries(CIRCLE_TAB_SUFFIX).map(([tab, suffix]) => [suffix, tab]),
+) as Record<string, CircleTab>
 
 /** Post search results: /search?query={query}&queryType={queryType}. The parameter names follow be/apispec.yaml. */
 const SEARCH_PATH = /^\/search\/?$/
@@ -121,7 +136,7 @@ const ROUTE_MATCHERS: RouteMatcher[] = [
   fixedRoute(CIRCLE_GATE_PATH, 'circleGate'),
   searchRoute,
   slugRoute(EDIT_PATH, 1, (_match, slug) => ({ kind: 'edit', slug })),
-  slugRoute(CIRCLE_SLUG_PATH, 1, (match, slug) => ({ kind: 'circle', slug, tab: match[2] ? CircleTab.MEMBERS : CircleTab.GENERAL })),
+  slugRoute(CIRCLE_SLUG_PATH, 1, (match, slug) => ({ kind: 'circle', slug, tab: circleTabOf(match[2]) })),
   slugRoute(CONTENT_PATH, SLUG_INDEX, (match, slug) => ({ kind: 'content', type: match[TYPE_INDEX] as PostType, slug })),
 ]
 
@@ -198,7 +213,7 @@ export function circlePathOf(slug: string): string {
 
 /** Builds the URL path of one tab of a circle: its general screen, or its membership. */
 export function circleTabPathOf(slug: string, tab: CircleTab): string {
-  return tab === CircleTab.MEMBERS ? `${circlePathOf(slug)}/members` : circlePathOf(slug)
+  return `${circlePathOf(slug)}${CIRCLE_TAB_SUFFIX[tab]}`
 }
 
 /** Builds the URL path for revising a post, encoding the slug like contentPath. */
