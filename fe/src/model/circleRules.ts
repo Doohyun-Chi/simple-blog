@@ -1,4 +1,4 @@
-import { type Circle, CirclePermission, CircleRole } from './Circle.ts'
+import { type Circle, CirclePermission, CirclePermissionGroup, CircleRole } from './Circle.ts'
 
 /** Whether the requester is a Captain of the circle, the only role that changes the circle and its members. */
 export function isCaptain(circle: Circle): boolean {
@@ -38,3 +38,30 @@ export const GRANTABLE_PERMISSIONS: CirclePermission[] = [
   CirclePermission.ADD,
   CirclePermission.REMOVE,
 ]
+
+/**
+ * The permissions each group gives, as the spec states them (SHARE included, though no checkbox shows it). A group's permissions are
+ * fixed: the checkboxes for them are checked and cannot be changed.
+ */
+const GROUP_PERMISSIONS: Record<CirclePermissionGroup, CirclePermission[]> = {
+  [CirclePermissionGroup.ALL]: Object.values(CirclePermission),
+  [CirclePermissionGroup.EDITOR]: [
+    CirclePermission.PUBLISH, CirclePermission.EDIT, CirclePermission.COMMENT, CirclePermission.VIEW, CirclePermission.SHARE,
+  ],
+  [CirclePermissionGroup.READER]: [CirclePermission.COMMENT, CirclePermission.VIEW, CirclePermission.SHARE],
+}
+
+/** Whether the group gives the permission, so its checkbox is fixed on. */
+export function isHeldByGroup(group: CirclePermissionGroup, permission: CirclePermission): boolean {
+  return GROUP_PERMISSIONS[group].includes(permission)
+}
+
+/** Whether a checkbox shows checked: held by the group, or chosen as an extra permission. */
+export function isCheckedFor(group: CirclePermissionGroup, extras: CirclePermission[], permission: CirclePermission): boolean {
+  return isHeldByGroup(group, permission) || extras.includes(permission)
+}
+
+/** The extra permissions to save: the chosen ones only, without any the group already gives. */
+export function extrasOutsideGroup(group: CirclePermissionGroup, extras: CirclePermission[]): CirclePermission[] {
+  return extras.filter((permission) => !isHeldByGroup(group, permission))
+}

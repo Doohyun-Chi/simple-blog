@@ -3,7 +3,7 @@ import { Button, confirm, Text } from 'design-system'
 import {
   type CircleMember, type CircleMemberUpdate, type CirclePermission, CirclePermissionGroup, CircleRole,
 } from '../model/Circle.ts'
-import { GRANTABLE_PERMISSIONS } from '../model/circleRules.ts'
+import { extrasOutsideGroup, GRANTABLE_PERMISSIONS, isCheckedFor, isHeldByGroup } from '../model/circleRules.ts'
 import type { CircleChange } from '../model/useCircleMembers.ts'
 import './CircleMemberRow.css'
 
@@ -51,7 +51,7 @@ export function CircleMemberRow({ member, captain, canRemove, onChange, onRemove
   const [failure, setFailure] = useState<string | null>(null)
 
   async function save() {
-    const result = await onChange(draft)
+    const result = await onChange({ ...draft, permissions: extrasOutsideGroup(draft.permissionGroup, draft.permissions) })
     setFailure(result.ok ? null : result.message)
   }
 
@@ -98,7 +98,8 @@ function CaptainControls({ draft, onDraft }: CaptainControlsProps) {
       <div className="circle-member-extras">
         {GRANTABLE_PERMISSIONS.map((permission) => (
           <label key={permission}>
-            <input type="checkbox" checked={draft.permissions.includes(permission)}
+            <input type="checkbox" checked={isCheckedFor(draft.permissionGroup, draft.permissions, permission)}
+              disabled={isHeldByGroup(draft.permissionGroup, permission)}
               onChange={(event) => onDraft({ ...draft, permissions: extrasWith(draft.permissions, permission, event.target.checked) })} />
             {permission}
           </label>
