@@ -155,4 +155,21 @@ class CircleMemberControllerTests {
 		this.mockMvc.perform(delete(MEMBERS + "/101").with(captain()).with(csrf())).andExpect(status().isConflict());
 	}
 
+	@Test
+	void leavesTheCircleThroughTheMeEndpointAndLosesTheAccess() throws Exception {
+		this.mockMvc.perform(delete(MEMBERS + "/me").with(editor()).with(csrf())).andExpect(status().isNoContent());
+		this.mockMvc.perform(get("/public/api/v1/circles/team-alpha").with(editor())).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void answersALeaveByANonMemberWithNotFound() throws Exception {
+		this.mockMvc.perform(delete(MEMBERS + "/me").with(TestUsers.signedInWithId("outsider@example.com", 104)).with(csrf()))
+			.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void answersTheLastCaptainLeavingThroughTheMeEndpointWithConflict() throws Exception {
+		this.mockMvc.perform(delete(MEMBERS + "/me").with(captain()).with(csrf())).andExpect(status().isConflict());
+	}
+
 }

@@ -59,6 +59,13 @@ public class CircleMemberController {
 		this.memberService.remove(slug, this.userService.idOf(user), userId);
 	}
 
+	@DeleteMapping("/members/me")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void leaveCircle(@AuthenticationPrincipal OidcUser user, @PathVariable String slug) {
+		long userId = this.userService.idOf(user);
+		this.memberService.remove(slug, userId, userId);
+	}
+
 	@GetMapping("/member-candidates")
 	public CircleMemberCandidateList listOfMemberCandidates(@AuthenticationPrincipal OidcUser user, @PathVariable String slug,
 			@RequestParam(required = false) String q) {
