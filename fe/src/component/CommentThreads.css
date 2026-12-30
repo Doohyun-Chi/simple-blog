@@ -42,15 +42,14 @@
 }
 
 .comment-text {
-  position: relative;
-  padding-right: 2.5rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem;
+  align-items: start;
 }
 
-/* The reply icon shows on hover, and always on a touch screen, which has no hover. */
+/* Beside the text, in its own column so the text keeps its place. It shows on hover, and always on a touch screen, which has no hover. */
 .comment-reply-icon {
-  position: absolute;
-  top: 0;
-  right: 0;
   opacity: 0;
   transition: opacity 0.15s;
 }

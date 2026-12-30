@@ -53,10 +53,6 @@ export const CommentThreadView: FC<CommentThreadViewProps> = ({ slug, thread, ca
 function CommentText({ comment, onQuote }: { comment: Comment; onQuote: (comment: Comment) => void }) {
   return (
     <div className="comment-text">
-      <p className="comment-meta">{comment.author ?? '작성자 없음'} · {comment.createdDate.replace('T', ' ')}</p>
-      {segmentsOf(comment.comment).map((segment, index) => (segment.quoted
-        ? <blockquote key={index} className="comment-quote">{segment.text}</blockquote>
-        : <p key={index} className="comment-body">{segment.text}</p>))}
       <IconButton
         className="comment-reply-icon"
         icon={IconMessageCircle}
@@ -65,6 +61,12 @@ function CommentText({ comment, onQuote }: { comment: Comment; onQuote: (comment
         size="sm"
         onClick={() => onQuote(comment)}
       />
+      <div className="comment-main">
+        <p className="comment-meta">{comment.author ?? '작성자 없음'} · {comment.createdDate.replace('T', ' ')}</p>
+        {segmentsOf(comment.comment).map((segment, index) => (segment.quoted
+          ? <blockquote key={index} className="comment-quote">{segment.text}</blockquote>
+          : <p key={index} className="comment-body">{segment.text}</p>))}
+      </div>
     </div>
   )
 }
