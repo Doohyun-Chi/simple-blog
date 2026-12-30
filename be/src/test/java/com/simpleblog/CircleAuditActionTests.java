@@ -165,4 +165,22 @@ class CircleAuditActionTests {
 		assertThat(rows).isEqualTo(1);
 	}
 
+	/**
+	 * A post listed in a circle is never published: the circle keeps it private, and an update that carries a status is refused. So a
+	 * publish of a linked post writes no row, and the only publish is of an unlisted draft (see the test above).
+	 */
+	@Test
+	void aListedPostCannotBePublishedSoNoPublishRowIsWritten() throws Exception {
+		this.jdbcTemplate.update("insert into tb_circle_post (POST_ID, CIRCLE_ID, LISTED_DATETIME, ALLOW_COEDIT) values (13, 1,"
+				+ " '2026-12-02 00:00:00', false)");
+		this.mockMvc.perform(put("/public/api/v1/post/draft-of-captain").with(as("captain@example.com", 101)).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"title\": \"Draft of the captain\", \"slug\": \"draft-of-captain\", \"content\": \"ready\","
+						+ " \"version\": 0, \"status\": \"publish\"}"))
+			.andExpect(status().isConflict());
+		Integer rows = this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where ACTION = 'POST_PUBLISH'"
+				+ " and POST_ID = 13", Integer.class);
+		assertThat(rows).isZero();
+	}
+
 }
