@@ -201,3 +201,6 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
     replaceMedia: replacedMedia.replace,
   }
 }
+
+/** The draft the editor works on: what usePostDraft returns. */
+export type PostDraft = ReturnType<typeof usePostDraft>
