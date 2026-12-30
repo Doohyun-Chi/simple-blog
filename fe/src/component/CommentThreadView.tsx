@@ -4,7 +4,7 @@ import { type FC, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Comment, CommentThread } from '../model/Comment.ts'
 import { replyToComment, setCommentResolved } from '../model/commentApi.ts'
 import { appendQuote, segmentsOf } from '../model/commentQuote.ts'
-import { isSubmitKey, SUBMIT_HINT } from '../model/commentSubmit.ts'
+import { isSubmitKey, COMMENT_PLACEHOLDER } from '../model/commentSubmit.ts'
 import './CommentThreads.css'
 
 interface CommentThreadViewProps {
@@ -105,7 +105,7 @@ function ReplyForm({ slug, commentId, text, onText, quoteCount, onReplied }: {
       <TextArea
         ref={field}
         aria-label="답글"
-        placeholder={SUBMIT_HINT}
+        placeholder={COMMENT_PLACEHOLDER}
         value={text}
         onChange={(event) => onText(event.target.value)}
         onKeyDown={onKeyDown}
