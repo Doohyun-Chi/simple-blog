@@ -1,0 +1,41 @@
+import { Button } from 'design-system'
+import { type FC, type RefObject, useState } from 'react'
+import type { CommentThread } from '../model/Comment.ts'
+import { useCommentLinks } from '../model/useCommentLinks.ts'
+import { useComments } from '../model/useComments.ts'
+import { focusHighlight } from '../model/commentAnchor.ts'
+import { selectThread } from '../model/commentStore.ts'
+import { CommentDiscussion } from './CommentDiscussion.tsx'
+import './CommentThreads.css'
+
+interface CommentSectionProps {
+  slug: string
+  /** The element that holds the body, whose comment links are highlighted. */
+  bodyRef: RefObject<HTMLElement | null>
+}
+
+/**
+ * The bar above a post with comments: the 토론 보기 button, which opens the list of threads. The links of the body are kept
+ * highlighted; the threads themselves show in the right column. It shows nothing while the threads load, and the bar is only
+ * rendered for a visitor who may read them.
+ */
+export const CommentSection: FC<CommentSectionProps> = ({ slug, bodyRef }) => {
+  const { remote } = useComments(slug)
+  const [open, updateOpen] = useState(false)
+  const threads = remote.state === 'loaded' ? remote.value.threads : null
+  useCommentLinks(bodyRef, threads)
+  if (threads === null) {
+    return null
+  }
+  function pick(thread: CommentThread) {
+    focusHighlight(bodyRef.current, thread)
+    selectThread(thread.comment.id)
+    updateOpen(false)
+  }
+  return (
+    <div className="comment-bar">
+      <Button size="sm" variant="secondary" onClick={() => updateOpen(true)}>토론 보기 ({threads.length})</Button>
+      {open && <CommentDiscussion threads={threads} onPick={pick} onClose={() => updateOpen(false)} />}
+    </div>
+  )
+}

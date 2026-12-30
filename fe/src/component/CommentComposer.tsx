@@ -1,7 +1,7 @@
 import { Button, TextArea } from 'design-system'
 import { type FC, type RefObject, useEffect, useState } from 'react'
 import { addComment, CommentWrite } from '../model/commentApi.ts'
-import './CommentPanel.css'
+import './CommentThreads.css'
 
 interface CommentComposerProps {
   slug: string

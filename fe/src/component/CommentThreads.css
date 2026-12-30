@@ -1,0 +1,70 @@
+.comment-thread {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line, #ddd);
+}
+
+.comment-anchor {
+  margin: 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line, #ddd);
+  color: var(--muted, #666);
+}
+
+.comment-text p {
+  margin: 0.25rem 0;
+}
+
+.comment-meta {
+  font-size: 0.85em;
+  color: var(--muted, #666);
+}
+
+.comment-reply,
+.comment-resolve {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+
+.comment-failure {
+  color: var(--danger, #b00020);
+  font-size: 0.9em;
+}
+
+/* The body's comment links: the text a comment was made on, highlighted; the selected thread's text stands out more. */
+.comment-highlight {
+  background-color: rgb(255 226 120 / 0.45);
+  border-radius: 2px;
+  text-decoration-color: rgb(190 140 20);
+}
+
+.comment-highlight.is-selected {
+  background-color: rgb(255 200 60 / 0.8);
+}
+
+.comment-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}
+
+.comment-aside {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.comment-discussion-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comment-discussion-anchor {
+  display: block;
+  text-align: left;
+}

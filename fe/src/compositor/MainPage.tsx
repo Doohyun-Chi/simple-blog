@@ -1,3 +1,4 @@
+import { CommentAside } from '../component/CommentAside.tsx'
 import { CommentLinkPage } from '../component/CommentLinkPage.tsx'
 import type { ReactNode } from 'react'
 import { AdSlot } from '../component/AdSlot.tsx'
@@ -90,10 +91,11 @@ function asideOf(route: Route, { bookmarks, session }: RouteContext, posts: Remo
   if (!hasAside(route)) {
     return undefined
   }
-  return (
+  const recent = (
     <RecentPostsAside recent={posts} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)}
       selectedCircle={selectedCircleOf(route)} />
   )
+  return route.kind === 'content' ? <CommentAside fallback={recent} /> : recent
 }
 
 /** The side column ad, on a screen wide enough for it (PC) and a route that shows it. */

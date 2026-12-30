@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { BookmarkStar } from '../component/BookmarkStar.tsx'
-import { CommentPanel } from '../component/CommentPanel.tsx'
+import { CommentComposer } from '../component/CommentComposer.tsx'
+import { CommentSection } from '../component/CommentSection.tsx'
 import { LikeButton } from '../component/LikeButton.tsx'
 import { OriginalPostLink } from '../component/OriginalPostLink.tsx'
 import { PostArticle } from '../component/PostArticle.tsx'
@@ -11,6 +12,8 @@ import { pastPostOf } from '../model/PostHistory.ts'
 import { LikePlacement } from '../model/PostLike.ts'
 import { contentPath, editPath, writeFromTemplatePath } from '../model/route.ts'
 import { shareUrl } from '../model/share.ts'
+import { notifyCommentsChanged } from '../model/commentStore.ts'
+import { useCommentReading } from '../model/useCommentReading.ts'
 import { useDocumentTitle } from '../model/useDocumentTitle.ts'
 import { usePostBody } from '../model/usePostBody.ts'
 import { usePostLike } from '../model/usePostLike.ts'
@@ -30,6 +33,7 @@ interface PostReaderProps {
  */
 function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; signedIn: boolean }) {
   const bodyRef = useRef<HTMLDivElement>(null)
+  useCommentReading(slug, post.canEdit, signedIn)
   const likable = isLikable(post)
   const likes = usePostLike(slug, likable)
   const past = useShownVersion(slug)
@@ -43,6 +47,7 @@ function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; si
   const likeBox = (placement: LikePlacement) => (likable ? <LikeButton control={likes} placement={placement} /> : undefined)
   return (
     <>
+      {signedIn && <CommentSection slug={slug} bodyRef={bodyRef} />}
       <div ref={bodyRef}>
         <PostArticle
           post={post}
@@ -56,7 +61,7 @@ function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; si
           likeAtEnd={likeBox(LikePlacement.END)}
         />
       </div>
-      {signedIn && <CommentPanel slug={slug} canResolve={post.canEdit} bodyRef={bodyRef} version={post.version} />}
+      {signedIn && <CommentComposer slug={slug} version={post.version} bodyRef={bodyRef} onSaved={notifyCommentsChanged} />}
     </>
   )
 }

@@ -2,7 +2,7 @@ import { Button, TextArea } from 'design-system'
 import { type FC, useState } from 'react'
 import type { Comment, CommentThread } from '../model/Comment.ts'
 import { replyToComment, setCommentResolved } from '../model/commentApi.ts'
-import './CommentPanel.css'
+import './CommentThreads.css'
 
 interface CommentThreadViewProps {
   slug: string
