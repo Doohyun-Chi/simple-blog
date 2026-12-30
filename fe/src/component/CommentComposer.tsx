@@ -12,17 +12,21 @@ interface Picked {
   y: number
 }
 
-/** The picked text of the body's current selection, or null when no text of the body is selected. */
+/**
+ * The picked text of the body's current selection, or null when the selection is not in the post's content: the title, the tool
+ * line and the date are outside it.
+ */
 function pickedOf(body: HTMLElement | null): Picked | null {
   const selection = window.getSelection()
-  if (body === null || selection === null || selection.isCollapsed || selection.rangeCount === 0) {
+  const content = body?.querySelector('.post-article-content') ?? null
+  if (content === null || selection === null || selection.isCollapsed || selection.rangeCount === 0) {
     return null
   }
   const text = selection.toString().trim()
   const range = selection.getRangeAt(0)
   const rects = range.getClientRects()
   const end = rects[rects.length - 1]
-  if (text === '' || !body.contains(range.commonAncestorContainer) || end === undefined) {
+  if (text === '' || !content.contains(range.commonAncestorContainer) || end === undefined) {
     return null
   }
   return { text, range: range.cloneRange(), x: end.right, y: end.bottom }
