@@ -11,4 +11,8 @@ public class CommentNotFoundException extends RuntimeException {
 		super("No comment " + commentId + " on this post.");
 	}
 
+	public CommentNotFoundException(String anchorKey) {
+		super("No comment has the link key " + anchorKey + ".");
+	}
+
 }

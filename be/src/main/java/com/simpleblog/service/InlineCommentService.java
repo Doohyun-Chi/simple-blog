@@ -14,6 +14,7 @@ import com.simpleblog.component.InlineCommentAccess;
 import com.simpleblog.dto.Comment;
 import com.simpleblog.dto.CommentCreation;
 import com.simpleblog.dto.CommentInput;
+import com.simpleblog.dto.CommentLocation;
 import com.simpleblog.dto.CommentReplyInput;
 import com.simpleblog.dto.CommentThread;
 import com.simpleblog.dto.CommentThreadList;
@@ -81,9 +82,10 @@ public class InlineCommentService {
 	public CommentThreadList threadsOf(String slug, Boolean resolved) {
 		Post post = this.access.readable(slug, this.userService.currentViewerId());
 		List<PostInlineComment> all = this.commentRepository.listOfCommentsOf(post.id());
+		long viewerId = this.userService.currentViewerId();
 		List<CommentThread> threads = all.stream().filter((comment) -> comment.parentId() == null)
 				.filter((root) -> resolved == null || root.resolved() == resolved)
-				.map((root) -> threadOf(root, all)).toList();
+				.map((root) -> threadOf(root, all, viewerId)).toList();
 		return new CommentThreadList(threads);
 	}
 
@@ -109,7 +111,7 @@ public class InlineCommentService {
 		PostInlineComment saved = this.commentRepository.save(PostInlineComment.root(post.id(), key, input.anchorText(), AuthorKind.USER,
 				viewerId, input.comment(), siteNow()));
 		this.cacheRefresh.afterPostChange();
-		return new CommentCreation(rootView(saved), post.version());
+		return new CommentCreation(rootView(saved, viewerId), post.version());
 	}
 
 	/** Adds a reply to a root comment; a reply to a reply is refused. The body does not change. */
@@ -121,7 +123,7 @@ public class InlineCommentService {
 		PostInlineComment root = rootOf(post, commentId);
 		PostInlineComment saved = this.commentRepository.save(PostInlineComment.reply(post.id(), root.id(), AuthorKind.USER, viewerId,
 				input.comment(), siteNow()));
-		return replyView(saved, root);
+		return replyView(saved, root, viewerId);
 	}
 
 	/** Sets the state of a thread. Only the author of the post and the author of the root comment may do it. */
@@ -137,7 +139,7 @@ public class InlineCommentService {
 			throw new NotCommentAuthorException(commentId);
 		}
 		root.resolve(input.resolved());
-		return rootView(root);
+		return rootView(root, viewerId);
 	}
 
 	private PostInlineComment rootOf(Post post, long commentId) {
@@ -163,21 +165,32 @@ public class InlineCommentService {
 		}
 	}
 
-	private CommentThread threadOf(PostInlineComment root, List<PostInlineComment> all) {
+	private CommentThread threadOf(PostInlineComment root, List<PostInlineComment> all, long viewerId) {
 		List<Comment> replies = all.stream().filter((comment) -> root.id().equals(comment.parentId()))
-				.map((reply) -> replyView(reply, root)).toList();
-		return new CommentThread(rootView(root), replies);
+				.map((reply) -> replyView(reply, root, viewerId)).toList();
+		return new CommentThread(rootView(root, viewerId), replies);
 	}
 
-	private Comment rootView(PostInlineComment root) {
+	private Comment rootView(PostInlineComment root, long viewerId) {
 		String url = root.anchorKey() == null ? null : this.commentLinks.urlOf(root.anchorKey());
 		return new Comment(root.id(), null, url, root.anchorText(), root.authorKind(), nickOf(root.authorId()), root.comment(),
-				root.resolved(), root.createdAt());
+				root.resolved(), root.authorId() == viewerId, root.createdAt());
 	}
 
-	private Comment replyView(PostInlineComment reply, PostInlineComment root) {
+	private Comment replyView(PostInlineComment reply, PostInlineComment root, long viewerId) {
 		return new Comment(reply.id(), root.id(), null, null, reply.authorKind(), nickOf(reply.authorId()), reply.comment(),
-				root.resolved(), reply.createdAt());
+				root.resolved(), reply.authorId() == viewerId, reply.createdAt());
+	}
+
+	/** The post and the root comment of a comment link, with the rights of the thread read; an unknown key is 404. */
+	@Transactional(readOnly = true)
+	public CommentLocation locate(String anchorKey) {
+		long viewerId = this.userService.currentViewerId();
+		PostInlineComment root = this.commentRepository.findByAnchorKey(anchorKey)
+				.orElseThrow(() -> new CommentNotFoundException(anchorKey));
+		Post post = this.postRepository.findById(root.postId()).orElseThrow(() -> new CommentNotFoundException(anchorKey));
+		this.access.readable(post, viewerId);
+		return new CommentLocation(post.slug(), root.id());
 	}
 
 	private String nickOf(long userId) {

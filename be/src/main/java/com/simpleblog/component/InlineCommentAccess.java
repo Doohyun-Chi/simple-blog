@@ -47,6 +47,12 @@ public class InlineCommentAccess {
 		return post;
 	}
 
+	/** The post, already read: the same rights as {@link #readable(String, long)}. */
+	public Post readable(Post post, long viewerId) {
+		requireCommentIn(post, post.slug(), viewerId);
+		return post;
+	}
+
 	/**
 	 * The post with this slug, for a write: the linked circles are locked first, in ascending id order as PostAccess does, then the post
 	 * row, and only then are the rights read.

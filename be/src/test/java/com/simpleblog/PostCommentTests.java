@@ -174,6 +174,41 @@ class PostCommentTests {
 			.andExpect(jsonPath("$.threads[0].comment.anchorText").value("body"));
 	}
 
+	@Test
+	void aCommentLinkLocatesItsPostAndThread() throws Exception {
+		this.mockMvc.perform(addComment(103, 1L, "body", "a first remark")).andExpect(status().isCreated());
+		this.mockMvc.perform(get("/public/api/v1/comments/" + anchorKey()).with(signedIn(105)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.postSlug").value("draft-of-editor"))
+			.andExpect(jsonPath("$.threadId").value(rootId()));
+	}
+
+	@Test
+	void anUnknownCommentLinkIsNotFoundAndAnOutsiderIsNotFoundForIt() throws Exception {
+		this.mockMvc.perform(get("/public/api/v1/comments/no-such-key").with(signedIn(103))).andExpect(status().isNotFound());
+		this.mockMvc.perform(addComment(103, 1L, "body", "a first remark")).andExpect(status().isCreated());
+		this.mockMvc.perform(get("/public/api/v1/comments/" + anchorKey()).with(signedIn(104))).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void aSignedOutVisitorIsRefusedTheCommentLink() throws Exception {
+		this.mockMvc.perform(get("/public/api/v1/comments/no-such-key")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void mineMarksTheCommentsOfTheRequester() throws Exception {
+		this.mockMvc.perform(addComment(103, 1L, "body", "a first remark")).andExpect(status().isCreated());
+		this.mockMvc.perform(reply(105, rootId(), "an answer")).andExpect(status().isCreated())
+			.andExpect(jsonPath("$.mine").value(true));
+		this.mockMvc.perform(get(COMMENTS).with(signedIn(103)))
+			.andExpect(jsonPath("$.threads[0].comment.mine").value(true))
+			.andExpect(jsonPath("$.threads[0].replies[0].mine").value(false));
+	}
+
+	private String anchorKey() {
+		return this.jdbcTemplate.queryForObject("select anchor_key from tb_post_inline_comment where parent_id is null", String.class);
+	}
+
 	private MockHttpServletRequestBuilder addComment(long userId, long version, String anchorText, String comment) {
 		return post(COMMENTS).with(signedIn(userId)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 			.content("{\"version\": " + version + ", \"anchorText\": \"" + anchorText + "\", \"comment\": \"" + comment + "\"}");

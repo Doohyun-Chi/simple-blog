@@ -79,7 +79,7 @@ public class SecurityConfig {
 				.authenticated()
 				.requestMatchers("/public/api/v1/circle-invitations/**")
 				.authenticated()
-				.requestMatchers("/public/api/v1/post/*/comments", "/public/api/v1/post/*/comments/**")
+				.requestMatchers("/public/api/v1/post/*/comments", "/public/api/v1/post/*/comments/**", "/public/api/v1/comments/*")
 				.authenticated()
 				.requestMatchers(HttpMethod.GET, "/public/api/**")
 				.permitAll()

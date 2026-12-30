@@ -9,5 +9,5 @@ import com.simpleblog.entity.AuthorKind;
  * for a reply; {@code resolved} of a reply is the state of its root. {@code author} is the nick name, null when none is set.
  */
 public record Comment(Long id, Long parentId, String anchorUrl, String anchorText, AuthorKind authorKind, String author, String comment,
-		boolean resolved, LocalDateTime createdDate) {
+		boolean resolved, boolean mine, LocalDateTime createdDate) {
 }

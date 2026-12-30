@@ -14,6 +14,9 @@ public interface PostInlineCommentRepository extends Repository<PostInlineCommen
 
 	Optional<PostInlineComment> findById(Long id);
 
+	/** The comment that has this anchor key, the key of its comment link. */
+	Optional<PostInlineComment> findByAnchorKey(String anchorKey);
+
 	/** The comment with this id when it is on this post. */
 	Optional<PostInlineComment> findByIdAndPostId(Long id, Long postId);
 
