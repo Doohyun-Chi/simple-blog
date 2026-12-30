@@ -12,6 +12,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -190,6 +193,36 @@ class CircleMemberControllerTests {
 		this.mockMvc.perform(get(MEMBERS).with(captain()))
 			.andExpect(jsonPath("$.members[?(@.userId == 102)].permissionGroup").value(hasItem("EDITOR")))
 			.andExpect(jsonPath("$.members[?(@.userId == 102)].permissions").value(hasItem(hasItem("ADD"))));
+	}
+
+	@Test
+	void answersAShareRequestFromAMemberWithoutAddOrANonMemberBeforeTheShareCheck() throws Exception {
+		this.mockMvc.perform(post(MEMBERS).with(reader()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"userId\": 105, \"permissions\": [\"SHARE\"]}"))
+			.andExpect(status().isForbidden());
+		this.mockMvc.perform(post(MEMBERS).with(TestUsers.signedInWithId("outsider@example.com", 104)).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON).content("{\"userId\": 105, \"permissions\": [\"SHARE\"]}"))
+			.andExpect(status().isNotFound());
+		this.mockMvc.perform(put(MEMBERS + "/102").with(editor()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"role\": \"CREW\", \"permissionGroup\": \"READER\", \"permissions\": [\"SHARE\"]}"))
+			.andExpect(status().isForbidden());
+		this.mockMvc.perform(put(MEMBERS + "/102").with(TestUsers.signedInWithId("outsider@example.com", 104)).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"role\": \"CREW\", \"permissionGroup\": \"READER\", \"permissions\": [\"SHARE\"]}"))
+			.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void keepsThePostAclRowsWhenAShareChangeIsRefused() throws Exception {
+		this.jdbcTemplate.update("insert into tb_post_acl (POST_ID, CIRCLE_ID, USER_ID, PERMISSIONS) values (7, 1, 102, 'EDIT')");
+		List<Map<String, Object>> before = this.jdbcTemplate.queryForList(
+				"select POST_ID, CIRCLE_ID, USER_ID, PERMISSIONS from tb_post_acl order by POST_ID, USER_ID");
+		this.mockMvc.perform(put(MEMBERS + "/102").with(captain()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+				.content("{\"role\": \"CREW\", \"permissionGroup\": \"READER\", \"permissions\": [\"SHARE\"]}"))
+			.andExpect(status().isBadRequest());
+		List<Map<String, Object>> after = this.jdbcTemplate.queryForList(
+				"select POST_ID, CIRCLE_ID, USER_ID, PERMISSIONS from tb_post_acl order by POST_ID, USER_ID");
+		org.assertj.core.api.Assertions.assertThat(after).isEqualTo(before);
 	}
 
 }
