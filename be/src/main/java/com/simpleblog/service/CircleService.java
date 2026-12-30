@@ -9,21 +9,24 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.CircleAccess.Membership;
+import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.PostFieldRules;
+import com.simpleblog.dto.AuditEvent;
 import com.simpleblog.dto.CircleInfo;
 import com.simpleblog.dto.CircleInput;
 import com.simpleblog.dto.CircleList;
 import com.simpleblog.dto.CircleUpdate;
+import com.simpleblog.entity.AuditAction;
 import com.simpleblog.entity.Circle;
 import com.simpleblog.entity.CircleMember;
-import com.simpleblog.entity.CircleRole;
 import com.simpleblog.entity.CirclePermissionGroup;
+import com.simpleblog.entity.CircleRole;
 import com.simpleblog.exception.CircleConflictException;
 import com.simpleblog.exception.InvalidCircleException;
 import com.simpleblog.repository.CircleMemberRepository;
 import com.simpleblog.repository.CircleRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,13 +49,16 @@ public class CircleService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	public CircleService(CircleRepository circleRepository, CircleMemberRepository memberRepository, CircleAccess access,
-			PostFieldRules fieldRules, Clock clock) {
+			PostFieldRules fieldRules, Clock clock, ApplicationEventPublisher events) {
 		this.circleRepository = circleRepository;
 		this.memberRepository = memberRepository;
 		this.access = access;
 		this.fieldRules = fieldRules;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	/** The circles the user is a member of, by name, then id, each with the user's own membership. */
@@ -81,6 +87,7 @@ public class CircleService {
 		Circle circle = saved(Circle.of(slug, name, desc, Boolean.TRUE.equals(input.allowCoedit()), now));
 		CircleMember captain = this.memberRepository.save(
 				CircleMember.of(circle.id(), userId, CircleRole.CAPTAIN, CirclePermissionGroup.ALL, Set.of(), now));
+		this.events.publishEvent(AuditEvent.ofCircle(userId, circle.id(), AuditAction.CIRCLE_CREATE, null));
 		return CircleInfo.of(circle, captain);
 	}
 

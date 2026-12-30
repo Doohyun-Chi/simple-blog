@@ -63,61 +63,39 @@ public class McpAccessFilter extends OncePerRequestFilter {
 			response.sendError(HttpStatus.FORBIDDEN.value());
 			return;
 		}
-		Optional<BlogUser> user = userOf(request.getHeader(HttpHeaders.AUTHORIZATION));
+		Optional<String> key = keyOf(request.getHeader(HttpHeaders.AUTHORIZATION));
+		Optional<BlogUser> user = key.flatMap(this::userOf);
 		if (user.isEmpty()) {
 			response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
 			response.sendError(HttpStatus.UNAUTHORIZED.value());
 			return;
 		}
 		SecurityContext context = SecurityContextHolder.createEmptyContext();
-		context.setAuthentication(authenticationOf(user.get()));
+		context.setAuthentication(authenticationOf(user.get(), key.get()));
 		SecurityContextHolder.setContext(context);
 		chain.doFilter(request, response);
 	}
 
-	/** The user whose current key this is, none for a missing, malformed or replaced key. */
-	private Optional<BlogUser> userOf(String authorization) {
+	/** The key of a {@code Bearer} header, none for a missing or malformed header. */
+	private static Optional<String> keyOf(String authorization) {
 		if (authorization == null || !authorization.regionMatches(true, 0, BEARER, 0, BEARER.length())) {
 			return Optional.empty();
 		}
 		String key = authorization.substring(BEARER.length()).trim();
-		if (key.isEmpty()) {
-			return Optional.empty();
-		}
+		return key.isEmpty() ? Optional.empty() : Optional.of(key);
+	}
+
+	/** The user whose current key this is, none for a replaced key. */
+	private Optional<BlogUser> userOf(String key) {
 		return this.settingRepository.findByMcpAccessKey(key).map(UserSetting::userId).flatMap(this.userRepository::findById);
 	}
 
 	/** An authentication whose principal is the user, in the form the services read the signed-in user from. */
-	private Authentication authenticationOf(BlogUser user) {
+	private static Authentication authenticationOf(BlogUser user, String key) {
 		Instant now = Instant.now();
 		OidcIdToken token = new OidcIdToken("mcp", now, now.plusSeconds(3600), Map.of("sub", String.valueOf(user.id()), "email", user.email()));
 		BlogOidcUser principal = new BlogOidcUser(new DefaultOidcUser(List.of(), token), user.id());
-		return new McpAuthentication(principal);
-	}
-
-	/** The authentication of a request that came with a valid key. */
-	private static final class McpAuthentication extends AbstractAuthenticationToken {
-
-		private static final long serialVersionUID = 1L;
-
-		private final BlogOidcUser principal;
-
-		McpAuthentication(BlogOidcUser principal) {
-			super(principal.getAuthorities());
-			this.principal = principal;
-			setAuthenticated(true);
-		}
-
-		@Override
-		public Object getCredentials() {
-			return "";
-		}
-
-		@Override
-		public Object getPrincipal() {
-			return this.principal;
-		}
-
+		return new McpAuthentication(principal, McpAuthentication.tailOf(key));
 	}
 
 }

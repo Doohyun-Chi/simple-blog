@@ -11,10 +11,12 @@ import java.util.regex.Pattern;
 
 import com.simpleblog.component.CircleInvitationMailer;
 import com.simpleblog.component.CircleInvitationTokens;
+import com.simpleblog.dto.AuditEvent;
 import com.simpleblog.dto.CircleInfo;
 import com.simpleblog.dto.CircleInvitationInfo;
 import com.simpleblog.dto.CircleInvitationInput;
 import com.simpleblog.dto.CircleInvitationList;
+import com.simpleblog.entity.AuditAction;
 import com.simpleblog.entity.BlogUser;
 import com.simpleblog.entity.Circle;
 import com.simpleblog.entity.CircleInvitation;
@@ -31,6 +33,7 @@ import com.simpleblog.repository.CircleInvitationRepository;
 import com.simpleblog.repository.CircleMemberRepository;
 import com.simpleblog.repository.CircleRepository;
 import com.simpleblog.repository.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,9 +66,11 @@ public class CircleInvitationService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	public CircleInvitationService(CircleInvitationWriter writer, CircleInvitationRepository invitationRepository,
 			CircleRepository circleRepository, CircleMemberRepository memberRepository, UserRepository userRepository,
-			CircleInvitationMailer mailer, CircleInvitationTokens tokens, Clock clock) {
+			CircleInvitationMailer mailer, CircleInvitationTokens tokens, Clock clock, ApplicationEventPublisher events) {
 		this.writer = writer;
 		this.mailer = mailer;
 		this.invitationRepository = invitationRepository;
@@ -74,6 +79,7 @@ public class CircleInvitationService {
 		this.userRepository = userRepository;
 		this.tokens = tokens;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	/** Invites each address of the request; the addresses are checked first, so a bad one changes nothing. */
@@ -106,6 +112,7 @@ public class CircleInvitationService {
 		CircleMember member = this.memberRepository.save(
 				CircleMember.of(circle.id(), userId, CircleRole.CREW, CirclePermissionGroup.EDITOR, EnumSet.noneOf(CirclePermission.class), now));
 		invitation.markUsed(now);
+		this.events.publishEvent(AuditEvent.ofCircle(userId, circle.id(), AuditAction.MEMBER_JOIN, userId));
 		return CircleInfo.of(circle, member);
 	}
 

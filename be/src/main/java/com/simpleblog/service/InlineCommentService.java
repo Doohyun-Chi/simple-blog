@@ -11,6 +11,7 @@ import com.simpleblog.component.CacheRefresh;
 import com.simpleblog.component.CommentAnchors;
 import com.simpleblog.component.CommentLinks;
 import com.simpleblog.component.InlineCommentAccess;
+import com.simpleblog.dto.AuditEvent;
 import com.simpleblog.dto.Comment;
 import com.simpleblog.dto.CommentCreation;
 import com.simpleblog.dto.CommentInput;
@@ -19,6 +20,7 @@ import com.simpleblog.dto.CommentReplyInput;
 import com.simpleblog.dto.CommentThread;
 import com.simpleblog.dto.CommentThreadList;
 import com.simpleblog.dto.CommentUpdateInput;
+import com.simpleblog.entity.AuditAction;
 import com.simpleblog.entity.AuthorKind;
 import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostInlineComment;
@@ -30,6 +32,7 @@ import com.simpleblog.exception.PostConflictException;
 import com.simpleblog.repository.PostInlineCommentRepository;
 import com.simpleblog.repository.PostRepository;
 import com.simpleblog.repository.UserSettingRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -61,10 +64,12 @@ public class InlineCommentService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher events;
+
 	public InlineCommentService(InlineCommentAccess access, PostInlineCommentRepository commentRepository, PostRepository postRepository,
 			UserService userService,
 			UserSettingRepository settingRepository, CommentLinks commentLinks, AccessKeyGenerator keyGenerator, PostService postService,
-			CacheRefresh cacheRefresh, Clock clock) {
+			CacheRefresh cacheRefresh, Clock clock, ApplicationEventPublisher events) {
 		this.access = access;
 		this.commentRepository = commentRepository;
 		this.postRepository = postRepository;
@@ -75,6 +80,7 @@ public class InlineCommentService {
 		this.postService = postService;
 		this.cacheRefresh = cacheRefresh;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	/** The threads of the post, oldest first; {@code resolved} keeps only the threads in that state, null keeps all. */
@@ -110,6 +116,7 @@ public class InlineCommentService {
 				this.commentLinks.urlOf(key)));
 		PostInlineComment saved = this.commentRepository.save(PostInlineComment.root(post.id(), key, input.anchorText(), AuthorKind.USER,
 				viewerId, input.comment(), siteNow()));
+		this.events.publishEvent(AuditEvent.ofComment(viewerId, post.id(), saved.id(), AuditAction.COMMENT_CREATE));
 		this.cacheRefresh.afterPostChange();
 		return new CommentCreation(rootView(saved, viewerId), post.version());
 	}
@@ -129,6 +136,7 @@ public class InlineCommentService {
 		PostInlineComment root = rootOf(post, commentId);
 		PostInlineComment saved = this.commentRepository.save(PostInlineComment.reply(post.id(), root.id(), kind, viewerId,
 				input.comment(), siteNow()));
+		this.events.publishEvent(AuditEvent.ofComment(viewerId, post.id(), saved.id(), AuditAction.COMMENT_REPLY));
 		return replyView(saved, root, viewerId);
 	}
 
@@ -145,6 +153,7 @@ public class InlineCommentService {
 			throw new NotCommentAuthorException(commentId);
 		}
 		root.resolve(input.resolved());
+		this.events.publishEvent(AuditEvent.ofComment(viewerId, post.id(), root.id(), AuditAction.COMMENT_RESOLVE));
 		return rootView(root, viewerId);
 	}
 

@@ -16,6 +16,10 @@ public interface CirclePostRepository extends JpaRepository<CirclePost, Long> {
 
 	long countByPostId(Long postId);
 
+	/** The circles the post is listed in, for the audit log of a change to the post. */
+	@Query("select cp.circleId from CirclePost cp where cp.postId = :postId order by cp.circleId")
+	List<Long> listCircleIdsOf(Long postId);
+
 	/** The links of a post to its circles, each with the co-editing setting of its circle at the time it was listed. */
 	List<CirclePost> findByPostId(Long postId);
 

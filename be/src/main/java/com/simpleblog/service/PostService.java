@@ -62,6 +62,8 @@ public class PostService {
 
 	private final ApplicationEventPublisher events;
 
+	private final PostAuditor auditor;
+
 	private final CirclePostViewers circlePostViewers;
 
 	private final PostAccess postAccess;
@@ -75,7 +77,7 @@ public class PostService {
 			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
 			UserSettingRepository settingRepository, PostFieldRules fieldRules, Clock clock,
 			ApplicationEventPublisher events, CirclePostViewers circlePostViewers, PostAccess postAccess,
-			InlineCommentKeeper commentKeeper) {
+			InlineCommentKeeper commentKeeper, PostAuditor auditor) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.slugEncoder = slugEncoder;
@@ -88,6 +90,7 @@ public class PostService {
 		this.fieldRules = fieldRules;
 		this.clock = clock;
 		this.events = events;
+		this.auditor = auditor;
 		this.circlePostViewers = circlePostViewers;
 		this.postAccess = postAccess;
 		this.commentKeeper = commentKeeper;
@@ -99,6 +102,7 @@ public class PostService {
 		long viewerId = this.userService.currentViewerId();
 		return this.postRepository.post(this.slugEncoder.encode(slug))
 			.filter((post) -> this.circlePostViewers.readableBy(post, viewerId))
+			.map((post) -> this.auditor.read(viewerId, post))
 			.map((post) -> this.postAccess.bodyOf(post, viewerId, bookmarkIdOf(viewerId, post)))
 			.orElseThrow(() -> new PostNotFoundException(slug));
 	}
@@ -132,6 +136,7 @@ public class PostService {
 		post.signedAs(nickOf(authorId));
 		applyStatus(post, input, now);
 		Post saved = this.postRepository.save(post);
+		this.auditor.created(authorId, saved);
 		this.mediaService.discardUnused(authorId, replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		this.events.publishEvent(new PostSaved(saved.id()));
@@ -186,11 +191,13 @@ public class PostService {
 
 	private void save(Post post, PostInput input, String newSlug, PostSource source) {
 		LocalDateTime now = siteNow();
+		PostStatus before = post.status();
 		post.revise(input.title(), newSlug, input.content(), input.hashTags(), source, now, this.userService.currentViewerId());
 		post.signedAs(nickOf(this.userService.currentViewerId()));
 		applyStatus(post, input, now);
 		followTemplate(post);
 		this.postRepository.saveAndFlush(post);
+		this.auditor.updated(this.userService.currentViewerId(), post, before);
 	}
 
 	/**
