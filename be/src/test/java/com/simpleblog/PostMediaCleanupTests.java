@@ -86,8 +86,13 @@ class PostMediaCleanupTests {
 	}
 
 	private static String body(String slug, String content, String replacedMedia) {
+		return bodyAt(0, slug, content, replacedMedia);
+	}
+
+	private static String bodyAt(int version, String slug, String content, String replacedMedia) {
 		return """
-				{"version": 0, "title": "T", "slug": "%s", "content": "%s", "replacedMedia": [%s]}""".formatted(slug, content, replacedMedia);
+				{"version": %d, "title": "T", "slug": "%s", "content": "%s", "replacedMedia": [%s]}""".formatted(version, slug, content,
+						replacedMedia);
 	}
 
 	private MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, String body) {
@@ -111,6 +116,23 @@ class PostMediaCleanupTests {
 			.andExpect(status().isOk());
 		assertThat(slugs()).containsExactly("flow-new22222", "shared-33333333", "theirs-44444444", "youtube-abc", "library-77777777");
 		assertThat(files()).containsExactly("flow-new.png", "library.png", "shared.png", "theirs.png");
+	}
+
+	@Test
+	void aSharedImageSurvivesOnePostDroppingItButGoesWhenNeitherShowsItAnyMore() throws Exception {
+		String shared = "![d](http://localhost:8080/public/api/v1/media/shared-33333333)";
+		this.mockMvc.perform(json(put("/public/api/v1/post/kpi").with(TestUsers.signedIn()), body("kpi", shared, "")))
+			.andExpect(status().isOk());
+		this.mockMvc.perform(json(put("/public/api/v1/post/kpi").with(TestUsers.signedIn()),
+				bodyAt(1, "kpi", "none", "\"shared-33333333\"")))
+			.andExpect(status().isOk());
+		assertThat(slugs()).contains("shared-33333333");
+		assertThat(files()).contains("shared.png");
+		this.mockMvc.perform(json(put("/public/api/v1/post/elsewhere").with(TestUsers.signedIn()),
+				body("elsewhere", "none", "\"shared-33333333\"")))
+			.andExpect(status().isOk());
+		assertThat(slugs()).doesNotContain("shared-33333333");
+		assertThat(files()).doesNotContain("shared.png");
 	}
 
 	@Test
