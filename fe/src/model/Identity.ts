@@ -11,3 +11,8 @@ export type SessionState =
   | { status: 'loading' }
   | { status: 'anonymous'; failure: LoginFailure | null }
   | { status: 'signedIn'; email: string }
+
+/** Whether the visitor is signed in, or null while the session is still being checked, so no action is taken on a guess. */
+export function signedInOf(session: SessionState): boolean | null {
+  return session.status === 'loading' ? null : session.status === 'signedIn'
+}

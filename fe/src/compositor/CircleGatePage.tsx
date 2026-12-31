@@ -12,7 +12,8 @@ function tokenOf(search: string): string {
 }
 
 interface CircleGatePageProps {
-  signedIn: boolean
+  /** Whether the visitor is signed in; null while the session is still being checked. */
+  signedIn: boolean | null
 }
 
 /**
@@ -26,11 +27,11 @@ export function CircleGatePage({ signedIn }: CircleGatePageProps) {
   const [logoutFailure, updateLogoutFailure] = useState<string | null>(null)
 
   function press() {
-    if (signedIn) {
+    if (signedIn === true) {
       join()
-      return
+    } else if (signedIn === false) {
+      window.location.assign(googleLoginUrl(returnPathOf(window.location)))
     }
-    window.location.assign(googleLoginUrl(returnPathOf(window.location)))
   }
 
   function switchAccount() {
@@ -45,8 +46,8 @@ export function CircleGatePage({ signedIn }: CircleGatePageProps) {
       {screen.phase === 'loading' && <StatusMessage>불러오는 중…</StatusMessage>}
       {screen.phase === 'failed' && <CircleInvitationFailure message={screen.message} gone={screen.gone} />}
       {screen.phase === 'shown' && (
-        <CircleInvitationPanel view={screen.view} joining={joining} joinFailure={joinFailure} onJoin={press}
-          onSwitchAccount={switchAccount} />
+        <CircleInvitationPanel view={screen.view} ready={signedIn !== null} joining={joining} joinFailure={joinFailure}
+          onJoin={press} onSwitchAccount={switchAccount} />
       )}
       {logoutFailure !== null && <StatusMessage>{logoutFailure}</StatusMessage>}
     </section>
