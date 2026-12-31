@@ -1052,6 +1052,7 @@ paths:
         requester likes it. With issuedKey, also whether the request that got that key (see the POST and DELETE of this
         path) has been applied: the frontend polls this every 0.5 seconds, three times at most, after asking. Anyone may
         read it, of any post they may read (see `GET /public/api/v1/post/{slug}`); an anonymous visitor never likes a post.
+        This includes a member who holds VIEW of a circle the post is linked to, for that private post.
       operationId: postLike
       tags:
         - Likes
@@ -1083,12 +1084,14 @@ paths:
                 applied: true
         '404':
           description: >
-            No row in tb_post has this slug, or the row is a draft or private one of another author. The response body is
-            not part of the contract.
+            No row in tb_post has this slug, or the row is a draft or private one of another author, unless it is a private
+            post linked to a circle where the requester holds VIEW. The response body is not part of the contract.
     post:
       summary: Like a post
       description: >
-        Asks to like a published post or template as the signed-in user. The request is not applied at once: it is queued with a key
+        Asks to like, as the signed-in user, a published post or template, or a private post linked to a circle where the user
+        holds VIEW. The right is checked when the request is made. A like stays when the member leaves the circle or the post is
+        unlinked, and it counts if the post is published later. The request is not applied at once: it is queued with a key
         issued for it (a random UUID), and one consumer applies the queued requests one at a time, so that the count of a
         post is never changed by two at once. Liking a post the user already likes changes nothing. A request older than
         one already applied for the same user and post is ignored. Send the request with credentials (cookies) and the
@@ -1122,12 +1125,14 @@ paths:
             The response body is not part of the contract.
         '404':
           description: >
-            No published post or template has this slug; drafts, private posts and pages cannot be liked. The response body is not part
+            No post with this slug can be liked by the requester: only a published post or template, or a private post linked to a
+            circle where the requester holds VIEW. Drafts, pages and other private posts cannot. The response body is not part
             of the contract.
     delete:
       summary: Cancel the like of a post
       description: >
-        Asks to cancel the signed-in user's like of a published post, queued like the POST of this path. Cancelling a like
+        Asks to cancel the signed-in user's like of a post they could like (see the POST of this path), queued like that POST.
+        Cancelling a like
         that does not stand changes nothing. A cancelled like is kept as not valid (tb_post_social.is_valid false) and
         removed by an hourly cleanup.
       operationId: unlikePost
@@ -1159,7 +1164,8 @@ paths:
             The response body is not part of the contract.
         '404':
           description: >
-            No published post or template has this slug; drafts, private posts and pages cannot be liked. The response body is not part
+            No post with this slug can be liked by the requester: only a published post or template, or a private post linked to a
+            circle where the requester holds VIEW. Drafts, pages and other private posts cannot. The response body is not part
             of the contract.
   /public/api/v1/templates:
     get:
@@ -2238,9 +2244,9 @@ paths:
         schema:
           type: string
     get:
-      summary: List the posts linked to a circle, published and private
+      summary: List the posts linked to a circle
       description: >
-        Returns the posts linked to the circle, the published ones and the private ones, for a signed-in member who holds VIEW.
+        Returns the posts linked to the circle, which are always private, for a signed-in member who holds VIEW.
         Each post comes as a summary, without content. The order is the same as the main list: the publish date (or the creation
         date for a row never published) descending, then id descending. limit and offset work as on /public/api/v1/posts. The
         answer is the same for every member who holds VIEW. A visitor who is not signed in is answered 401; a non-member, or a
@@ -2333,6 +2339,53 @@ paths:
             template, or does not exist. The response body is not part of the contract.
         '409':
           description: The post is published, or it is already linked to this circle. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/highlights:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    get:
+      summary: List the posts of a circle its readers like most
+      description: >
+        Returns the posts linked to the circle that have at least one like (tb_post_social_stat.social_count >= 1), for a
+        signed-in member who holds VIEW. Order: likes descending, then the shown date (the publish date, or the creation date for
+        a row never published) descending, then id descending. Each post is a summary with the card data (thumbnail and excerpt, as
+        with view=card), likes and the requester's own liked; post content is not included. The answer differs per requester and
+        is not cached (Cache-Control no-store). A visitor who is not signed in is answered 401; a non-member, or a slug no
+        circle has, is answered 404.
+      operationId: listOfCircleHighlights
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: >
+            How many highlights at most, 1 to 30. A missing or empty limit is the default, 30, as on
+            GET /public/api/v1/highlights (`simpleblog.highlight.limit`).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 30
+            default: 30
+      responses:
+        '200':
+          description: The highlights, an empty list when no post of the circle has a like
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleHighlightList'
+        '400':
+          description: limit is not an integer from 1 to 30. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
   /public/api/v1/circles/{slug}/audit-logs:
     parameters:
       - name: slug
@@ -3695,6 +3748,15 @@ components:
           type: integer
           minimum: 0
           description: The number of tb_hashtag rows after the rebuild, those with a ref_count of 0 included.
+    CircleHighlightList:
+      type: object
+      required:
+        - posts
+      properties:
+        posts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostSummary'
     HighlightList:
       type: object
       required:
@@ -3783,8 +3845,8 @@ components:
             - publish
             - private
           description: >
-            tb_post.status. Anyone gets publish; draft and private rows come back only to their author
-            (see the description of the operation).
+            tb_post.status. Anyone gets publish; draft and private rows come back only to their author, except the
+            private posts a circle list shows its members (see the description of the operation).
           examples:
             - publish
         date:
