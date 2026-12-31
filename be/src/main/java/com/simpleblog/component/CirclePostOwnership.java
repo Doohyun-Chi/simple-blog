@@ -1,10 +1,12 @@
 package com.simpleblog.component;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+import com.simpleblog.component.CircleAccess.Membership;
 import com.simpleblog.entity.CirclePost;
 import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostType;
@@ -34,15 +36,18 @@ public class CirclePostOwnership {
 
 	private final CirclePostViewers circlePostViewers;
 
+	private final CircleAccess access;
+
 	private final Clock clock;
 
 	public CirclePostOwnership(PostRepository postRepository, CircleRepository circleRepository, CirclePostRepository linkRepository,
-			SlugEncoder slugEncoder, CirclePostViewers circlePostViewers, Clock clock) {
+			SlugEncoder slugEncoder, CirclePostViewers circlePostViewers, CircleAccess access, Clock clock) {
 		this.postRepository = postRepository;
 		this.circleRepository = circleRepository;
 		this.linkRepository = linkRepository;
 		this.slugEncoder = slugEncoder;
 		this.circlePostViewers = circlePostViewers;
+		this.access = access;
 		this.clock = clock;
 	}
 
@@ -57,9 +62,15 @@ public class CirclePostOwnership {
 		return post;
 	}
 
-	/** The circles the post is listed in are locked in ascending id order before the post row, the project's lock order. */
-	public void lockLinkedCircles(Post post) {
-		this.linkRepository.listOfCircleIdsOf(post.id()).stream().sorted().forEach(this.circleRepository::lockedById);
+	/**
+	 * The requester's membership of the target circle, read after the target and the circles the post is listed in are locked, in
+	 * ascending id order: the project's lock order, so two moves in opposite directions do not wait on each other. A missing target is 404.
+	 */
+	public Membership lockedTargetOf(String circleSlug, Post post, long userId) {
+		List<Long> ids = new ArrayList<>(this.linkRepository.listOfCircleIdsOf(post.id()));
+		this.circleRepository.findBySlug(circleSlug).ifPresent((target) -> ids.add(target.id()));
+		ids.stream().distinct().sorted().forEach(this.circleRepository::lockedById);
+		return this.access.lockedMembershipOf(circleSlug, userId);
 	}
 
 	/** Comments can only go with a post that is listed in a circle. */

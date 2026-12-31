@@ -53,8 +53,6 @@ public class CirclePostCopier {
 
 	private final UserService userService;
 
-	private final CircleAccess access;
-
 	private final InlineCommentAccess commentAccess;
 
 	private final PostInputRules rules;
@@ -72,7 +70,7 @@ public class CirclePostCopier {
 	private final ApplicationEventPublisher events;
 
 	public CirclePostCopier(PostRepository postRepository, CirclePostRepository linkRepository,
-			PostInlineCommentRepository commentRepository, CirclePostOwnership ownership, UserService userService, CircleAccess access,
+			PostInlineCommentRepository commentRepository, CirclePostOwnership ownership, UserService userService,
 			InlineCommentAccess commentAccess, PostInputRules rules, CommentLinks commentLinks, AccessKeyGenerator keyGenerator,
 			UserSettingRepository settingRepository, PostAuditor auditor, CacheRefresh cacheRefresh, ApplicationEventPublisher events) {
 		this.postRepository = postRepository;
@@ -80,7 +78,6 @@ public class CirclePostCopier {
 		this.commentRepository = commentRepository;
 		this.ownership = ownership;
 		this.userService = userService;
-		this.access = access;
 		this.commentAccess = commentAccess;
 		this.rules = rules;
 		this.commentLinks = commentLinks;
@@ -97,9 +94,8 @@ public class CirclePostCopier {
 		long userId = this.userService.currentWriterId();
 		requireInput(input);
 		Post source = this.ownership.authorOf(sourceSlug, userId);
-		Membership target = this.access.lockedMembershipOf(input.circleSlug(), userId);
+		Membership target = this.ownership.lockedTargetOf(input.circleSlug(), source, userId);
 		CircleAccess.requirePermission(target, CirclePermission.PUBLISH);
-		this.ownership.lockLinkedCircles(source);
 		List<CirclePost> links = this.linkRepository.findByPostId(source.id());
 		CirclePostOwnership.requireCommentsFit(input.includeComments(), links);
 		String slug = this.rules.storedSlugOf(new PostInput(source.title(), input.slug(), "", null, null, null, null, null));
