@@ -1,3 +1,4 @@
+import { clearSelectedCircle } from './selectedCircle.ts'
 import { ApiError, apiUrl, requestJson } from './apiClient.ts'
 import { csrfHeaders } from './csrfToken.ts'
 import type { Identity } from './Identity.ts'
@@ -52,4 +53,5 @@ export async function logout(signal?: AbortSignal): Promise<void> {
   if (!response.ok) {
     throw new ApiError(`POST ${LOGOUT_PATH} failed with ${response.status}`, response.status)
   }
+  clearSelectedCircle()
 }

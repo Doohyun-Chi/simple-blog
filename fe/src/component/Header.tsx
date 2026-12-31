@@ -8,6 +8,8 @@ import './Header.css'
 interface HeaderProps {
   /** The header menu, as it is shown now: the built-in one until the answer comes. */
   menus: MenuItem[]
+  /** Where the site name leads: the selected circle's main page, else home (#149). */
+  homeHref: string
   /** The page shown, so the entry leading to it is marked. */
   current: CurrentPage
   /** The query of the search being shown, kept in the search box; empty when not on a search. */
@@ -17,10 +19,10 @@ interface HeaderProps {
 }
 
 /** The header, in one row: the site name on the left, the search and the menu on the right (fe/DESIGN.md, Header). */
-export function Header({ menus, current, currentQuery, loginFailure }: HeaderProps) {
+export function Header({ menus, homeHref, current, currentQuery, loginFailure }: HeaderProps) {
   return (
     <header className="header">
-      <SiteName />
+      <SiteName href={homeHref} />
       <SearchNavigation menus={menus} current={current} currentQuery={currentQuery} loginFailure={loginFailure} />
     </header>
   )

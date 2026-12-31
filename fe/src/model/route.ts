@@ -1,6 +1,7 @@
 import { HOME_TAB_PARAM, HomeTab, homeTabOf } from './HomeTab.ts'
 import { DEFAULT_POST_QUERY_TYPE, type PostQueryType, postQueryTypeOf, type PostStarter, PostType } from './Post.ts'
 import { CircleTab } from './Circle.ts'
+import type { SessionState } from './Identity.ts'
 
 export type Route =
   | { kind: 'home'; tab: HomeTab }
@@ -193,11 +194,25 @@ export function writePath(starter?: PostStarter): string {
 }
 
 /**
- * The slug of the circle whose main page a route shows, which the sidebar combo selects and the header's 새글 starts in;
- * null on any other route.
+ * The circle selected after a route (#149): a circle's screens select their circle, the front page clears the selection,
+ * and every other route keeps the one it had.
  */
-export function selectedCircleOf(route: Route): string | null {
-  return isCircleMainRoute(route) && route.kind === 'circle' ? route.slug : null
+export function selectionAfter(route: Route, current: string | null): string | null {
+  if (route.kind === 'circle') {
+    return route.slug
+  }
+  return route.kind === 'home' ? null : current
+}
+
+/**
+ * The selection a screen shows. An anonymous visitor has none outside the editor, which keeps its draft and its circle through
+ * a sign-in again.
+ */
+export function selectionOf(route: Route, session: SessionState, stored: string | null): string | null {
+  if (session.status === 'anonymous' && !isEditorRoute(route)) {
+    return null
+  }
+  return selectionAfter(route, stored)
 }
 
 /** Builds the URL path for writing a new post whose publish target starts as the circle with this slug. */

@@ -1,14 +1,16 @@
 import { IconUsers } from '@tabler/icons-react'
+import { useEffect } from 'react'
 import { Icon, Select } from 'design-system'
 import { type Circle } from '../model/Circle.ts'
 import { listOfCircles } from '../model/circleApi.ts'
+import { clearSelectedCircle } from '../model/selectedCircle.ts'
 import { circlePathOf } from '../model/route.ts'
 import { useRemote } from '../model/useRemote.ts'
 import './CircleSidebarList.css'
 
 /** The value of the entry for the main screen, which has no circle. */
 const MAIN_VALUE = ''
-const MAIN_LABEL = '전체'
+const MAIN_LABEL = '메인'
 const MAIN_PATH = '/'
 
 interface CircleSidebarListProps {
@@ -24,6 +26,12 @@ function pathOfChoice(value: string): string {
 /** The circles the signed-in user belongs to, as a combo above the recent posts; nothing shows when there is no circle. */
 export function CircleSidebarList({ selected }: CircleSidebarListProps) {
   const circles = useRemote('sidebar-circles', (signal) => listOfCircles(signal))
+  const known = circles.state !== 'loaded' || selected === null || circles.value.circles.some((circle) => circle.slug === selected)
+  useEffect(() => {
+    if (!known) {
+      clearSelectedCircle()
+    }
+  }, [known])
   if (circles.state !== 'loaded' || circles.value.circles.length === 0) {
     return null
   }
