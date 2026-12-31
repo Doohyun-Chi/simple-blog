@@ -114,12 +114,11 @@ public class CirclePostService {
 		this.linkRepository.save(CirclePost.of(circleId, post.id(), now, membership.circle().allowCoedit()));
 		if (status == PostStatus.PRIVATE) {
 			this.events.publishEvent(AuditEvent.ofCirclePost(userId, circleId, post.id(), AuditAction.POST_LINK));
-			post.moveTo(PostStatus.PRIVATE, now);
 		}
 	}
 
 	/**
-	 * The posts listed in the circle, published and private, to a member who holds VIEW. The card view also has the thumbnail and
+	 * The posts listed in the circle, published and private, and the requester's own drafts, to a member who holds VIEW. The card view also has the thumbnail and
 	 * the excerpt of each post, with the thumbnail made absolute against the origin.
 	 */
 	@Transactional(readOnly = true)

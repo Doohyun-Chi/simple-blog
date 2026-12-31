@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class PostInputRules {
 
+	/** The most slugs one save may name in PostInput.replacedMedia, as in be/apispec.yaml. */
 	private static final int REPLACED_MEDIA_MAX = 100;
 
 	private final SlugEncoder slugEncoder;

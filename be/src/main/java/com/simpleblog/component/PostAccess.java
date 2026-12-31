@@ -10,6 +10,7 @@ import com.simpleblog.dto.PostConflict;
 import com.simpleblog.dto.PostInput;
 import com.simpleblog.dto.PostRights;
 import com.simpleblog.dto.SoleCircle;
+import com.simpleblog.exception.CircleForbiddenException;
 import com.simpleblog.entity.CircleMember;
 import com.simpleblog.entity.CirclePermission;
 import com.simpleblog.entity.CirclePost;
@@ -73,6 +74,7 @@ public class PostAccess {
 		requireBodyRight(post, rights, slug);
 		requireChangedFieldsAllowed(post, input, rights);
 		requireAuthorForStatus(post, input, viewerId);
+		requirePublishForPrivate(post, input, viewerId);
 		requireVersion(post, input.version());
 		return post;
 	}
@@ -162,6 +164,21 @@ public class PostAccess {
 	private static void requireAuthorForStatus(Post post, PostInput input, long viewerId) {
 		if (input.status() != null && input.status() != post.status() && !post.editableBy(viewerId)) {
 			throw new NotPostAuthorException(post.slug());
+		}
+	}
+
+	/** Moving a post to private needs PUBLISH in every circle it is linked to; an author who has left one has none, so is refused (403). */
+	private void requirePublishForPrivate(Post post, PostInput input, long viewerId) {
+		if (input.status() != PostStatus.PRIVATE || post.status() == PostStatus.PRIVATE) {
+			return;
+		}
+		for (Long circleId : this.linkRepository.listOfCircleIdsOf(post.id())) {
+			boolean may = this.memberRepository.findByCircleIdAndUserId(circleId, viewerId)
+				.filter((member) -> member.can(CirclePermission.PUBLISH))
+				.isPresent();
+			if (!may) {
+				throw new CircleForbiddenException("Publishing the post to its circles needs PUBLISH in each of them");
+			}
 		}
 	}
 
