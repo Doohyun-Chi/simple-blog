@@ -43,6 +43,23 @@ class GoogleLoginTests {
 	}
 
 	@Test
+	void startWithSelectAccountLeadsGoogleToItsAccountChooserAndKeepsTheState() throws Exception {
+		MvcResult result = this.mockMvc.perform(get("/public/auth/google").param("prompt", "select_account"))
+			.andExpect(status().isFound()).andReturn();
+		var uri = UriComponentsBuilder.fromUriString(result.getResponse().getHeader("Location")).build();
+		assertThat(uri.getQueryParams().getFirst("prompt")).isEqualTo("select_account");
+		assertThat(uri.getQueryParams().getFirst("state")).isNotBlank();
+	}
+
+	@Test
+	void startWithAnyOtherPromptLeavesThePromptOut() throws Exception {
+		MvcResult result = this.mockMvc.perform(get("/public/auth/google").param("prompt", "consent"))
+			.andExpect(status().isFound()).andReturn();
+		var uri = UriComponentsBuilder.fromUriString(result.getResponse().getHeader("Location")).build();
+		assertThat(uri.getQueryParams().getFirst("prompt")).isNull();
+	}
+
+	@Test
 	void startKeepsThePageToComeBackTo() throws Exception {
 		MvcResult result = this.mockMvc.perform(get("/public/auth/google").param("returnTo", "/post/hello")).andExpect(status().isFound()).andReturn();
 		assertThat(result.getRequest().getSession().getAttribute(LoginReturn.ATTRIBUTE)).isEqualTo("/post/hello");
