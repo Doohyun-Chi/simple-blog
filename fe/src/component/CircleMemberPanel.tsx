@@ -15,7 +15,7 @@ function memberKeyOf(member: CircleMember): string {
   return [member.userId, member.role, member.permissionGroup, member.permissions.join(',')].join(':')
 }
 
-/** The members of a circle: each member's nick name, role, group and extra permissions, then the add box for ADD holders. */
+/** The members of a circle: each member's nick name, role, group and extra permissions. */
 export function CircleMemberPanel({ circle }: CircleMemberPanelProps) {
   const { members, change, remove } = useCircleMembers(circle.slug)
   return (
