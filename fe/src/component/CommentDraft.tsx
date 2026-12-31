@@ -17,25 +17,22 @@ interface CommentDraftProps {
   range: Range | null
 }
 
-/**
- * The comment being written in the right column. A saved comment shows its thread; a 409 keeps the text and asks the visitor to
- * read the post again and pick the text again.
- */
 /** Shown when the picked text touches a comment already in the body; the backend would refuse it as well. */
 const OVERLAP_MESSAGE = '이미 댓글이 달린 텍스트와 겹칩니다. 그 댓글의 답글로 남겨 주세요.'
 
+/**
+ * The comment being written in the right column. A saved comment shows its thread; a 409 keeps the text and asks the visitor to
+ * read the post again and pick the text again. A text that overlaps a comment already there is refused when the panel opens.
+ */
 export const CommentDraft: FC<CommentDraftProps> = ({ slug, version, anchorText, range }) => {
   const [text, updateText] = useState('')
-  const [failure, updateFailure] = useState<string | null>(null)
+  const [overlapping] = useState(() => overlapsLink(range))
+  const [failure, updateFailure] = useState<string | null>(overlapping ? OVERLAP_MESSAGE : null)
   useEffect(() => {
     markDraftText(range)
     return unmarkDraftText
   }, [range])
   async function save() {
-    if (overlapsLink(range)) {
-      updateFailure(OVERLAP_MESSAGE)
-      return
-    }
     const result = await addComment(slug, { version, anchorText, comment: text })
     if (result.state === CommentWrite.SAVED) {
       setReadingVersion(result.creation.version)
@@ -56,14 +53,14 @@ export const CommentDraft: FC<CommentDraftProps> = ({ slug, version, anchorText,
         value={text}
         onChange={(event) => updateText(event.target.value)}
         onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
-          if (isSubmitKey(event) && text.trim() !== '') {
+          if (isSubmitKey(event) && text.trim() !== '' && !overlapping) {
             event.preventDefault()
             void save()
           }
         }}
       />
       <div className="comment-draft-actions">
-        <Button variant="primary" size="sm" disabled={text.trim() === ''} onClick={() => void save()}>댓글 달기</Button>
+        <Button variant="primary" size="sm" disabled={text.trim() === '' || overlapping} onClick={() => void save()}>댓글 달기</Button>
         <Button variant="ghost" size="sm" onClick={() => selectThread(null)}>취소</Button>
       </div>
       {failure !== null && <p className="comment-failure">{failure}</p>}
