@@ -11,8 +11,10 @@ import com.simpleblog.dto.AuditReadEvent;
 import com.simpleblog.entity.AuditAction;
 import com.simpleblog.entity.AuditWho;
 import com.simpleblog.entity.CircleAuditLog;
+import com.simpleblog.entity.PostStatus;
 import com.simpleblog.repository.CircleAuditLogRepository;
 import com.simpleblog.repository.CirclePostRepository;
+import com.simpleblog.repository.PostRepository;
 import org.springframework.context.event.EventListener;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -32,14 +34,17 @@ public class CircleAuditListener {
 
 	private final CirclePostRepository linkRepository;
 
+	private final PostRepository postRepository;
+
 	private final Clock clock;
 
 	private final TransactionTemplate readTransaction;
 
-	public CircleAuditListener(CircleAuditLogRepository logRepository, CirclePostRepository linkRepository, Clock clock,
-			PlatformTransactionManager transactions) {
+	public CircleAuditListener(CircleAuditLogRepository logRepository, CirclePostRepository linkRepository, PostRepository postRepository,
+			Clock clock, PlatformTransactionManager transactions) {
 		this.logRepository = logRepository;
 		this.linkRepository = linkRepository;
+		this.postRepository = postRepository;
 		this.clock = clock;
 		this.readTransaction = new TransactionTemplate(transactions);
 		this.readTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -51,7 +56,7 @@ public class CircleAuditListener {
 			write(event, event.circleId());
 			return;
 		}
-		writeAll(event, this.linkRepository.listCircleIdsOf(event.postId()));
+		writeAll(event, circleIdsOf(event.postId()));
 	}
 
 	/**
@@ -60,11 +65,17 @@ public class CircleAuditListener {
 	 */
 	@EventListener
 	public void onRead(AuditReadEvent read) {
-		List<Long> circleIds = this.linkRepository.listCircleIdsOf(read.event().postId());
+		List<Long> circleIds = circleIdsOf(read.event().postId());
 		if (read.open() && circleIds.isEmpty()) {
 			return;
 		}
 		this.readTransaction.executeWithoutResult((status) -> writeAll(read.event(), circleIds));
+	}
+
+	/** The circles a change or a read of the post is recorded for: none for a draft, which is recorded with no circle (#141). */
+	private List<Long> circleIdsOf(long postId) {
+		boolean draft = this.postRepository.findById(postId).map((post) -> post.status() == PostStatus.DRAFT).orElse(false);
+		return draft ? List.of() : this.linkRepository.listCircleIdsOf(postId);
 	}
 
 	private void writeAll(AuditEvent event, List<Long> circleIds) {

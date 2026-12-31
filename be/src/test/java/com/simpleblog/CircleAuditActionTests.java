@@ -104,7 +104,7 @@ class CircleAuditActionTests {
 	}
 
 	@Test
-	void aCoeditChangeIsCoeditChangeWithThePostInEachLinkedCircleAndNoCircleUpdate() throws Exception {
+	void aCoeditChangeOfADraftIsRecordedWithNoCircleAndNoCircleUpdate() throws Exception {
 		this.jdbcTemplate.update("insert into tb_circle_post (POST_ID, CIRCLE_ID, LISTED_DATETIME, ALLOW_COEDIT) values (10, 2,"
 				+ " '2026-12-02 00:00:00', false)");
 		this.jdbcTemplate.update("insert into tb_circle_post (POST_ID, CIRCLE_ID, LISTED_DATETIME, ALLOW_COEDIT) values (10, 1,"
@@ -113,12 +113,10 @@ class CircleAuditActionTests {
 				.contentType(MediaType.APPLICATION_JSON).content("{\"allowCoedit\": true}"))
 			.andExpect(status().isOk());
 		this.mockMvc.perform(get(BETA + "/audit-logs").with(as("captain@example.com", 101)))
-			.andExpect(jsonPath("$.logs[0].action").value("COEDIT_CHANGE"))
-			.andExpect(jsonPath("$.logs[0].actorId").value(102))
-			.andExpect(jsonPath("$.logs[0].postId").value(10));
-		Integer rows = this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where ACTION = 'COEDIT_CHANGE'"
-				+ " and POST_ID = 10", Integer.class);
-		assertThat(rows).isEqualTo(2);
+			.andExpect(jsonPath("$.logs.length()").value(0));
+		Integer nullRows = this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where ACTION = 'COEDIT_CHANGE'"
+				+ " and POST_ID = 10 and CIRCLE_ID is null", Integer.class);
+		assertThat(nullRows).isEqualTo(1);
 		assertThat(circleUpdateRows()).isZero();
 	}
 

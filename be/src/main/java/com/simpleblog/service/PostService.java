@@ -152,7 +152,7 @@ public class PostService {
 	public PostBody updatePost(String slug, PostInput input, PostSource source) {
 		requireVersion(input);
 		Post post = this.postAccess.updatable(slug, input);
-		requireStatusUnlessListed(post, input);
+		requireStatusReachable(post, input);
 		String newSlug = storedSlugOfUpdate(slug, input);
 		if (this.postRepository.slugInUseExcept(newSlug, post.id())) {
 			throw new DuplicatePostSlugException(input.slug());
@@ -214,9 +214,9 @@ public class PostService {
 		this.bookmarkService.removeOfPost(post.id());
 		this.socialService.removeOfPost(post.id());
 		this.templateRepository.findById(post.id()).ifPresent(this.templateRepository::delete);
+		this.events.publishEvent(new PostDeleted(post.id()));
 		this.postRepository.delete(post);
 		this.cacheRefresh.afterPostChange();
-		this.events.publishEvent(new PostDeleted(post.id()));
 	}
 
 	/** Keeps the template list's row of a template equal to the template just saved. */
@@ -241,9 +241,9 @@ public class PostService {
 		return input.replacedMedia() == null ? List.of() : input.replacedMedia();
 	}
 
-	/** A post listed in a circle stays private: an update that carries a status is refused, see {@link LinkedPostStatusException}. */
-	private void requireStatusUnlessListed(Post post, PostInput input) {
-		if (input.status() != null && this.circlePostViewers.isListed(post.id())) {
+	/** A status the post's place does not allow is refused with 409, see {@link PostStatus#reachableIn}. */
+	private void requireStatusReachable(Post post, PostInput input) {
+		if (input.status() != null && !post.status().reachableIn(input.status(), this.circlePostViewers.isListed(post.id()))) {
 			throw new LinkedPostStatusException(post.id());
 		}
 	}

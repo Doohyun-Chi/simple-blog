@@ -30,6 +30,15 @@ public enum PostStatus {
 		return this.settable;
 	}
 
+	/**
+	 * Whether a post may move from this status to the target: a post in a circle moves between draft and private, a post in no
+	 * circle between draft and publish (architecture-for-circle #140). The same status is always a move to itself.
+	 */
+	public boolean reachableIn(PostStatus target, boolean inCircle) {
+		PostStatus published = inCircle ? PRIVATE : PUBLISH;
+		return this == target || (this == DRAFT && target == published) || (this == published && target == DRAFT);
+	}
+
 	/** The status with exactly this stored code; any other value means a row this application does not know. */
 	public static PostStatus of(String code) {
 		return Arrays.stream(values())

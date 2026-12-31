@@ -52,13 +52,21 @@ class CirclePostStatusTests {
 	}
 
 	@Test
-	void refusesAStatusOfAListedPostWith409AndSavesNothing() throws Exception {
-		for (String status : new String[] { "publish", "draft", "private" }) {
-			this.mockMvc.perform(update(", \"status\": \"" + status + "\"", "Changed title", 0L))
-				.andExpect(status().isConflict());
-		}
+	void refusesPublishOfAListedPostWith409AndSavesNothing() throws Exception {
+		this.mockMvc.perform(update(", \"status\": \"publish\"", "Changed title", 0L))
+			.andExpect(status().isConflict());
 		assertThat(titleOf(10)).isEqualTo("Draft of the editor");
 		assertThat(statusOf(10)).isEqualTo("private");
+	}
+
+	/** A listed post goes back to draft with its link kept (architecture-for-circle #140). */
+	@Test
+	void aListedPostGoesBackToDraftAndKeepsItsLink() throws Exception {
+		this.mockMvc.perform(update(", \"status\": \"draft\"", "Changed title", 0L))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("draft"));
+		assertThat(statusOf(10)).isEqualTo("draft");
+		assertThat(this.jdbcTemplate.queryForObject("select count(*) from tb_circle_post where POST_ID = 10", Integer.class)).isOne();
 	}
 
 	@Test
