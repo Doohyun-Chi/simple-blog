@@ -4,28 +4,30 @@
   gap: 2rem;
 }
 
-/* Room above the name, then the name, the icon beside it and the description, half a row apart. */
+/* Room above the first line, which is the description with the settings icon after it. */
 .circle-main-head {
-  display: grid;
-  gap: 0.5rem;
   padding: 1.5rem 1rem 0 0;
 }
 
-/* The icon stays beside the name, also when a long name wraps over lines. */
-.circle-main-title {
+.circle-main-intro {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5em;
   min-width: 0;
 }
 
-.circle-main-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.circle-main-title > a {
-  flex-shrink: 0;
+/* The name is read out by a screen reader and is not shown, since the header carries it. */
+.circle-main-name-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 @media (max-width: 45em) {

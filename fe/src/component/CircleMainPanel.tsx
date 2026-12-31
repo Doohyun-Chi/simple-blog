@@ -36,18 +36,21 @@ export function CircleMainPanel({ slug, circle, mainTab }: CircleMainPanelProps)
   )
 }
 
-/** The name of the circle with its settings icon beside it, and its description when it has one. */
+/**
+ * The head of the circle's main page: the name is in the header, so it is only a heading for screen readers (#150). The first line
+ * is the description with the settings icon after it; without a description the icon stands alone on that line.
+ */
 function CircleMainHead({ slug, circle }: Omit<CircleMainPanelProps, 'mainTab'>) {
   return (
     <header className="circle-main-head">
-      <div className="circle-main-title">
-        <Text variant="heading" className="circle-main-name">{circle.name}</Text>
+      <h2 className="circle-main-name-hidden">{circle.name}</h2>
+      <div className="circle-main-intro">
+        {circle.desc && <Text variant="small" tone="tertiary">{circle.desc}</Text>}
         <a className={buttonClassName({ variant: 'ghost', iconOnly: true })} href={circleTabPathOf(slug, CircleTab.GENERAL)}
           aria-label="써클 설정" title="써클 설정">
           <Icon icon={IconSettings} size="lg" />
         </a>
       </div>
-      {circle.desc && <Text variant="small" tone="tertiary">{circle.desc}</Text>}
     </header>
   )
 }

@@ -10,6 +10,8 @@ interface HeaderProps {
   menus: MenuItem[]
   /** Where the site name leads: the selected circle's main page, else home (#149). */
   homeHref: string
+  /** The name of the selected circle, shown beside the icon in place of the site name; null for none (#150). */
+  circleName: string | null
   /** The page shown, so the entry leading to it is marked. */
   current: CurrentPage
   /** The query of the search being shown, kept in the search box; empty when not on a search. */
@@ -19,10 +21,10 @@ interface HeaderProps {
 }
 
 /** The header, in one row: the site name on the left, the search and the menu on the right (fe/DESIGN.md, Header). */
-export function Header({ menus, homeHref, current, currentQuery, loginFailure }: HeaderProps) {
+export function Header({ menus, homeHref, circleName, current, currentQuery, loginFailure }: HeaderProps) {
   return (
     <header className="header">
-      <SiteName href={homeHref} />
+      <SiteName href={homeHref} circleName={circleName} />
       <SearchNavigation menus={menus} current={current} currentQuery={currentQuery} loginFailure={loginFailure} />
     </header>
   )

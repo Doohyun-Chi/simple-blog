@@ -1,7 +1,10 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { ApiError } from './apiClient.ts'
+import type { CircleList } from './Circle.ts'
 import type { SessionState } from './Identity.ts'
 import { circlePathOf, type Route, selectionOf } from './route.ts'
+import { rememberCircleName } from './selectedCircleName.ts'
+import type { Remote } from './useRemote.ts'
 
 /** The selected circle of this browser tab (#149). Read and written only here. */
 const STORAGE_KEY = 'selected-circle'
@@ -59,6 +62,25 @@ export function storedSelectedCircle(): string | null {
 /** The front page of the selected circle, else home: where the site name and leaving a new post go. */
 export function homePathOf(slug: string | null): string {
   return slug === null ? '/' : circlePathOf(slug)
+}
+
+/**
+ * Keeps the selection to the circles the visitor is in: a selected circle that is gone or left is cleared, and the name of a
+ * listed circle is kept for the header (#150). Nothing changes while the list loads or when there is none.
+ */
+export function useListedSelection(circles: Remote<CircleList | null>, selected: string | null) {
+  const listed = circles.state === 'loaded' ? circles.value : null
+  const found = listed?.circles.find((circle) => circle.slug === selected)
+  useEffect(() => {
+    if (listed === null || selected === null) {
+      return
+    }
+    if (found === undefined) {
+      clearSelectedCircle()
+    } else {
+      rememberCircleName(found.slug, found.name)
+    }
+  }, [listed, selected, found])
 }
 
 /**
