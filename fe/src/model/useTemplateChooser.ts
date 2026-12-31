@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { ApiError } from './apiClient.ts'
-import { cleanSlug, POST_SLUG_MAX_LENGTH } from './Post.ts'
 import { startValueOf, type TemplateSummary } from './Template.ts'
 import type { PostStart } from './useTemplatePost.ts'
 
@@ -57,7 +56,7 @@ export function useTemplateChooser({ templates, initialChoice, post, onStart }: 
     choice, title, slug, busy, failure, start,
     choose,
     editTitle: updateTitle,
-    editSlug: (typed: string) => updateSlug(cleanSlug(typed).slice(0, POST_SLUG_MAX_LENGTH)),
+    editSlug: (typed: string) => updateSlug(typed),
     /** Whether the title and slug are asked for: only for a template. */
     asksPost: template !== null,
     canStart: !busy && (template === null || (title.trim() !== '' && slug !== '')),

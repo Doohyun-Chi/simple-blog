@@ -1,4 +1,4 @@
-import { Button, Field, Text, TextInput } from 'design-system'
+import { Button, Field, SlugInput, Text } from 'design-system'
 import type { Book } from '../model/Book.ts'
 import { POST_SLUG_MAX_LENGTH } from '../model/Post.ts'
 import { useReviewForm } from '../model/useReviewForm.ts'
@@ -19,8 +19,7 @@ export function BookReviewDialog({ book, onLinked, onClose }: BookReviewDialogPr
       <form className="modal-dialog-form" onSubmit={(event) => { event.preventDefault(); void form.link() }}>
         <Text variant="label">{book.title}</Text>
         <Field label="리뷰 slug" hint="영문, 숫자, -만 쓸 수 있습니다. 저장하면 이 slug로 리뷰 글 작성 화면이 열립니다.">
-          <TextInput name="review-slug" autoFocus maxLength={POST_SLUG_MAX_LENGTH} value={form.slug}
-            onChange={(event) => form.editSlug(event.target.value)} />
+          <SlugInput name="review-slug" autoFocus maxLength={POST_SLUG_MAX_LENGTH} value={form.slug} onValueChange={form.editSlug} />
         </Field>
         {form.failure !== null && <Text variant="small" tone="danger" role="alert">{form.failure}</Text>}
         <div className="modal-dialog-actions">

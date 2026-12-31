@@ -1,4 +1,4 @@
-import { Button, Field, Text, TextInput } from 'design-system'
+import { Button, Field, SlugInput, Text, TextInput } from 'design-system'
 import { POST_SLUG_MAX_LENGTH, POST_TITLE_MAX_LENGTH } from '../model/Post.ts'
 import type { TemplateSummary } from '../model/Template.ts'
 import { type TemplateChooserFailure, useTemplateChooser } from '../model/useTemplateChooser.ts'
@@ -75,8 +75,7 @@ export function TemplateChooserDialog({ templates, initialChoice, post, onStart,
                 onChange={(event) => chooser.editTitle(event.target.value)} />
             </Field>
             <Field label="Slug" hint="영문, 숫자, -만 쓸 수 있습니다. 복사한 이미지의 이름에도 쓰입니다.">
-              <TextInput name="post-slug" maxLength={POST_SLUG_MAX_LENGTH} value={chooser.slug}
-                onChange={(event) => chooser.editSlug(event.target.value)} />
+              <SlugInput name="post-slug" maxLength={POST_SLUG_MAX_LENGTH} value={chooser.slug} onValueChange={chooser.editSlug} />
             </Field>
           </>
         )}

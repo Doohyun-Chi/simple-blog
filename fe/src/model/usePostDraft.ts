@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import {
-  cleanSlug,
   hashTagsText,
   isSavable,
   isUnsaved,
@@ -45,7 +44,7 @@ function useDraftFields(initial: PostInput, touch: () => void) {
   return {
     title, slug, content, typedTags, filled, fill,
     editTitle: touched(updateTitle),
-    editSlug: touched((value) => updateSlug(cleanSlug(value))),
+    editSlug: touched((value) => updateSlug(value)),
     editContent: touched(updateContent),
     /** The body as the editor first writes it back; nothing was typed, so the keep-alive is not touched. */
     normalizeContent: updateContent,

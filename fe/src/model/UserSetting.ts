@@ -1,5 +1,4 @@
 import { ApiError } from './apiClient.ts'
-import { cleanSlug } from './Post.ts'
 
 /** Mirrors `UserSetting` in be/apispec.yaml. `modifiedDate` is null while the user has saved nothing, so the rest is the defaults. */
 export interface UserSetting {
@@ -81,11 +80,6 @@ export function idleIntervalOf(typed: string): number | null {
 export function inputOfFields(fields: SettingFields): UserSettingInput {
   const nick = fields.nick.trim()
   return { ...fields, nick: nick === '' ? null : nick, idleInterval: idleIntervalOf(fields.idleInterval) ?? DEFAULT_IDLE_INTERVAL }
-}
-
-/** Turns typed text into slug characters, as for a post. */
-export function cleanSettingSlug(text: string): string {
-  return cleanSlug(text).slice(0, SETTING_SLUG_MAX_LENGTH)
 }
 
 /** Whether the form can be sent: a main theme, a text and a slug for both links (the backend refuses them empty), and an idle interval in range. */

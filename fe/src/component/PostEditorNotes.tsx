@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { cleanSlug, type PostType } from '../model/Post.ts'
+import { cleanSlug } from 'design-system'
+import type { PostType } from '../model/Post.ts'
 import { googleLoginUrl } from '../model/identityApi.ts'
 import { contentPath, editPath } from '../model/route.ts'
 import type { TemplateSummary } from '../model/Template.ts'
