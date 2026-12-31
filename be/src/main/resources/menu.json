@@ -32,7 +32,7 @@
     "uri": "/books"
   },
   {
-    "icon": "user",
+    "icon": "users",
     "label": "써클",
     "type": "uri",
     "uri": "/circle",
