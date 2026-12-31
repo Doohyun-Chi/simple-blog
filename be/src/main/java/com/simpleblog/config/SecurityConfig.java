@@ -1,5 +1,6 @@
 package com.simpleblog.config;
 
+import com.simpleblog.component.AccountChooser;
 import com.simpleblog.component.AllowedOidcUserService;
 import com.simpleblog.component.InternalAccessFilter;
 import com.simpleblog.component.LoginReturn;
@@ -17,6 +18,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.oauth2.client.OAuth2LoginConfigurer;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
@@ -77,6 +79,8 @@ public class SecurityConfig {
 				.authenticated()
 				.requestMatchers("/public/api/v1/circles", "/public/api/v1/circles/**")
 				.authenticated()
+				.requestMatchers(HttpMethod.GET, "/public/api/v1/circle-invitations/*")
+				.permitAll()
 				.requestMatchers("/public/api/v1/circle-invitations/**")
 				.authenticated()
 				.requestMatchers("/public/api/v1/post/*/comments", "/public/api/v1/post/*/comments/**", "/public/api/v1/comments/*")
@@ -94,8 +98,9 @@ public class SecurityConfig {
 				.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
 			.requestCache((cache) -> cache.requestCache(new NullRequestCache()));
 		if (clients.getIfAvailable() != null) {
+			ClientRegistrationRepository registrations = clients.getIfAvailable();
 			http.addFilterBefore(LoginReturn.remembering(LOGIN_BASE_URI + "/google"), OAuth2AuthorizationRequestRedirectFilter.class)
-				.oauth2Login((login) -> googleLogin(login, userService, settings, frontendUrl.replaceAll("/+$", "")));
+				.oauth2Login((login) -> googleLogin(login, userService, settings, frontendUrl.replaceAll("/+$", ""), registrations));
 		}
 		return http.build();
 	}
@@ -114,8 +119,10 @@ public class SecurityConfig {
 
 	/** The sign-in URLs, and where the browser goes afterwards: the personalization page for a new user, else the page the sign-in started from (else the frontend's home page), flagged on the home page when it failed. */
 	private void googleLogin(OAuth2LoginConfigurer<HttpSecurity> login, AllowedOidcUserService userService, UserSettingRepository settings,
-			String frontendUrl) {
-		login.authorizationEndpoint((endpoint) -> endpoint.baseUri(LOGIN_BASE_URI))
+			String frontendUrl, ClientRegistrationRepository registrations) {
+		DefaultOAuth2AuthorizationRequestResolver resolver = new DefaultOAuth2AuthorizationRequestResolver(registrations, LOGIN_BASE_URI);
+		login.authorizationEndpoint((endpoint) -> endpoint.baseUri(LOGIN_BASE_URI)
+				.authorizationRequestResolver(new AccountChooser(resolver)))
 			.redirectionEndpoint((endpoint) -> endpoint.baseUri(CALLBACK_URI))
 			.userInfoEndpoint((endpoint) -> endpoint.oidcUserService(userService))
 			.successHandler(LoginReturn.redirecting(frontendUrl, (userId) -> settings.findById(userId).isEmpty()))
