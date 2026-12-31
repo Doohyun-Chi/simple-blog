@@ -72,7 +72,6 @@ public class PostService {
 
 	private final InlineCommentKeeper commentKeeper;
 
-	/** The most slugs one save may name in PostInput.replacedMedia, as in be/apispec.yaml. */
 	public PostService(PostRepository postRepository, PostTemplateRepository templateRepository, SlugEncoder slugEncoder, UserService userService,
 			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
 			UserSettingRepository settingRepository, Clock clock,
@@ -128,7 +127,7 @@ public class PostService {
 	@Transactional
 	public PostBody createPost(PostInput input, PostSource source) {
 		long authorId = this.userService.currentWriterId();
-		String slug = rules.storedSlugOf(input);
+		String slug = this.rules.storedSlugOf(input);
 		if (this.postRepository.slugInUse(slug)) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
@@ -137,15 +136,13 @@ public class PostService {
 		LocalDateTime now = siteNow();
 		Post post = Post.draftOf(authorId, input.title(), slug, input.content(), input.hashTags(), source, now);
 		post.signedAs(nickOf(authorId));
-		if (membership == null) {
-			applyStatus(post, input, now);
-		}
+		applyStatus(post, input, now);
 		Post saved = this.postRepository.save(post);
 		if (membership != null) {
 			this.circlePosts.linkNew(membership, authorId, saved, input.status(), now);
 		}
 		this.auditor.created(authorId, saved);
-		this.mediaService.discardUnused(authorId, rules.replacedMediaOf(input));
+		this.mediaService.discardUnused(authorId, this.rules.replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		this.events.publishEvent(new PostSaved(saved.id()));
 		return this.postAccess.bodyOf(saved, authorId, null);
@@ -158,13 +155,13 @@ public class PostService {
 	 */
 	@Transactional
 	public PostBody updatePost(String slug, PostInput input, PostSource source) {
-		rules.requireVersion(input);
+		this.rules.requireVersion(input);
 		if (input.circleSlug() != null) {
 			throw new InvalidPostException("circleSlug is only for creating a post");
 		}
 		Post post = this.postAccess.updatable(slug, input);
 		requireStatusReachable(post, input);
-		String newSlug = rules.storedSlugOfUpdate(slug, input);
+		String newSlug = this.rules.storedSlugOfUpdate(slug, input);
 		if (this.postRepository.slugInUseExcept(newSlug, post.id())) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
@@ -173,7 +170,7 @@ public class PostService {
 		}
 		long viewerId = this.userService.currentViewerId();
 		save(post, this.commentKeeper.keep(post, input), newSlug, source);
-		this.mediaService.discardUnused(viewerId, rules.replacedMediaOf(input));
+		this.mediaService.discardUnused(viewerId, this.rules.replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		this.events.publishEvent(new PostSaved(post.id()));
 		return this.postAccess.bodyOf(post, viewerId, bookmarkIdOf(viewerId, post));
@@ -243,9 +240,16 @@ public class PostService {
 
 	/** A status the post's place does not allow is refused with 409, see {@link PostStatus#reachableIn}. */
 	private void requireStatusReachable(Post post, PostInput input) {
-		if (input.status() != null && !post.status().reachableIn(input.status(), this.circlePostViewers.isListed(post.id()))) {
+		if (input.status() != null && !post.status().reachableIn(input.status(), this.circlePostViewers.isListed(post.id()))
+				|| isUnpublishingSeveral(post, input)) {
 			throw new LinkedPostStatusException(post.id());
 		}
+	}
+
+	/** A post in several circles cannot go back to draft, see architecture-for-circle #145. */
+	private boolean isUnpublishingSeveral(Post post, PostInput input) {
+		return post.status() == PostStatus.PRIVATE && input.status() == PostStatus.DRAFT
+			&& this.circlePostViewers.isListedInSeveral(post.id());
 	}
 
 	/** Applies the status of the input when it has one; a first publish is recorded at {@code now}. */

@@ -60,7 +60,7 @@ public class PostAuditor {
 	}
 
 	private void publishedIfNow(long userId, Post post, PostStatus before) {
-		if (!isPublic(before) && isPublic(post.status())) {
+		if (!isPublishedToItsReaders(before) && isPublishedToItsReaders(post.status())) {
 			this.events.publishEvent(AuditEvent.ofPost(userId, post.id(), AuditAction.POST_PUBLISH));
 		}
 	}
@@ -75,8 +75,8 @@ public class PostAuditor {
 					AuditAction.POST_UNPUBLISH)));
 	}
 
-	/** Published to readers, in no circle (publish) or in a circle (private). */
-	private static boolean isPublic(PostStatus status) {
+	/** Published to its readers: to everyone (publish), or to the members of its circle (private). A draft is read by its author only. */
+	private static boolean isPublishedToItsReaders(PostStatus status) {
 		return status == PostStatus.PUBLISH || status == PostStatus.PRIVATE;
 	}
 
