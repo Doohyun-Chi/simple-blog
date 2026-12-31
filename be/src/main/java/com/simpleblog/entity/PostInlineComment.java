@@ -68,6 +68,17 @@ public class PostInlineComment {
 		return created;
 	}
 
+	/**
+	 * A copy of a comment on another post: the same author, time, text and resolved state, under the anchor key and parent given. A copy
+	 * of a root keeps its time, so the copy shows the same thread (architecture-for-circle, createPostCopy).
+	 */
+	public static PostInlineComment copyOf(long postId, String anchorKey, Long parentId, PostInlineComment from) {
+		PostInlineComment copy = root(postId, anchorKey, from.anchorText, from.authorKind, from.authorId, from.comment, from.createdAt);
+		copy.parentId = parentId;
+		copy.resolved = from.resolved;
+		return copy;
+	}
+
 	/** A reply to the root comment {@code parentId}; it carries no anchor and no state of its own. */
 	public static PostInlineComment reply(long postId, long parentId, AuthorKind kind, long authorId, String comment, LocalDateTime now) {
 		PostInlineComment created = root(postId, null, null, kind, authorId, comment, now);
