@@ -6,6 +6,7 @@ import java.util.Optional;
 import com.simpleblog.entity.CircleMember;
 import com.simpleblog.entity.CirclePermission;
 import com.simpleblog.entity.Post;
+import com.simpleblog.entity.PostStatus;
 import com.simpleblog.exception.CircleForbiddenException;
 import com.simpleblog.exception.PostNotFoundException;
 import com.simpleblog.repository.CircleMemberRepository;
@@ -70,6 +71,9 @@ public class InlineCommentAccess {
 	}
 
 	private void requireCommentIn(Post post, String slug, long viewerId) {
+		if (post.status() == PostStatus.DRAFT && !post.editableBy(viewerId)) {
+			throw new PostNotFoundException(slug);
+		}
 		boolean member = false;
 		for (Long circleId : this.linkRepository.listOfCircleIdsOf(post.id())) {
 			Optional<CircleMember> found = this.memberRepository.findByCircleIdAndUserId(circleId, viewerId);

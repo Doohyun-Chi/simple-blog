@@ -1,5 +1,6 @@
 package com.simpleblog;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -143,7 +144,7 @@ class CircleAuditTests {
 	}
 
 	@Test
-	void aPostReadUpdateAndDeleteAreRecordedInTheCircleItIsLinkedTo() throws Exception {
+	void aDraftsReadUpdateAndDeleteAreRecordedWithNoCircle() throws Exception {
 		this.jdbcTemplate.update("insert into tb_circle_post (POST_ID, CIRCLE_ID, LISTED_DATETIME, ALLOW_COEDIT) values (13, 1,"
 				+ " '2026-12-02 00:00:00', false)");
 		this.mockMvc.perform(get("/public/api/v1/post/draft-of-captain").with(captain())).andExpect(status().isOk());
@@ -155,11 +156,10 @@ class CircleAuditTests {
 		this.mockMvc.perform(delete("/public/api/v1/post/draft-of-captain").with(captain()).with(csrf()))
 			.andExpect(status().isNoContent());
 		this.mockMvc.perform(get(LOGS).with(captain()))
-			.andExpect(jsonPath("$.logs.length()").value(3))
-			.andExpect(jsonPath("$.logs[0].action").value("POST_DELETE"))
-			.andExpect(jsonPath("$.logs[1].action").value("POST_UPDATE"))
-			.andExpect(jsonPath("$.logs[2].action").value("POST_READ"))
-			.andExpect(jsonPath("$.logs[2].postId").value(13));
+			.andExpect(jsonPath("$.logs.length()").value(0));
+		Integer rows = this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where POST_ID = 13"
+				+ " and CIRCLE_ID is null", Integer.class);
+		assertThat(rows).isEqualTo(3);
 	}
 
 	@Test

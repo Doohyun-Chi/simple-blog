@@ -14,6 +14,7 @@ import com.simpleblog.entity.CircleMember;
 import com.simpleblog.entity.CirclePermission;
 import com.simpleblog.entity.CirclePost;
 import com.simpleblog.entity.Post;
+import com.simpleblog.entity.PostStatus;
 import com.simpleblog.exception.NotEditableFieldException;
 import com.simpleblog.exception.NotPostAuthorException;
 import com.simpleblog.exception.PostConflictException;
@@ -56,7 +57,7 @@ public class PostAccess {
 
 	/** The post with this slug when the requester may change its body and the version is the current one: a body-only change. */
 	public Post bodyEditable(String slug, long version) {
-		Post post = foundOf(slug);
+		Post post = visibleOf(slug, this.userService.currentViewerId());
 		lockLinkedCircles(post);
 		requireBodyRight(post, rightsOf(post, this.userService.currentViewerId()), slug);
 		requireVersion(post, version);
@@ -65,11 +66,13 @@ public class PostAccess {
 
 	/** The post with this slug for an update of its fields: body right, the fields the requester may change, then the version. */
 	public Post updatable(String slug, PostInput input) {
-		Post post = foundOf(slug);
+		Post post = visibleOf(slug, this.userService.currentViewerId());
 		lockLinkedCircles(post);
-		PostRights rights = rightsOf(post, this.userService.currentViewerId());
+		long viewerId = this.userService.currentViewerId();
+		PostRights rights = rightsOf(post, viewerId);
 		requireBodyRight(post, rights, slug);
 		requireChangedFieldsAllowed(post, input, rights);
+		requireAuthorForStatus(post, input, viewerId);
 		requireVersion(post, input.version());
 		return post;
 	}
@@ -99,6 +102,9 @@ public class PostAccess {
 		if (post.editableBy(viewerId)) {
 			return PostRights.MANAGER;
 		}
+		if (post.status() == PostStatus.DRAFT) {
+			return PostRights.NONE;
+		}
 		return this.linkRepository.findByPostId(post.id())
 			.stream()
 			.map((link) -> rightsInCircle(link, viewerId))
@@ -126,6 +132,15 @@ public class PostAccess {
 			.forEach(this.circleRepository::lockedById);
 	}
 
+	/** The post with this slug as the requester may see it: a draft of a circle is its author's only, to anyone else it is not found. */
+	private Post visibleOf(String slug, long viewerId) {
+		Post post = foundOf(slug);
+		if (post.status() == PostStatus.DRAFT && !post.editableBy(viewerId)) {
+			throw new PostNotFoundException(slug);
+		}
+		return post;
+	}
+
 	private Post foundOf(String slug) {
 		return this.postRepository.post(this.slugEncoder.encode(slug)).orElseThrow(() -> new PostNotFoundException(slug));
 	}
@@ -140,6 +155,13 @@ public class PostAccess {
 	private void requireChangedFieldsAllowed(Post post, PostInput input, PostRights rights) {
 		if (!rights.canManage() && changesManagedField(post, input)) {
 			throw new NotEditableFieldException(post.slug());
+		}
+	}
+
+	/** The status of a circle post is its author's alone: a Captain may change its fields, not its status (architecture-for-circle #140). */
+	private static void requireAuthorForStatus(Post post, PostInput input, long viewerId) {
+		if (input.status() != null && input.status() != post.status() && !post.editableBy(viewerId)) {
+			throw new NotPostAuthorException(post.slug());
 		}
 	}
 

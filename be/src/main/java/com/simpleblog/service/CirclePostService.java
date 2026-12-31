@@ -126,6 +126,7 @@ public class CirclePostService {
 		Membership membership = this.access.lockedMembershipOf(slug, userId);
 		Post post = this.postRepository.lockedById(postId)
 			.orElseThrow(() -> new CircleNotFoundException("No post is listed in this circle with the id " + postId));
+		requireDraftAuthor(post, userId);
 		requireAuthorOrPublisher(post, membership, userId);
 		if (this.linkRepository.deleteLinkOf(membership.circle().id(), postId) == 0) {
 			throw new CircleNotFoundException("The post is not listed in this circle");
@@ -162,6 +163,13 @@ public class CirclePostService {
 	private static void requireAllowCoedit(CircleCoeditInput input) {
 		if (input == null || input.allowCoedit() == null) {
 			throw new InvalidCircleException("allowCoedit is required");
+		}
+	}
+
+	/** A draft of a circle is its author's only: to anyone else it is as if it were not listed (architecture-for-circle #141). */
+	private static void requireDraftAuthor(Post post, long userId) {
+		if (post.status() == PostStatus.DRAFT && !post.editableBy(userId)) {
+			throw new CircleNotFoundException("No post is listed in this circle with the id " + post.id());
 		}
 	}
 
