@@ -1,5 +1,6 @@
 import { Button, Text } from 'design-system'
 import { auditTargetOf } from '../model/circleAuditTarget.ts'
+import { actorTextOf } from './circleAuditLabels.ts'
 import { useCircleAudit } from '../model/useCircleAudit.ts'
 import { CircleAuditFilter } from './CircleAuditFilter.tsx'
 import { CircleAuditHead, CircleAuditRow } from './CircleAuditRow.tsx'
@@ -32,7 +33,9 @@ function CircleAuditList({ audit }: { audit: CircleAudit }) {
     <>
       <ul className="circle-audit-list">
         <CircleAuditHead />
-        {audit.logs.map((log) => <CircleAuditRow key={log.id} log={log} target={auditTargetOf(log, audit.names)} />)}
+        {audit.logs.map((log) => (
+          <CircleAuditRow key={log.id} log={log} target={auditTargetOf(log, audit.names)} actor={actorTextOf(log, audit.names)} />
+        ))}
       </ul>
       {audit.full && (
         <Button variant="secondary" disabled={audit.more === 'loading'} onClick={() => void audit.loadMore()}>

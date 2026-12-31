@@ -1,4 +1,5 @@
-import { AuditActorKind, AuditAction, AuditChannel } from '../model/CircleAudit.ts'
+import { AuditActorKind, AuditAction, AuditChannel, type AuditLog } from '../model/CircleAudit.ts'
+import type { AuditNames } from '../model/circleAuditTarget.ts'
 
 /** The Korean names of the actions, shown in the action column and the action filter. */
 export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
@@ -36,4 +37,18 @@ export const AUDIT_ACTOR_LABELS: Record<AuditActorKind, string> = {
 export const AUDIT_CHANNEL_LABELS: Record<AuditChannel, string> = {
   [AuditChannel.WEB]: '웹',
   [AuditChannel.MCP]: 'MCP',
+}
+
+/**
+ * The 누가 text of a row: the member's nick name, else 사용자 or 에이전트. An agent also shows the last six characters of its MCP key.
+ */
+export function actorTextOf(log: AuditLog, names: AuditNames): string {
+  const nick = names.members.get(log.actorId)
+  if (log.actorKind === AuditActorKind.USER) {
+    return nick ?? AUDIT_ACTOR_LABELS[AuditActorKind.USER]
+  }
+  if (log.keyTail === null) {
+    return nick ?? AUDIT_ACTOR_LABELS[AuditActorKind.AGENT]
+  }
+  return `${nick ?? AUDIT_ACTOR_LABELS[AuditActorKind.AGENT]} (키 …${log.keyTail})`
 }
