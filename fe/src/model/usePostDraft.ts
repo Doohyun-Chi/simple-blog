@@ -52,19 +52,19 @@ function useDraftFields(initial: PostInput, touch: () => void) {
   }
 }
 
-/** What was last saved, whether the post is published, and whether it exists on the backend yet. A save sent with a status sets it. */
+/** What was last saved, its status, whether it is published, and whether it exists on the backend yet. A save sent with a status sets it. */
 function useSavedPost(initial: PostInput, existing: boolean) {
   const [saved, updateSaved] = useState<PostInput>(initial)
-  const [published, updatePublished] = useState(initial.status === PostStatus.PUBLISH)
+  const [status, updateStatus] = useState<SettablePostStatus>(initial.status ?? PostStatus.DRAFT)
   const [exists, updateExists] = useState(existing)
-  function markSaved(input: PostInput, status: SettablePostStatus | undefined) {
+  function markSaved(input: PostInput, sent: SettablePostStatus | undefined) {
     updateSaved(input)
     updateExists(true)
-    if (status !== undefined) {
-      updatePublished(status === PostStatus.PUBLISH)
+    if (sent !== undefined) {
+      updateStatus(sent)
     }
   }
-  return { saved, published, exists, markSaved, updateSaved }
+  return { saved, status, published: status !== PostStatus.DRAFT, exists, markSaved, updateSaved }
 }
 
 /**
@@ -83,9 +83,17 @@ function useReplacedMedia() {
   return { toSend: slugs.slice(0, REPLACED_MEDIA_MAX), replace, forget }
 }
 
-/** What a save sends: the fields, the status when one is chosen, and the replaced images when there are any. */
-function inputToSend(input: PostInput, status: SettablePostStatus | undefined, replacedMedia: string[]): PostInput {
-  return { ...input, ...(status === undefined ? {} : { status }), ...(replacedMedia.length === 0 ? {} : { replacedMedia }) }
+/**
+ * What a save sends: the fields, the status when one is chosen, the circle of a new post (null for none), and the replaced images
+ * when there are any.
+ */
+function inputToSend(input: PostInput, status: SettablePostStatus | undefined, replacedMedia: string[], circle: string | null): PostInput {
+  return {
+    ...input,
+    ...(status === undefined ? {} : { status }),
+    ...(circle === null ? {} : { circleSlug: circle }),
+    ...(replacedMedia.length === 0 ? {} : { replacedMedia }),
+  }
 }
 
 /** Deletes the post once `confirmed` says yes; once it is gone the page leaves for the list of all posts. */
@@ -116,6 +124,8 @@ interface PostDraftOptions {
   initial: PostInput
   /** Whether `initial` is a post the backend already has, as opposed to the start of a new one. */
   existing: boolean
+  /** The circle the post is in, or for a new post the one it starts in; null for none. */
+  circle: string | null
   saveState: SaveState
   onSave: (input: PostInput) => Promise<boolean>
   onRemove: () => Promise<RemoveResult>
@@ -138,11 +148,12 @@ function useExpireOnRefusedSave(saveState: SaveState, expire: () => void) {
  * `confirmed` says yes, with status draft; a plain save sends no status, so an updated post keeps its own. Images
  * replaced in the editor go with the next save, which has the backend delete those nothing shows any more.
  */
-export function usePostDraft({ initial, existing, saveState, onSave, onRemove }: PostDraftOptions) {
+export function usePostDraft({ initial, existing, circle: startCircle, saveState, onSave, onRemove }: PostDraftOptions) {
   const keepAlive = useSessionKeepAlive()
   useExpireOnRefusedSave(saveState, keepAlive.expire)
   const fields = useDraftFields(initial, keepAlive.touch)
   const record = useSavedPost(initial, existing)
+  const [circle, updateCircle] = useState<string | null>(startCircle)
   const removal = useRemoval(onRemove)
   const replacedMedia = useReplacedMedia()
   const input = { title: fields.title, slug: fields.slug, content: fields.content, hashTags: hashTagsText(fields.typedTags) }
@@ -154,7 +165,7 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
       return false
     }
     const sent = replacedMedia.toSend
-    const saved = await onSave(inputToSend(input, status, sent))
+    const saved = await onSave(inputToSend(input, status, sent, record.exists ? null : circle))
     if (saved) {
       record.markSaved(input, status)
       replacedMedia.forget(sent)
@@ -183,6 +194,14 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
     normalize,
     savedSlug: record.saved.slug,
     published: record.published,
+    inCircle: circle !== null || record.status === PostStatus.PRIVATE,
+    multiCircle: record.status === PostStatus.PRIVATE && circle === null,
+    circle,
+    chooseCircle: (slug: string | null) => {
+      if (!record.exists) {
+        updateCircle(slug)
+      }
+    },
     unsaved,
     canSave: isSavable(input, record.saved.slug),
     canRemove: record.exists && !removal.removed,
@@ -190,7 +209,7 @@ export function usePostDraft({ initial, existing, saveState, onSave, onRemove }:
     sessionExpired: keepAlive.expired,
     removeFailure: removal.removeFailure,
     save: () => saveWith(),
-    publish: () => saveWith(PostStatus.PUBLISH),
+    publish: () => saveWith(circle === null ? PostStatus.PUBLISH : PostStatus.PRIVATE),
     unpublish: async (confirmed: () => Promise<boolean>) => {
       if (!saving && await confirmed()) {
         await saveWith(PostStatus.DRAFT)
