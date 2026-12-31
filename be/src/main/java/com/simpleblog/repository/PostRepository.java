@@ -1,5 +1,6 @@
 package com.simpleblog.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -11,6 +12,8 @@ import com.simpleblog.dto.SitemapRow;
 import com.simpleblog.dto.PostSummary;
 import com.simpleblog.entity.Post;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -132,6 +135,23 @@ public interface PostRepository extends Repository<Post, Long> {
 	 */
 	@Query("select p.content from Post p where lower(p.content) like :pattern escape '\\'")
 	List<String> listOfContentsContaining(String pattern);
+
+	/** The post with this id, locked: a circle link or unlink changes its status under the lock of the circle first. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select p from Post p where p.id = :id")
+	Optional<Post> lockedById(Long id);
+
+	/**
+	 * Sets the content of a post without a version change: a comment link added to the body. A bulk update does not bump the
+	 * {@code @Version} field, unlike a save.
+	 */
+	@Modifying
+	@Query("update Post p set p.content = :content where p.id = :id")
+	int changeContentKeepingVersion(Long id, String content);
+
+	/** Which of these posts the user wrote, in one query: the ids among them whose author is the user. */
+	@Query("select p.id from Post p where p.id in :postIds and p.authorId = :authorId")
+	List<Long> listOfIdsAuthoredBy(Collection<Long> postIds, long authorId);
 
 	/** The post or page with this slug, of any status. SLUG is unique across all of them, so there is at most one. */
 	@Query("select p from Post p where p.slug = :slug")

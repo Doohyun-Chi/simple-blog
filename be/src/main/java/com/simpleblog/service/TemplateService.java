@@ -162,7 +162,7 @@ public class TemplateService {
 			.orElseThrow(() -> new PostNotFoundException(slug));
 		requireValidFields(update.name(), update.purpose(), update.titlePattern(), update.slugPattern());
 		if (!update.name().equals(template.title())) {
-			template.revise(update.name(), template.slug(), template.content(), null, PostSource.EDITOR, siteNow());
+			template.revise(update.name(), template.slug(), template.content(), null, PostSource.EDITOR, siteNow(), authorId);
 			this.events.publishEvent(new PostSaved(template.id()));
 		}
 		row.change(update.name(), purposeOf(update.purpose()), update.titlePattern(), update.slugPattern());

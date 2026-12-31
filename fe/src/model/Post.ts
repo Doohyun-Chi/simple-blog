@@ -38,6 +38,8 @@ export interface PostSummary {
   likes: number
   /** Whether the visitor likes the post; always false for a visitor who is not signed in. */
   liked: boolean
+  /** Whether the requester wrote the post; false for a visitor. Optional in the spec, read as false when left out. */
+  canEdit?: boolean
   /** Only in the card view, and only when the post has an image: its absolute URL. */
   thumbnail?: string
   /** Only in the card view: the first 200 characters of the content as plain text. */
@@ -61,6 +63,8 @@ export interface PostList {
 
 /** Mirrors `PostBody` in be/apispec.yaml. `content` is stored WordPress markup, not rendered HTML. */
 export interface PostBody {
+  /** The id of the post, the tb_post.id; the circle endpoints take it as `postId`. */
+  id: number
   title: string
   content: string
   status: PostStatus
@@ -71,8 +75,16 @@ export interface PostBody {
   modified: string
   /** Comma or whitespace separated, without the # prefix; empty when there are none. See hashTagsOf. */
   hashTags: string
-  /** Whether the visitor may revise and delete this post: signed in and its author. Decided by the backend. */
+  /** Whether the visitor is the author, who may delete the post. Decided by the backend. */
   canEdit: boolean
+  /** Whether the visitor may change the body: the author, or a co-editor of a linked circle. Decided by the backend. */
+  canEditBody: boolean
+  /** Whether the visitor may change the title, slug, hashtags and status: the author, or a Captain of a linked circle. */
+  canManage: boolean
+  /** The co-editing setting of the post's only circle link; absent unless the post is linked to exactly one circle. */
+  allowCoedit?: boolean
+  /** The slug of the post's only circle; absent unless the post is linked to exactly one circle. */
+  circleSlug?: string
   /** The author's nick name as kept with the post when it was saved; null when there is none. */
   author: string | null
   /** The id of this post in the visitor's bookmarks; null when it is not bookmarked, and for a visitor who is not signed in. */
@@ -237,3 +249,12 @@ export interface PostStarter {
 }
 
 export const EMPTY_POST: PostInput = { title: '', slug: '', content: '', hashTags: '' }
+
+/** The rights of the visitor over the post being edited: whether the fields may change, and whether it may be deleted. */
+export interface EditRights {
+  canManage: boolean
+  canRemove: boolean
+}
+
+/** The rights of the author, who may change every field and delete the post; for a new post, a template or a page. */
+export const FULL_EDIT_RIGHTS: EditRights = { canManage: true, canRemove: true }

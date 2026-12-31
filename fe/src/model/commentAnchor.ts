@@ -1,0 +1,55 @@
+import type { CommentThread } from './Comment.ts'
+
+/** The key of a comment link (`.../comment/{key}`), or null for an address that is not one. */
+export function anchorKeyOf(href: string | null): string | null {
+  const match = /\/comment\/([A-Za-z0-9_-]+)$/.exec(href ?? '')
+  return match === null ? null : match[1]
+}
+
+/** The thread whose root comment was made on the text of this comment link. */
+export function threadOfKey(threads: CommentThread[], key: string | null): CommentThread | undefined {
+  return key === null ? undefined : threads.find((thread) => anchorKeyOf(thread.comment.anchorUrl) === key)
+}
+
+function linksOf(body: HTMLElement): HTMLAnchorElement[] {
+  return Array.from(body.querySelectorAll<HTMLAnchorElement>('a[href*="/comment/"]'))
+}
+
+/** Highlights every comment link of the body, and marks the link of the selected thread. */
+export function markLinks(body: HTMLElement, threads: CommentThread[], selected: number | null) {
+  const selectedKey = anchorKeyOf(threads.find((thread) => thread.comment.id === selected)?.comment.anchorUrl ?? null)
+  linksOf(body).forEach((link) => {
+    link.classList.add('comment-highlight')
+    link.classList.toggle('is-selected', selectedKey !== null && anchorKeyOf(link.getAttribute('href')) === selectedKey)
+  })
+}
+
+/** Scrolls to the text of a thread's comment link in the body and focuses it; a whole-post comment has no text to go to. */
+export function focusHighlight(body: HTMLElement | null, thread: CommentThread) {
+  const key = anchorKeyOf(thread.comment.anchorUrl)
+  const link = linksOf(body ?? document.body).find((candidate) => anchorKeyOf(candidate.getAttribute('href')) === key)
+  link?.scrollIntoView({ block: 'center' })
+  link?.focus()
+}
+
+/**
+ * The threads in the order their comment links come in the body, the first link first. A thread without a link in the body (a
+ * comment on the whole post) goes last, in its own order.
+ */
+export function orderedByBody(threads: CommentThread[], body: HTMLElement | null): CommentThread[] {
+  const keys = body === null ? [] : linksOf(body).map((link) => anchorKeyOf(link.getAttribute('href')))
+  const positionOf = (thread: CommentThread) => {
+    const index = keys.indexOf(anchorKeyOf(thread.comment.anchorUrl))
+    return index === -1 ? keys.length : index
+  }
+  return [...threads].sort((first, second) => positionOf(first) - positionOf(second))
+}
+
+/**
+ * Whether a picked range touches a comment link already in the post's content: inside a link, or crossing one of its edges. Such a
+ * text is already commented on, so a new comment on it is refused by the backend.
+ */
+export function overlapsLink(range: Range | null): boolean {
+  const content = document.querySelector<HTMLElement>('.post-article-content')
+  return range !== null && content !== null && linksOf(content).some((link) => range.intersectsNode(link))
+}

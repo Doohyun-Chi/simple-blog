@@ -568,9 +568,10 @@ paths:
       summary: List the hash tags, the most used first
       description: >
         Returns the hash tags that at least one post carries (tb_hashtag.ref_count above 0), for the tag cloud. Order:
-        ref_count descending, then word ascending. `word` is the spelling the tag was first saved with, `count` its ref_count, the
-        number of posts of type post that carry it, whatever their status: a tag only a draft carries is listed too. The
-        answer is the same for every requester and needs no sign-in. A tag is not listed until the post processing that follows a
+        ref_count descending, then word ascending. `word` is the spelling the tag was first saved with, `count` the number of
+        published posts (tb_post.type 'post', tb_post.status 'publish') that carry it. A tag that only drafts or private posts
+        carry is not listed, and drafts and private posts add to no count. The answer is the same for every requester and needs
+        no sign-in. A tag is not listed until the post processing that follows a
         save has recorded it, shortly after the save.
       operationId: listOfHashtags
       tags:
@@ -788,15 +789,33 @@ paths:
         has a status ('publish' publishes the post, 'draft' makes it a draft again); otherwise it stays as it is. The first
         publish records the publish date (tb_post.published_datetime); it is kept when the post goes back to draft, so
         publishing it again does not change it.
+        A post linked to a circle (see /public/api/v1/circles/{slug}/posts) is private and stays private while it is linked: a body
+        that carries a status (draft, publish or private) is refused with 409, and the status changes only when the post is
+        unlinked from every circle. A body with a status of any other value is answered 400, as before. Its title, slug and
+        content are updated as before.
         If the body slug differs from the path slug, the post is renamed; the old slug no longer resolves, and the new slug
         must follow the slug rule of PostInput; the post_slug of the bookmarks of the post follows it. A body slug equal to the path slug keeps the slug as it is, whatever
         characters it has, so rows migrated from WordPress can be updated.
-        Only the author of the row (tb_post.author_id) can update it; every row is a post or a page.
+        The body (content) may be updated when PostBody.canEditBody is true for the requester: the author; the Captain of a
+        circle the post is linked to (canManage); a member of a linked circle whose link row carries allow_coedit true and who holds
+        EDIT in that circle. The title, slug, hashTags and
+        status may be changed only when PostBody.canManage is true. A changed value without that right is answered 403; a value equal
+        to the stored one passes. Every other requester is answered 403. Every row is a post or a page.
         The body must carry the `version` the client read (`PostBody.version`). It is compared with tb_post.version right after the
         author check, before anything else changes; when they differ nothing is saved and the answer is 409 with the latest
         post (`PostConflict`). A save that races another one between its read and its write is answered the same way. A body
-        without `version` is rejected with 400, there is no transition period. A successful save adds 1 to the version and records
+        without `version` is rejected with 400, there is no transition period. The checks run in this order: the version is
+        present and well formed (400); the requester may update the body and the post exists (403, 404);
+        a field the requester may not change is refused (403); the version is compared (409); a status of a post linked to a circle
+        is refused (409); the fields are checked (400); a slug used by another post is refused (409).
+        A successful save adds 1 to the version and records
         `modifiedSource` `editor`.
+        The comment links of the body are kept in step with the comments of the post (see
+        /public/api/v1/post/{slug}/comments) on every save, without a version change. A comment link of a comment the post has is kept
+        when it is in the body; when it is missing, it is restored at the place where its `anchorText` is still found once in the same
+        paragraph, and when no such place is found, the comment becomes a comment on the whole post (its `anchorUrl` is null and its
+        `anchorText` is kept). A comment link to no comment of the post is removed and its text kept; when the same link is in the body
+        twice, the first one is kept.
       operationId: updatePost
       tags:
         - Posts
@@ -827,14 +846,18 @@ paths:
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
-          description: Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie), or the post was written by another user. The response body is not part of the contract.
+          description: >
+            Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie), or the
+            requester may not update the post, or the request changes a field it may not change (a value equal to the stored one is
+            not a change). The response body is not part of the contract.
         '404':
           description: No row in tb_post has the path slug. The response body is not part of the contract.
         '409':
           description: >
-            Two causes. The post changed since the client read it (the body `version` differs from tb_post.version): the body is
-            `PostConflict`, the latest post, and nothing was saved. Or another post already has the body slug: there is no
-            response body. A client tells them apart by the body.
+            Three causes. The post changed since the client read it (the body `version` differs from tb_post.version): the body is
+            `PostConflict`, the latest post, and nothing was saved. Or the post is linked to a circle and the body carries a status:
+            nothing is saved. Or another post already has the body slug. The last two have no response body, so a client cannot
+            tell them apart by the body.
           content:
             application/json:
               schema:
@@ -875,10 +898,11 @@ paths:
       summary: Read a body of a post or a page.
       description: >
         Returns the tb_post row whose slug matches, whatever its type. The slug is unique across all types. A published
-        row is returned to everyone. A draft or a private row is returned only to its author (tb_post.author_id), who
-        must send the session cookie; to anyone else, including an anonymous visitor, it answers 404 exactly as for a slug
-        no row has, so its existence is not revealed. For unknown slugs, it responds with 404. A signed-in requester also gets
-        bookmarkId, the id of the post in their own bookmarks.
+        row is returned to everyone. A draft row is returned only to its author (tb_post.author_id), who must send the session
+        cookie. A private row is returned to its author too, and also to a signed-in member who holds VIEW of any circle the
+        post is linked to (see /public/api/v1/circles/{slug}/posts). To anyone else, including an anonymous visitor, a draft or a
+        private row answers 404 exactly as for a slug no row has, so its existence is not revealed. For unknown slugs, it responds
+        with 404. A signed-in requester also gets bookmarkId, the id of the post in their own bookmarks.
       operationId: postBody
       tags:
         - Posts
@@ -1752,6 +1776,937 @@ paths:
           description: Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie). The response body is not part of the contract.
         '404':
           description: No bookmark has this id, or it is another user's. The response body is not part of the contract.
+  /public/api/v1/circles:
+    get:
+      summary: List the circles the signed-in user belongs to
+      description: >
+        Lists the circles the signed-in user is a member of, by name, then id. Each circle comes with the requester's own
+        membership: `myRole`, `myPermissionGroup` and `myPermissions` (the effective permissions: the group's plus the extra
+        ones). A visitor without a session is answered 401, because a circle is only for its members.
+      operationId: listOfCircles
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The circles of the user, possibly an empty list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleList'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+    post:
+      summary: Create a circle
+      description: >
+        Creates a circle with the given slug, name, description and default co-editing setting, and makes the signed-in
+        user its first Captain (role CAPTAIN, permission group ALL). The slug is the circle's URL identifier and does not
+        change afterwards.
+      operationId: createCircle
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleInput'
+      responses:
+        '201':
+          description: Created. The creator is the Captain of the circle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        '400':
+          description: >
+            The slug breaks the slug rule of PostInput, the name is missing, blank or longer than 128 characters, or the
+            description is longer than 1024 characters. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie).
+            The response body is not part of the contract.
+        '409':
+          description: Another circle has this slug. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    get:
+      summary: Show a circle the signed-in user belongs to
+      description: >
+        Returns the circle with this slug and the requester's membership. A circle the requester does not belong to is
+        answered 404, as if it did not exist.
+      operationId: showCircle
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The circle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+    put:
+      summary: Change the name, description or co-editing default of a circle
+      description: >
+        Replaces the name, the description and the default co-editing setting of the circle; the slug does not change. Only
+        a Captain may change it. A member who is not a Captain is answered 403, and a user who is not a member 404.
+      operationId: updateCircle
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleUpdate'
+      responses:
+        '200':
+          description: The changed circle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        '400':
+          description: >
+            The name is missing, blank or longer than 128 characters, the description is longer than 1024 characters, or
+            allowCoedit is missing. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is a member who is not a Captain. The
+            response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/members:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    get:
+      summary: List the members of a circle
+      description: >
+        Lists the members of the circle, Captains first, then by join date, oldest first. Every member comes with its role,
+        permission group and extra permissions. The email is shown only to a Captain: for any other requester the email
+        field is absent.
+      operationId: listOfCircleMembers
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The members of the circle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleMemberList'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+    post:
+      summary: Add an existing user to a circle as a Crew member
+      description: >
+        Adds a user who already has an account to the circle as CREW, with the given permission group (default EDITOR) and
+        extra permissions (default none). It needs the ADD permission. A user who is already a member is answered 409.
+        Inviting by email with a one-time token is not part of this contract.
+      operationId: addCircleMember
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleMemberInput'
+      responses:
+        '201':
+          description: Created. The new member
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleMember'
+        '400':
+          description: >
+            userId is missing, or the permission group or an extra permission is not one of the listed values, or the extra
+            permissions contain SHARE. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester lacks the ADD permission. The response body
+            is not part of the contract.
+        '404':
+          description: >
+            No circle has this slug, the requester is not a member of it, or no user has this userId. The response body is
+            not part of the contract.
+        '409':
+          description: The user is already a member of the circle. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/members/{userId}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        description: The user's id (tb_user.id), as the member list gives it.
+        schema:
+          type: integer
+          format: int64
+    put:
+      summary: Change the role, permission group or extra permissions of a member
+      description: >
+        Replaces the role, the permission group and the extra permissions of a member. Only a Captain may change a member.
+        Promoting a member to CAPTAIN requires the permission group ALL. A Captain who becomes CREW is stored with the
+        permission group EDITOR and no extra permissions, whatever the body says. The last Captain of a circle cannot be
+        changed to CREW; designate another Captain first. The response holds the values as stored, which can differ from
+        the request body (see the demotion rule above).
+      operationId: updateCircleMember
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleMemberUpdate'
+      responses:
+        '200':
+          description: The changed member, with the values as stored. They can differ from the request body.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleMember'
+        '400':
+          description: >
+            A value is missing or not one of the listed values, the extra permissions contain SHARE, or the role is CAPTAIN with a
+            permission group other than ALL. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is not a Captain. The response body is not
+            part of the contract.
+        '404':
+          description: >
+            No circle has this slug, the requester is not a member of it, or the user is not a member of it. The response
+            body is not part of the contract.
+        '409':
+          description: The member is the last Captain of the circle and would become CREW. The response body is not part of the contract.
+    delete:
+      summary: Remove a member from a circle, or leave the circle
+      description: >
+        Removes the member from the circle. The member may remove themselves, which is leaving; another member may do so
+        only with the REMOVE permission. The circle's entries of the removed member in TB_POST_ACL are deleted, while the
+        posts, comments and history the member wrote are kept. The last Captain cannot leave or be removed; designate
+        another Captain first.
+      operationId: removeCircleMember
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The member is removed. No response body
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester removes another member without the REMOVE
+            permission. The response body is not part of the contract.
+        '404':
+          description: >
+            No circle has this slug, the requester is not a member of it, or the user is not a member of it. The response
+            body is not part of the contract.
+        '409':
+          description: The member is the last Captain of the circle. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/member-candidates:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    get:
+      summary: Search the users who can be added to a circle
+      description: >
+        Lists the users whose nick name contains q, for a requester with the ADD permission to pick from before calling
+        `POST /public/api/v1/circles/{slug}/members`. The match ignores case and is a plain substring match: `%` and `_` in q
+        match themselves. Only users with a nick name can match. Members of the circle are left out. The answer holds at
+        most 20 users, ordered by nick name, then userId. Each candidate carries only its userId and nickname, never an email.
+      operationId: listOfMemberCandidates
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: A part of the nick name to match, 2 to 60 characters.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 60
+      responses:
+        '200':
+          description: The users that match, possibly an empty list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleMemberCandidateList'
+        '400':
+          description: q is missing or not 2 to 60 characters long. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in and a member, but the requester lacks the ADD permission. The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/members/me:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    delete:
+      summary: Leave a circle
+      description: >
+        Removes the signed-in user from the circle, the same way as `DELETE /public/api/v1/circles/{slug}/members/{userId}` does
+        when the member leaves. No permission is needed to leave. The member's entries in TB_POST_ACL are deleted, while the
+        posts, comments and history the member wrote are kept. The last Captain cannot leave; designate another Captain first.
+        `me` is the requester, as in `GET /public/api/v1/me`.
+      operationId: leaveCircle
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The user has left the circle. No response body
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie).
+            The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+        '409':
+          description: The requester is the last Captain of the circle. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/invitations:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    post:
+      summary: Send invitation mails to email addresses for a circle
+      description: >
+        Sends an invitation to each address of the list, for a requester with the INVITE permission. Each address is trimmed and
+        lowercased before it is used; an address that appears more than once after that is invited once, so the answer has one
+        item per unique address. The addresses are handled one by one. Each gets a new one-time token, valid for 30 days; a token
+        still pending for the same address in this circle is replaced, so only the newest one works. An address that is already
+        a member also gets an invitation; it is refused at acceptance with 409. The mail holds the circle's name and description,
+        the inviter's nick name, and the join link, which is the path /circle/gate with the query parameter token set to the one-time
+        token, under the frontend's base address of the environment. It holds no post content. The tokens are stored only as hashes.
+        Each address's invitation is saved and committed before its mail is sent. If the mail for an address cannot be sent, that
+        address keeps its new pending invitation, which was never mailed, and the request stops at once with 503. The addresses
+        before it were mailed with their new tokens; the addresses after it keep their previous pending invitations, unchanged.
+        The same request can be sent again safely.
+      operationId: createCircleInvitations
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleInvitationInput'
+      responses:
+        '201':
+          description: The invitations that were sent, one per address
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleInvitationList'
+        '400':
+          description: >
+            emails is missing, empty, has more than 20 entries (counted before duplicates are removed), or holds an entry that is
+            not an email address. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester lacks the INVITE permission. The response body
+            is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+        '503':
+          description: >
+            The mail for an address could not be sent, and the request stopped there. The failed address keeps its new pending
+            invitation, which was never mailed; the addresses before it were mailed; the later ones keep their previous pending
+            invitations. The same request can be sent again.
+  /public/api/v1/circle-invitations/{token}/membership:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        description: The one-time token of the invitation mail, URL-encoded once.
+        schema:
+          type: string
+    post:
+      summary: Accept a circle invitation and join the circle
+      description: >
+        Makes the signed-in user a member of the circle of the invitation, as CREW with the permission group EDITOR and no extra
+        permissions. The checks run in this order, and the first one that fails decides the answer: 404 when the token is
+        unknown; 410 when it has expired or was already used; 403 when the signed-in account's email is not the invited address
+        (compared without regard to case and surrounding spaces);
+        409 when the user is already a member of the circle. A 404, 410, 403 or 409 changes nothing: the token is not used up
+        and no membership is made. Otherwise the membership is made, the token is marked as used, and the answer is 201 with
+        the circle. A visitor without a session is answered 401 before any of these checks, and the client sends the visitor
+        to sign-in.
+      operationId: acceptCircleInvitation
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '201':
+          description: The user has joined the circle. The answer is the circle, with the requester's membership as CREW
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Circle'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the signed-in account's email is not the invited address. The
+            token is not used up. The response body is not part of the contract.
+        '404':
+          description: No invitation has this token. The response body is not part of the contract.
+        '409':
+          description: The user is already a member of the circle. The token is not used up. The response body is not part of the contract.
+        '410':
+          description: >
+            The invitation token has expired or was already used. Nothing changes. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/posts:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    get:
+      summary: List the posts linked to a circle, published and private
+      description: >
+        Returns the posts linked to the circle, the published ones and the private ones, for a signed-in member who holds VIEW.
+        Each post comes as a summary, without content. The order is the same as the main list: the publish date (or the creation
+        date for a row never published) descending, then id descending. limit and offset work as on /public/api/v1/posts. The
+        answer is the same for every member who holds VIEW. A visitor who is not signed in is answered 401; a non-member, or a
+        slug no circle has, is answered 404.
+      operationId: listOfCirclePosts
+      tags:
+        - Circles
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: The maximum number of posts to return. A value outside 1 to 100, or not an integer, is rejected with 400.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          required: false
+          description: The number of the newest matches to skip before limit applies. A negative value is rejected with 400.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: The posts of the circle; an empty list when it has none
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostList'
+        '400':
+          description: limit or offset is out of range or not an integer. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+    post:
+      summary: Publish a post of the signed-in user to a circle
+      description: >
+        Links the post named by postId to the circle, and the post becomes private (tb_post.status 'private'). The requester must
+        be the author of the post and hold PUBLISH in the circle. The circle row is locked before the permission is read. The
+        checks run in this order: a non-member is answered 404; a member without PUBLISH is answered 403; a post that is not the
+        requester's own, a page, a template or an unknown id is
+        answered 404, so other authors' posts are not revealed; a published post (status 'publish') is answered 409, and it must
+        be made a draft first; a post already linked to this circle is answered 409. A post linked to other circles is accepted:
+        one post may be published to several circles. A refused request changes nothing.
+      operationId: createCirclePost
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CirclePostInput'
+      responses:
+        '201':
+          description: The post, linked to the circle; its status is private
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostSummary'
+        '400':
+          description: postId is missing or is not an integer. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is a member without PUBLISH. The response body is
+            not part of the contract.
+        '404':
+          description: >
+            No circle has this slug, the requester is not a member of it, or the post is not the requester's own, is a page or a
+            template, or does not exist. The response body is not part of the contract.
+        '409':
+          description: The post is published, or it is already linked to this circle. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/audit-logs:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+    get:
+      summary: List the audit log of a circle, the newest first
+      description: >
+        Returns the rows of the audit log of the circle, newest first: by creation time descending, then id descending. Only a
+        Captain of the circle may read it. A signed-in member who is not a Captain is answered 403; a signed-in user who is not a
+        member, and a slug no circle has, are answered 404; a visitor who is not signed in is answered 401. The filters are optional:
+        from and to are KST calendar dates, both inclusive, and from later than to is answered 400; action keeps the rows of one
+        action code. limit and offset page the rows as on the circle's posts list. A read writes no audit row.
+      operationId: listOfCircleAuditLogs
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: from
+          in: query
+          required: false
+          description: The first KST date to keep, as YYYY-MM-DD, inclusive. Left out, the log has no lower bound.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          description: The last KST date to keep, as YYYY-MM-DD, inclusive. Left out, the log has no upper bound.
+          schema:
+            type: string
+            format: date
+        - name: action
+          in: query
+          required: false
+          description: Keeps only the rows of this action code. Left out, every action.
+          schema:
+            $ref: '#/components/schemas/AuditAction'
+        - name: limit
+          in: query
+          required: false
+          description: The maximum number of rows to return. A value outside 1 to 100, or not an integer, is rejected with 400.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          description: The number of the newest matches to skip before limit applies. A negative value is rejected with 400.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: The rows of the audit log in the page; an empty list when none matches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogList'
+        '400':
+          description: >
+            from or to is not a date, from is later than to, action is not a code of AuditAction, or limit or offset is out of range.
+            The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in, but the requester is a member who is not a Captain. The response body is not part of the contract.
+        '404':
+          description: No circle has this slug, or the requester is not a member of it. The response body is not part of the contract.
+  /public/api/v1/circles/{slug}/posts/{postId}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The circle's slug as in its circle URL, URL-encoded once.
+        schema:
+          type: string
+      - name: postId
+        in: path
+        required: true
+        description: The id of the post, as in PostSummary.id.
+        schema:
+          type: integer
+          format: int64
+    put:
+      summary: Set whether the post can be co-edited in a circle
+      description: >
+        Sets allow_coedit of the link row between the post named by postId and the circle. true lets the members who hold EDIT in
+        the circle update the body of the post (see updatePost). Only the author of the post may set it; a PUBLISH holder who is
+        not the author is answered 403. The circle row is locked before the permission is read. A non-member is answered 404, and
+        so is a post with no link to this circle or an unknown id. A refused request changes nothing.
+      operationId: setCircleCoedit
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CircleCoeditInput'
+      responses:
+        '200':
+          description: The setting is saved; the answer is the new setting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleCoedit'
+        '400':
+          description: allowCoedit is missing or is not a boolean. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is not the author of the post. The response body is
+            not part of the contract.
+        '404':
+          description: >
+            No circle has this slug, the requester is not a member, or the post has no link to this circle. The response body is
+            not part of the contract.
+    delete:
+      summary: Unlink a post from a circle
+      description: >
+        Removes the link between the post and the circle; the post itself is not deleted. The requester must be the author of the
+        post or hold PUBLISH in the circle. The circle row is locked before the permission is read. When no circle link remains,
+        the post's status becomes 'draft'; when links to other circles remain, it stays 'private'. The members of the other
+        circles keep reading it. A non-member is answered 404; a member who is neither the author nor a PUBLISH holder is
+        answered 403; a post with no link to this circle, or an unknown id, is answered 404.
+      operationId: deleteCirclePost
+      tags:
+        - Circles
+      security:
+        - sessionCookie: []
+      responses:
+        '204':
+          description: The link is removed
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is neither the author of the post nor a PUBLISH
+            holder. The response body is not part of the contract.
+        '404':
+          description: >
+            No circle has this slug, the requester is not a member, or the post has no link to this circle. The response body is
+            not part of the contract.
+  /public/api/v1/post/{slug}/comments:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The current slug of the post, encoded as in the GET operation of /public/api/v1/post/{slug}.
+        schema:
+          type: string
+    get:
+      summary: List the comment threads of a post
+      description: >
+        Lists the threads of the post, oldest first: each root comment with its replies in the order they were made. The post
+        must be linked to a circle (see /public/api/v1/circles/{slug}/posts), and the requester must hold COMMENT in a circle it
+        is linked to. A requester who is a member of none of the linked circles, and a post with no link, are answered 404; a
+        member without COMMENT is answered 403. The query `resolved` keeps only the threads whose root is resolved (true) or not
+        resolved (false); left out, every thread is listed. A read does not change the post.
+      operationId: listOfPostComments
+      tags:
+        - Comments
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: resolved
+          in: query
+          required: false
+          description: true for resolved threads only, false for unresolved threads only; left out for all.
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: The threads of the post
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentThreadList'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in, but the requester is a member without COMMENT. The response body is not part of the contract.
+        '404':
+          description: >
+            No row in tb_post has the path slug, the post is not linked to a circle, or the requester is not a member of a circle it
+            is linked to. The response body is not part of the contract.
+    post:
+      summary: Add an inline comment on a text of the post
+      description: >
+        Adds a root comment on the text `anchorText` of the post. The body must carry the `version` the client read. The server
+        finds `anchorText` in the body, at `position` when it is given, otherwise the text must occur once in its paragraph; it
+        turns that text into a comment link `https://{domain}/comment/{anchor-key}` and saves the body. The save keeps the
+        version, the modified time and the modified source of the post. The comment and the body change are saved together, and
+        a refused request changes nothing. The requester must hold COMMENT in a circle the post is linked to, under the rules of
+        the GET operation of this path. A body that is not the one the client read, or an `anchorText` that does not identify
+        one place in the body, is answered 409 with the latest post (`PostConflict`); nothing is saved.
+      operationId: createPostComment
+      tags:
+        - Comments
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+      responses:
+        '201':
+          description: The comment, and the version of the post, which is unchanged
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentCreation'
+        '400':
+          description: >
+            A required field is missing, the comment is empty or longer than 4000 characters, or the version is missing. The response body
+            is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is a member without COMMENT. The response body is not part
+            of the contract.
+        '404':
+          description: >
+            No row in tb_post has the path slug, the post is not linked to a circle, or the requester is not a member of a circle it
+            is linked to. The response body is not part of the contract.
+        '409':
+          description: >
+            The body changed since the client read it (the body `version` differs), or `anchorText` does not identify one place in
+            the body. The body is `PostConflict`, the latest post, and nothing was saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostConflict'
+  /public/api/v1/post/{slug}/comments/{commentId}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The current slug of the post, encoded as in the GET operation of /public/api/v1/post/{slug}.
+        schema:
+          type: string
+      - name: commentId
+        in: path
+        required: true
+        description: The id of the comment, as in Comment.id.
+        schema:
+          type: integer
+          format: int64
+    put:
+      summary: Resolve or reopen a comment thread
+      description: >
+        Sets `resolved` of a root comment, which is the state of its whole thread. Only the author of the post and the author of
+        the root comment may set it; any other requester is answered 403. A reply id is answered 400, because the state belongs to
+        the root. The body of the post is not changed. The requester must hold COMMENT under the rules of the GET operation of
+        /public/api/v1/post/{slug}/comments, and a requester outside the linked circles is answered 404.
+      operationId: updateCommentResolved
+      tags:
+        - Comments
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentUpdateInput'
+      responses:
+        '200':
+          description: The comment with its new state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          description: resolved is missing or is not a boolean, or the id is a reply. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, the requester is a member without COMMENT, or the requester is neither
+            the author of the post nor the author of the root comment. The response body is not part of the contract.
+        '404':
+          description: No such comment on this post, or the requester is outside the linked circles. The response body is not part of the contract.
+  /public/api/v1/post/{slug}/comments/{commentId}/replies:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The current slug of the post, encoded as in the GET operation of /public/api/v1/post/{slug}.
+        schema:
+          type: string
+      - name: commentId
+        in: path
+        required: true
+        description: The id of the root comment, as in Comment.id.
+        schema:
+          type: integer
+          format: int64
+    post:
+      summary: Reply to a root comment
+      description: >
+        Adds a reply to the root comment, which is its thread's only level of replies: a reply to a reply is answered 400. The
+        reply is saved with the author and the writer kind of the requester. The body of the post is not changed. The requester
+        must hold COMMENT under the rules of the GET operation of /public/api/v1/post/{slug}/comments.
+      operationId: createCommentReply
+      tags:
+        - Comments
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentReplyInput'
+      responses:
+        '201':
+          description: The reply
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          description: >
+            The comment is missing or empty or longer than 4000 characters, or the id is a reply. The response body is not part of the
+            contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, or the requester is a member without COMMENT. The response body is not part
+            of the contract.
+        '404':
+          description: >
+            No such root comment on this post, or the requester is outside the linked circles. The response body is not part of the
+            contract.
+  /public/api/v1/comments/{anchorKey}:
+    parameters:
+      - name: anchorKey
+        in: path
+        required: true
+        description: The anchor-key of a comment link, the UUID in `https://{domain}/comment/{anchor-key}`.
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Locate the thread of a comment link
+      description: >
+        Answers the post and the root comment of the comment link, so a reader who opens the link can be taken to its thread. The
+        rights are those of the GET operation of /public/api/v1/post/{slug}/comments: the requester must be a member with COMMENT in
+        a circle the post is linked to. A key no comment has, and a requester who is a member of none of the linked circles, are
+        answered 404; a member without COMMENT is answered 403. The answer holds only identifiers that are already public: the slug
+        of the post and the id of the root comment.
+      operationId: locateComment
+      tags:
+        - Comments
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The post and the thread of the comment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentLocation'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in, but the requester is a member without COMMENT. The response body is not part of the contract.
+        '404':
+          description: >
+            No comment has this key, or the requester is not a member of a circle the post is linked to. The response body is not
+            part of the contract.
 components:
   securitySchemes:
     sessionCookie:
@@ -1759,6 +2714,456 @@ components:
       in: cookie
       name: JSESSIONID
   schemas:
+    CirclePostInput:
+      type: object
+      required:
+        - postId
+      properties:
+        postId:
+          type: integer
+          format: int64
+          description: The id of the post to publish to the circle, as in PostSummary.id. The post must be the requester's own.
+    CommentInput:
+      type: object
+      required:
+        - version
+        - anchorText
+        - comment
+      properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The version of the post the client read (PostBody.version). A save with another version is answered 409.
+        anchorText:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: The text the writer selected, inside one paragraph of the body, without markup, at most 1000 characters.
+        position:
+          type: integer
+          minimum: 0
+          description: >
+            The character offset of anchorText in the body as stored (PostBody.content). Given, it picks the occurrence of anchorText
+            at this place; left out, anchorText must occur once in its paragraph.
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: The comment, in Markdown, at most 4000 characters.
+    CommentReplyInput:
+      type: object
+      required:
+        - comment
+      properties:
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: The reply, in Markdown, at most 4000 characters.
+    CommentUpdateInput:
+      type: object
+      required:
+        - resolved
+      properties:
+        resolved:
+          type: boolean
+          description: true resolves the thread of the root comment; false reopens it.
+    Comment:
+      type: object
+      required:
+        - id
+        - parentId
+        - anchorUrl
+        - anchorText
+        - authorKind
+        - author
+        - comment
+        - resolved
+        - mine
+        - createdDate
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: tb_post_inline_comment.id, the comment id.
+        parentId:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: The id of the root comment; null for a root comment.
+        anchorUrl:
+          type:
+            - string
+            - 'null'
+          description: The comment link `https://{domain}/comment/{anchor-key}` of a root comment; null for a reply.
+        anchorText:
+          type:
+            - string
+            - 'null'
+          description: The text the root comment was made on, as it was when the comment was made; null for a reply.
+        authorKind:
+          type: string
+          enum:
+            - USER
+            - AGENT
+          description: >
+            Who wrote the comment: the signed-in user, or an agent acting with the MCP key of a user.
+        author:
+          type:
+            - string
+            - 'null'
+          description: >
+            The nick name of the writer, the rule of PostBody.author: null when none is set. An agent's comment carries the nick
+            name of the owner of the key.
+        comment:
+          type: string
+          description: The comment, in Markdown.
+        resolved:
+          type: boolean
+          description: Whether the thread of the root comment is resolved. A reply carries the state of its root.
+        mine:
+          type: boolean
+          description: >
+            true when the requester wrote this comment. false for an anonymous requester. The requester's id is not part of the
+            contract.
+        createdDate:
+          type: string
+          format: date-time
+          description: The time the comment was made, in KST.
+    CommentLocation:
+      type: object
+      required:
+        - postSlug
+        - threadId
+      properties:
+        postSlug:
+          type: string
+          description: The slug of the post the comment is on, as in /public/api/v1/post/{slug}.
+        threadId:
+          type: integer
+          format: int64
+          description: The id of the root comment of the thread, as in Comment.id.
+    CommentThread:
+      type: object
+      required:
+        - comment
+        - replies
+      properties:
+        comment:
+          $ref: '#/components/schemas/Comment'
+        replies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+    CommentThreadList:
+      type: object
+      required:
+        - threads
+      properties:
+        threads:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommentThread'
+    CommentCreation:
+      type: object
+      required:
+        - comment
+        - version
+      properties:
+        comment:
+          $ref: '#/components/schemas/Comment'
+        version:
+          type: integer
+          format: int64
+          description: The version of the post after the save. A comment does not change it, so it is the version the client sent.
+    CircleCoeditInput:
+      type: object
+      required:
+        - allowCoedit
+      properties:
+        allowCoedit:
+          type: boolean
+          description: The new allow_coedit of the link row between the post and the circle.
+    CircleCoedit:
+      type: object
+      required:
+        - postId
+        - allowCoedit
+      properties:
+        postId:
+          type: integer
+          format: int64
+          description: The id of the post, as in PostSummary.id.
+        allowCoedit:
+          type: boolean
+          description: The allow_coedit of the link row after the change.
+    CircleInvitationInput:
+      type: object
+      required:
+        - emails
+      properties:
+        emails:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: >
+            The addresses to invite, 1 to 20 entries as sent (before duplicates are removed). After trimming and lowercasing,
+            each unique address gets its own invitation and token.
+          items:
+            type: string
+            format: email
+    CircleInvitation:
+      type: object
+      required:
+        - email
+        - expiresDate
+      properties:
+        email:
+          type: string
+          format: email
+          description: The invited address, trimmed and lowercased.
+        expiresDate:
+          type: string
+          format: date-time
+          description: When the invitation expires (30 days after it was sent), in KST.
+    CircleInvitationList:
+      type: object
+      required:
+        - invitations
+      properties:
+        invitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/CircleInvitation'
+    CircleRole:
+      type: string
+      enum:
+        - CAPTAIN
+        - CREW
+      description: A member's role in the circle. A Captain manages the circle; a Crew member is an ordinary member.
+    CirclePermissionGroup:
+      type: string
+      enum:
+        - ALL
+        - EDITOR
+        - READER
+      description: >
+        A permission group defined by the system. ALL has every permission. EDITOR has PUBLISH, EDIT, COMMENT, VIEW and
+        SHARE. READER has COMMENT, VIEW and SHARE. SHARE is in the enum of this stage, but no endpoint of this stage grants
+        or checks it.
+    CirclePermission:
+      type: string
+      enum:
+        - VIEW
+        - COMMENT
+        - EDIT
+        - PUBLISH
+        - INVITE
+        - ADD
+        - REMOVE
+        - SHARE
+      description: >
+        One permission of a circle. The effective permissions of a member are the permissions of its group plus its extra
+        permissions. SHARE is listed here but no endpoint of this stage grants or checks it.
+    CircleInput:
+      type: object
+      required:
+        - slug
+        - name
+      properties:
+        slug:
+          type: string
+          description: >
+            The circle's URL identifier (`/circle/{slug}`), with the same rule as the slug of PostInput. It is unique among
+            circles and does not change after creation.
+          example: team-alpha
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+        desc:
+          type:
+            - string
+            - 'null'
+          maxLength: 1024
+          description: The description of the circle and its purpose. A blank text is stored as null.
+        allowCoedit:
+          type: boolean
+          default: false
+          description: The default co-editing setting of the posts listed in the circle.
+    CircleUpdate:
+      type: object
+      required:
+        - name
+        - allowCoedit
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+        desc:
+          type:
+            - string
+            - 'null'
+          maxLength: 1024
+          description: The description of the circle. A blank text is stored as null.
+        allowCoedit:
+          type: boolean
+          description: The default co-editing setting of the posts listed in the circle.
+    Circle:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - desc
+        - allowCoedit
+        - createdDate
+        - myRole
+        - myPermissionGroup
+        - myPermissions
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: tb_circle.id
+        slug:
+          type: string
+        name:
+          type: string
+        desc:
+          type:
+            - string
+            - 'null'
+        allowCoedit:
+          type: boolean
+          description: tb_circle.allow_coedit, the default for posts listed in the circle.
+        createdDate:
+          type: string
+          format: date-time
+          description: The creation time of the circle, in KST.
+        myRole:
+          $ref: '#/components/schemas/CircleRole'
+        myPermissionGroup:
+          $ref: '#/components/schemas/CirclePermissionGroup'
+        myPermissions:
+          type: array
+          description: "The effective permissions of the requester: the permissions of its group plus its extra permissions."
+          items:
+            $ref: '#/components/schemas/CirclePermission'
+    CircleList:
+      type: object
+      required:
+        - circles
+      properties:
+        circles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Circle'
+    CircleMember:
+      type: object
+      required:
+        - userId
+        - nick
+        - role
+        - permissionGroup
+        - permissions
+        - joinedDate
+      properties:
+        userId:
+          type: integer
+          format: int64
+          description: tb_user.id
+        nick:
+          type:
+            - string
+            - 'null'
+          description: The nick name of the member in the blog. null until the user sets one.
+        role:
+          $ref: '#/components/schemas/CircleRole'
+        permissionGroup:
+          $ref: '#/components/schemas/CirclePermissionGroup'
+        permissions:
+          type: array
+          description: The extra permissions of the member beyond its group, as stored.
+          items:
+            $ref: '#/components/schemas/CirclePermission'
+        joinedDate:
+          type: string
+          format: date-time
+          description: The time the member joined the circle, in KST.
+        email:
+          type: string
+          format: email
+          description: The sign-in email of the member. Present only when the requester is a Captain; absent otherwise.
+    CircleMemberList:
+      type: object
+      required:
+        - members
+      properties:
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/CircleMember'
+    CircleMemberCandidate:
+      type: object
+      required:
+        - userId
+        - nickname
+      properties:
+        userId:
+          type: integer
+          format: int64
+          description: tb_user.id
+        nickname:
+          type: string
+          description: The nick name of the user (tb_user_setting.nick).
+    CircleMemberCandidateList:
+      type: object
+      required:
+        - candidates
+      properties:
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/CircleMemberCandidate'
+    CircleMemberInput:
+      type: object
+      required:
+        - userId
+      properties:
+        userId:
+          type: integer
+          format: int64
+          description: The id of the user who already has an account (tb_user.id). The member is added as CREW.
+        permissionGroup:
+          $ref: '#/components/schemas/CirclePermissionGroup'
+        permissions:
+          type: array
+          default: []
+          description: >
+            The extra permissions. SHARE is refused with 400: no endpoint of this stage grants it.
+          items:
+            $ref: '#/components/schemas/CirclePermission'
+    CircleMemberUpdate:
+      type: object
+      required:
+        - role
+        - permissionGroup
+        - permissions
+      properties:
+        role:
+          $ref: '#/components/schemas/CircleRole'
+        permissionGroup:
+          $ref: '#/components/schemas/CirclePermissionGroup'
+        permissions:
+          type: array
+          description: >
+            The extra permissions. SHARE is refused with 400: no endpoint of this stage grants it.
+          items:
+            $ref: '#/components/schemas/CirclePermission'
     Identity:
       type: object
       required:
@@ -2067,6 +3472,105 @@ components:
             unknown, an internal image of the library, a video, someone else's or still in use, is left as it is. If the
             save is refused, nothing is deleted. More than 100 slugs are rejected with 400. Left out or empty, nothing is
             deleted.
+    AuditAction:
+      type: string
+      enum:
+        - CIRCLE_CREATE
+        - CIRCLE_UPDATE
+        - CIRCLE_COEDIT_DEFAULT
+        - MEMBER_INVITE
+        - MEMBER_JOIN
+        - MEMBER_REMOVE
+        - ROLE_CHANGE
+        - PERMISSION_CHANGE
+        - POST_LINK
+        - POST_UNLINK
+        - POST_CREATE
+        - POST_UPDATE
+        - POST_PUBLISH
+        - POST_DELETE
+        - POST_READ
+        - COEDIT_CHANGE
+        - COMMENT_CREATE
+        - COMMENT_REPLY
+        - COMMENT_RESOLVE
+      description: The action of an audit row (architecture-for-circle, #112). ROLE_CHANGE covers the Captain's appointment and removal. CIRCLE_UPDATE is a change of the name or the description (#117). CIRCLE_COEDIT_DEFAULT is a change of the circle's default co-editing, for the posts linked after it; the posts do not change (#120).
+    AuditLog:
+      type: object
+      required:
+        - id
+        - circleId
+        - postId
+        - actorId
+        - actorKind
+        - keyTail
+        - channel
+        - action
+        - targetId
+        - detail
+        - createdDate
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: tb_circle_audit_log.id.
+        circleId:
+          type: integer
+          format: int64
+          description: The circle the row belongs to.
+        postId:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: The post the action is about, when it is about one; null otherwise.
+        actorId:
+          type: integer
+          format: int64
+          description: The user who acted; for an agent, the owner of the MCP key.
+        actorKind:
+          type: string
+          enum:
+            - USER
+            - AGENT
+          description: 'Who acted: the signed-in user, or an agent acting with the MCP key of a user.'
+        keyTail:
+          type:
+            - string
+            - 'null'
+          description: The last six characters of the MCP key, when the action came through MCP; null otherwise.
+        channel:
+          type: string
+          enum:
+            - WEB
+            - MCP
+          description: How the action was made.
+        action:
+          $ref: '#/components/schemas/AuditAction'
+        targetId:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: The id of the target when it is not the circle or the post, such as a member or a comment; null otherwise.
+        detail:
+          type:
+            - string
+            - 'null'
+          description: A short text of the change.
+        createdDate:
+          type: string
+          format: date-time
+          description: The time of the action, in KST.
+    AuditLogList:
+      type: object
+      required:
+        - logs
+      properties:
+        logs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
     PostList:
       type: object
       required:
@@ -2301,6 +3805,9 @@ components:
             The number of likes of the post (tb_post_social_stat.social_count), 0 before its first like. In both views.
           examples:
             - 12
+        canEdit:
+          type: boolean
+          description: true when the requester is the post's author; the same meaning as PostBody.canEdit.
         liked:
           type: boolean
           description: >
@@ -2486,6 +3993,7 @@ components:
     PostBody:
       type: object
       required:
+        - id
         - title
         - slug
         - content
@@ -2496,11 +4004,18 @@ components:
         - modified
         - hashTags
         - canEdit
+        - canEditBody
+        - canManage
         - author
         - bookmarkId
         - version
         - modifiedSource
       properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+          description: tb_post.id, the id of the post; used by the circle post endpoints.
         version:
           type: integer
           format: int64
@@ -2579,6 +4094,34 @@ components:
             author. A post or a page can be updated and deleted by its author.
           examples:
             - false
+        canEditBody:
+          type: boolean
+          description: >
+            Whether the requester may update the body (content) of this row: canManage, or a member of a linked circle whose link
+            carries allow_coedit true and who holds EDIT in that circle. false for an anonymous visitor.
+          examples:
+            - false
+        canManage:
+          type: boolean
+          description: >
+            Whether the requester may change the title, slug, hashTags and status of this row: the author, or the Captain of a
+            circle the post is linked to. false for an anonymous visitor. canEdit is unchanged and still means the author.
+          examples:
+            - false
+        allowCoedit:
+          type: boolean
+          description: >
+            the allow_coedit of the circle link of this post; present only while the post is linked to exactly one circle (absent
+            when it is linked to none or to several).
+          examples:
+            - true
+        circleSlug:
+          type: string
+          description: >
+            the slug of the circle the post is linked to; present only while the post is linked to exactly one circle, the same
+            condition as allowCoedit.
+          examples:
+            - team-alpha
         author:
           type:
             - string

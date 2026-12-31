@@ -35,6 +35,8 @@ interface PostArticleProps {
   original?: ReactNode
   /** The star that bookmarks the post, shown first under the title; without it nothing is shown. */
   bookmark?: ReactNode
+  /** The 토론 보기 button, in the date line before the like box; without it nothing is shown. */
+  discussion?: ReactNode
   /** The like box at the right end of the date line; without it nothing is shown. */
   like?: ReactNode
   /** The like box under the end of the content; without it nothing is shown. */
@@ -86,7 +88,19 @@ function articleLinkOf(entries: TocEntry[]) {
  * sanitizing. Classic-editor content keeps its line breaks. A body with headings has its table of contents left of the like
  * box in the date line, floating at the upper right of the body once the date line has scrolled away.
  */
-export function PostArticle({ post, editHref, shareHref, slug, history, original, bookmark, like, likeAtEnd, writeFromHref }: PostArticleProps) {
+export function PostArticle({
+  post,
+  editHref,
+  shareHref,
+  slug,
+  history,
+  original,
+  bookmark,
+  discussion,
+  like,
+  likeAtEnd,
+  writeFromHref,
+}: PostArticleProps) {
   const { readBody, entries } = useTableOfContents()
   useHashedHeading(entries)
   const { watch, inView } = useInView()
@@ -122,6 +136,7 @@ export function PostArticle({ post, editHref, shareHref, slug, history, original
           </a>
         )}
         {inView && toc(true)}
+        {discussion !== undefined && <span className="post-article-discussion">{discussion}</span>}
         {like}
       </div>
       <div

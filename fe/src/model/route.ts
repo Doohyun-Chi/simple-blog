@@ -1,16 +1,21 @@
 import { HOME_TAB_PARAM, HomeTab, homeTabOf } from './HomeTab.ts'
 import { DEFAULT_POST_QUERY_TYPE, type PostQueryType, postQueryTypeOf, type PostStarter, PostType } from './Post.ts'
+import { CircleTab } from './Circle.ts'
 
 export type Route =
   | { kind: 'home'; tab: HomeTab }
   | { kind: 'content'; type: PostType; slug: string }
   | { kind: 'list' }
-  | { kind: 'write'; starter: PostStarter | null; template: string | null }
+  | { kind: 'write'; starter: PostStarter | null; template: string | null; circle: string | null }
   | { kind: 'books' }
   | { kind: 'user' }
   | { kind: 'bookmark' }
   | { kind: 'tags' }
+  | { kind: 'circles' }
+  | { kind: 'circle'; slug: string; tab: CircleTab }
+  | { kind: 'circleGate' }
   | { kind: 'edit'; slug: string }
+  | { kind: 'comment'; key: string }
   | { kind: 'search'; queryType: PostQueryType; query: string }
   | { kind: 'notFound'; path: string }
 
@@ -32,8 +37,34 @@ export const BOOKMARK_PATH = '/bookmark'
 /** The tag cloud, linked as `태그` from the navigation. */
 export const TAGS_PATH = '/tags'
 
+/** The circle list and the creation form, linked from the navigation. */
+export const CIRCLE_PATH = '/circle'
+
+/** The page a visitor reaches from an invitation mail: /circle/gate?token=...; it accepts the invitation. */
+export const CIRCLE_GATE_PATH = '/circle/gate'
+
 /** Matches /edit/{slug}: the area for revising an existing post, linked as `편집하기` from the post. */
 const EDIT_PATH = /^\/edit\/([^/]+)\/?$/
+const COMMENT_LINK_PATH = /^\/comment\/([^/]+)\/?$/
+
+/** Matches /circle/{slug}, /circle/{slug}/members, /circle/{slug}/posts and /circle/{slug}/audit, with an optional trailing slash. */
+const CIRCLE_SLUG_PATH = /^\/circle\/([^/]+)(\/members|\/posts|\/audit)?\/?$/
+
+/** The path suffix of each circle tab; the general tab has none. */
+const CIRCLE_TAB_SUFFIX: Record<CircleTab, string> = {
+	[CircleTab.GENERAL]: '',
+	[CircleTab.MEMBERS]: '/members',
+	[CircleTab.POSTS]: '/posts',
+	[CircleTab.AUDIT]: '/audit',
+}
+
+/** The tab of a circle path by its suffix; no suffix is the general tab. */
+function circleTabOf(suffix: string | undefined): CircleTab {
+	return suffix === undefined ? CircleTab.GENERAL : TAB_BY_SUFFIX[suffix]
+}
+const TAB_BY_SUFFIX = Object.fromEntries(
+	Object.entries(CIRCLE_TAB_SUFFIX).map(([tab, suffix]) => [suffix, tab]),
+) as Record<string, CircleTab>
 
 /** Post search results: /search?query={query}&queryType={queryType}. The parameter names follow be/apispec.yaml. */
 const SEARCH_PATH = /^\/search\/?$/
@@ -58,7 +89,7 @@ function homeRoute(pathname: string, search: string): Route | null {
 }
 
 /** A route at a fixed path, with or without a trailing slash. */
-function fixedRoute(path: string, kind: 'list' | 'books' | 'user' | 'bookmark' | 'tags'): RouteMatcher {
+function fixedRoute(path: string, kind: 'list' | 'books' | 'user' | 'bookmark' | 'tags' | 'circles' | 'circleGate'): RouteMatcher {
   return (pathname) => (trimmedPath(pathname) === path ? { kind } : null)
 }
 
@@ -73,7 +104,12 @@ function writeRoute(pathname: string, search: string): Route | null {
   const params = new URLSearchParams(search)
   const title = params.get('title')
   const slug = params.get('slug')
-  return { kind: 'write', starter: title !== null && slug !== null ? { title, slug } : null, template: params.get('template') }
+  return {
+    kind: 'write',
+    starter: title !== null && slug !== null ? { title, slug } : null,
+    template: params.get('template'),
+    circle: params.get('circle'),
+  }
 }
 
 function searchRoute(pathname: string, search: string): Route | null {
@@ -104,8 +140,12 @@ const ROUTE_MATCHERS: RouteMatcher[] = [
   fixedRoute(USER_PATH, 'user'),
   fixedRoute(BOOKMARK_PATH, 'bookmark'),
   fixedRoute(TAGS_PATH, 'tags'),
+  fixedRoute(CIRCLE_PATH, 'circles'),
+  fixedRoute(CIRCLE_GATE_PATH, 'circleGate'),
   searchRoute,
   slugRoute(EDIT_PATH, 1, (_match, slug) => ({ kind: 'edit', slug })),
+  slugRoute(COMMENT_LINK_PATH, 1, (_match, key) => ({ kind: 'comment', key })),
+  slugRoute(CIRCLE_SLUG_PATH, 1, (match, slug) => ({ kind: 'circle', slug, tab: circleTabOf(match[2]) })),
   slugRoute(CONTENT_PATH, SLUG_INDEX, (match, slug) => ({ kind: 'content', type: match[TYPE_INDEX] as PostType, slug })),
 ]
 
@@ -125,17 +165,30 @@ export function isEditorRoute(route: Route): boolean {
   return route.kind === 'write' || route.kind === 'edit'
 }
 
+/** The routes that take the whole width: no info area beside them. */
+const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle', 'circleGate'])
+
 /**
  * Whether the info area is shown beside the content: not for the editor, the bookshelf, the bookmark page and the personalization
  * page, which take the whole width.
  */
 export function hasAside(route: Route): boolean {
-  return !isEditorRoute(route) && route.kind !== 'books' && route.kind !== 'user' && route.kind !== 'bookmark'
+  return !isEditorRoute(route) && !FULL_WIDTH_KINDS.has(route.kind)
 }
 
 /** Builds the URL path for writing a new post, starting from a title and slug when given. */
 export function writePath(starter?: PostStarter): string {
   return starter === undefined ? WRITE_PATH : `${WRITE_PATH}?${new URLSearchParams({ title: starter.title, slug: starter.slug })}`
+}
+
+/** The slug of the circle whose posts a route shows, which the sidebar marks; null on any other route. */
+export function selectedCircleOf(route: Route): string | null {
+  return route.kind === 'circle' ? route.slug : null
+}
+
+/** Builds the URL path for writing a new post whose publish target starts as the circle with this slug. */
+export function writeInCirclePath(circleSlug: string): string {
+  return `${WRITE_PATH}?${new URLSearchParams({ circle: circleSlug })}`
 }
 
 /** Builds the URL path for writing a new post that starts from the template with this slug. */
@@ -170,6 +223,16 @@ export function returnPathOf(referrer: string, origin: string): string {
 /** Builds the URL path for a piece of content, encoding the slug so non-ASCII slugs stay valid. */
 export function contentPath(type: PostType, slug: string): string {
   return `/${type}/${encodeURIComponent(slug)}`
+}
+
+/** Builds the URL path of a circle, encoding its slug. */
+export function circlePathOf(slug: string): string {
+  return `${CIRCLE_PATH}/${encodeURIComponent(slug)}`
+}
+
+/** Builds the URL path of one tab of a circle: its general screen, or its membership. */
+export function circleTabPathOf(slug: string, tab: CircleTab): string {
+  return `${circlePathOf(slug)}${CIRCLE_TAB_SUFFIX[tab]}`
 }
 
 /** Builds the URL path for revising a post, encoding the slug like contentPath. */

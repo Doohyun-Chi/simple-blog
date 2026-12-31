@@ -166,5 +166,63 @@
       "oneOf": [{ "required": ["ids"] }, { "required": ["fromId"] }]
     },
     "annotations": { "readOnlyHint": true }
+  },
+  {
+    "name": "list_post_comments",
+    "title": "List the comment threads of a post",
+    "description": "Lists the comment threads of a post, each root comment with its replies, in the order of their comment links in the body; a thread with no link in the body comes last. Give resolved to keep only the resolved or the unresolved threads. A post the key's user cannot see is refused as if it did not exist.",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "slug"
+      ],
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug of the post, as read_post takes it."
+        },
+        "resolved": {
+          "type": "boolean",
+          "description": "true keeps the resolved threads only, false the unresolved ones; left out, every thread."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "reply_post_comment",
+    "title": "Reply to a comment of a post",
+    "description": "Adds a reply to a root comment of a post, as the key's user, with authorKind AGENT. commentId is the id of the root comment, as list_post_comments gives it; the id of a reply is refused. The body of the post is not changed.",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "slug",
+        "commentId",
+        "comment"
+      ],
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug of the post, as read_post takes it."
+        },
+        "commentId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the root comment to reply to, as list_post_comments gives it in Comment.id."
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "The reply, in Markdown, at most 4000 characters."
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
   }
 ]

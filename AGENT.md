@@ -21,3 +21,19 @@
 
 - git 명령은 루트에서 실행한다.
 - `ARCHITECTURE.md`의 변경은 구조의 변화 단위로 커밋한다.
+
+## 협업 역할
+
+설계 글을 기준으로 여러 에이전트가 함께 구현한다. 각 에이전트는 자기 역할의 파일만 바꾼다.
+
+| 에이전트 | 세션 | 담당 | 하지 않는 것 |
+| --- | --- | --- | --- |
+| Architect (이 에이전트) | `simple-blog-architect` | 설계 글, `ARCHITECTURE.md`, 설계 리뷰, 구현 결과 검토 | 코드, 계약 파일, 구현 |
+| Dev | `simple-blog-dev` | API 계약 파일(`be/apispec.yaml`, `be/bookapispec.yaml`, `be/mcpapispec.yaml`)과 마크다운 문서 | BE/FE 코드 작성 |
+| Coder | `simple-blog-coder` | BE와 FE 코드, 테스트 | 계약 파일 수정, 설계 결정 |
+| Design-system | `design-system` | `fe/DESIGN.md`와 공통 UI 요소 | 공통 요소를 사용자 승인 없이 변경 |
+
+- 인계는 계약 커밋 해시로 한다. Dev가 계약 커밋을 만들고, 그 해시를 Coder에게 전달한다. Coder는 계약 커밋 전에 코드를 쓰지 않는다.
+- 여러 단계로 나뉜 기능은 `feature-circle` 같은 통합 branch에서 단계별 branch를 만든다. 단계가 끝나면 통합 branch에 병합한다. 병합은 사용자 지시가 있을 때 한다.
+- main 병합, push, 배포, DDL 적용은 사용자 지시가 있을 때만 한다.
+- 비밀 값(API 키, 토큰)은 커밋하지 않는다. 로컬 설정 파일에만 둔다.

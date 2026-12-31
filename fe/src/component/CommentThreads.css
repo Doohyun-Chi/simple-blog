@@ -1,0 +1,175 @@
+/* The thread fills the panel: its messages scroll, and its reply box and resolve row stay at the bottom. */
+.comment-thread {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line, #ddd);
+}
+
+.comment-thread-body {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.comment-thread-footer {
+  display: grid;
+  gap: 0.5rem;
+  flex: none;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--ds-color-border-default);
+}
+
+.comment-anchor {
+  margin: 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line, #ddd);
+  color: var(--muted, #666);
+}
+
+.comment-text p {
+  margin: 0.25rem 0;
+}
+
+.comment-meta {
+  font-size: 0.85em;
+  color: var(--muted, #666);
+}
+
+.comment-reply {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.comment-reply textarea {
+  height: 8em;
+}
+
+.comment-reply-actions,
+.comment-resolve {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.comment-resolve {
+  margin-left: auto;
+}
+
+.comment-text {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem;
+  align-items: start;
+}
+
+/* Beside the text, in its own column so the text keeps its place. It shows on hover, and always on a touch screen, which has no hover. */
+.comment-reply-icon {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.comment-text:hover .comment-reply-icon,
+.comment-text:focus-within .comment-reply-icon {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .comment-reply-icon {
+    opacity: 1;
+  }
+}
+
+.comment-quote {
+  margin: 0.25rem 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--line, #ddd);
+  color: var(--muted, #666);
+}
+
+.comment-body {
+  margin: 0.25rem 0;
+  white-space: pre-wrap;
+}
+
+.comment-failure {
+  color: var(--danger, #b00020);
+  font-size: 0.9em;
+}
+
+/* The body's comment links: the text a comment was made on, highlighted; the selected thread's text stands out more. */
+.comment-highlight {
+  background-color: rgb(255 226 120 / 0.45);
+  border-radius: 2px;
+  text-decoration-color: rgb(190 140 20);
+}
+
+.comment-highlight.is-selected {
+  background-color: rgb(255 200 60 / 0.8);
+}
+
+/* The text of the comment being written: a highlight of its own, apart from the selection's colour. */
+::highlight(comment-draft) {
+  background-color: rgb(120 170 255 / 0.35);
+  text-decoration: underline dotted rgb(40 90 200);
+}
+
+.comment-icon {
+  position: fixed;
+  z-index: 10;
+  transform: translate(0.25rem, 0.25rem);
+}
+
+.comment-draft-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* The right column's panel: it takes the height of the column, so a long thread scrolls inside it and never runs past it. */
+.comment-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.comment-aside > * {
+  flex: none;
+}
+
+.comment-aside > .comment-thread {
+  flex: 1 1 auto;
+}
+
+/* In the date line, before the like box, at its right end. */
+.post-article-discussion {
+  margin-left: auto;
+}
+
+/* The text is 1em of the date line, not the small size of the button. */
+.post-article-discussion .comment-discussion-button {
+  font-size: 1em;
+}
+
+.post-article-discussion + .like-button-meta {
+  margin-left: 0;
+}
+
+.comment-discussion-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.comment-discussion-anchor {
+  display: block;
+  text-align: left;
+}

@@ -1,4 +1,7 @@
+import { useRef } from 'react'
 import { BookmarkStar } from '../component/BookmarkStar.tsx'
+import { CommentComposer } from '../component/CommentComposer.tsx'
+import { CommentSection } from '../component/CommentSection.tsx'
 import { LikeButton } from '../component/LikeButton.tsx'
 import { OriginalPostLink } from '../component/OriginalPostLink.tsx'
 import { PostArticle } from '../component/PostArticle.tsx'
@@ -9,6 +12,7 @@ import { pastPostOf } from '../model/PostHistory.ts'
 import { LikePlacement } from '../model/PostLike.ts'
 import { contentPath, editPath, writeFromTemplatePath } from '../model/route.ts'
 import { shareUrl } from '../model/share.ts'
+import { useCommentReading } from '../model/useCommentReading.ts'
 import { useDocumentTitle } from '../model/useDocumentTitle.ts'
 import { usePostBody } from '../model/usePostBody.ts'
 import { usePostLike } from '../model/usePostLike.ts'
@@ -27,6 +31,8 @@ interface PostReaderProps {
  * version picked in the history takes the post's place with the history icon and 원본 글 보기 only, the popup staying open.
  */
 function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; signedIn: boolean }) {
+  const bodyRef = useRef<HTMLDivElement>(null)
+  useCommentReading(slug, post.version, post.canEdit, signedIn)
   const likable = isLikable(post)
   const likes = usePostLike(slug, likable)
   const past = useShownVersion(slug)
@@ -39,17 +45,23 @@ function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; si
   }
   const likeBox = (placement: LikePlacement) => (likable ? <LikeButton control={likes} placement={placement} /> : undefined)
   return (
-    <PostArticle
-      post={post}
-      editHref={post.canEdit ? editPath(slug) : undefined}
-      shareHref={isShareable(post) ? shareUrl(slug) : undefined}
-      slug={slug}
-      history={history}
-      bookmark={<BookmarkStar key={slug} slug={slug} bookmarkId={post.bookmarkId} />}
-      writeFromHref={signedIn && post.type === PostType.TEMPLATE ? writeFromTemplatePath(slug) : undefined}
-      like={likeBox(LikePlacement.META)}
-      likeAtEnd={likeBox(LikePlacement.END)}
-    />
+    <>
+      <div ref={bodyRef}>
+        <PostArticle
+          post={post}
+          discussion={signedIn ? <CommentSection slug={slug} bodyRef={bodyRef} content={post.content} /> : undefined}
+          editHref={post.canEditBody ? editPath(slug) : undefined}
+          shareHref={isShareable(post) ? shareUrl(slug) : undefined}
+          slug={slug}
+          history={history}
+          bookmark={<BookmarkStar key={slug} slug={slug} bookmarkId={post.bookmarkId} />}
+          writeFromHref={signedIn && post.type === PostType.TEMPLATE ? writeFromTemplatePath(slug) : undefined}
+          like={likeBox(LikePlacement.META)}
+          likeAtEnd={likeBox(LikePlacement.END)}
+        />
+      </div>
+      {signedIn && <CommentComposer bodyRef={bodyRef} />}
+    </>
   )
 }
 

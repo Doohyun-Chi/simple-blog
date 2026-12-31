@@ -7,8 +7,11 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 
 import com.simpleblog.component.CacheRefresh;
+import com.simpleblog.component.InlineCommentKeeper;
 import com.simpleblog.component.PostFieldRules;
 import com.simpleblog.component.SlugEncoder;
+import com.simpleblog.component.CirclePostViewers;
+import com.simpleblog.component.PostAccess;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostConflict;
 import com.simpleblog.dto.PostDeleted;
@@ -22,8 +25,8 @@ import com.simpleblog.entity.PostType;
 import com.simpleblog.entity.UserSetting;
 import com.simpleblog.exception.DuplicatePostSlugException;
 import com.simpleblog.exception.InvalidPostException;
+import com.simpleblog.exception.LinkedPostStatusException;
 import com.simpleblog.exception.NotPostAuthorException;
-import com.simpleblog.exception.PostConflictException;
 import com.simpleblog.exception.PostNotFoundException;
 import com.simpleblog.repository.PostRepository;
 import com.simpleblog.repository.PostTemplateRepository;
@@ -59,13 +62,22 @@ public class PostService {
 
 	private final ApplicationEventPublisher events;
 
+	private final PostAuditor auditor;
+
+	private final CirclePostViewers circlePostViewers;
+
+	private final PostAccess postAccess;
+
+	private final InlineCommentKeeper commentKeeper;
+
 	/** The most slugs one save may name in PostInput.replacedMedia, as in be/apispec.yaml. */
 	private static final int REPLACED_MEDIA_MAX = 100;
 
 	public PostService(PostRepository postRepository, PostTemplateRepository templateRepository, SlugEncoder slugEncoder, UserService userService,
 			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
 			UserSettingRepository settingRepository, PostFieldRules fieldRules, Clock clock,
-			ApplicationEventPublisher events) {
+			ApplicationEventPublisher events, CirclePostViewers circlePostViewers, PostAccess postAccess,
+			InlineCommentKeeper commentKeeper, PostAuditor auditor) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.slugEncoder = slugEncoder;
@@ -78,6 +90,10 @@ public class PostService {
 		this.fieldRules = fieldRules;
 		this.clock = clock;
 		this.events = events;
+		this.auditor = auditor;
+		this.circlePostViewers = circlePostViewers;
+		this.postAccess = postAccess;
+		this.commentKeeper = commentKeeper;
 	}
 
 	/** A published post to anyone; a draft or private one only to its author, to anyone else it is as if it did not exist. */
@@ -85,8 +101,9 @@ public class PostService {
 	public PostBody postBody(String slug) {
 		long viewerId = this.userService.currentViewerId();
 		return this.postRepository.post(this.slugEncoder.encode(slug))
-			.filter((post) -> post.status() == PostStatus.PUBLISH || post.editableBy(viewerId))
-			.map((post) -> PostBody.from(post, viewerId, bookmarkIdOf(viewerId, post)))
+			.filter((post) -> this.circlePostViewers.readableBy(post, viewerId))
+			.map((post) -> this.auditor.read(viewerId, post))
+			.map((post) -> this.postAccess.bodyOf(post, viewerId, bookmarkIdOf(viewerId, post)))
 			.orElseThrow(() -> new PostNotFoundException(slug));
 	}
 
@@ -95,7 +112,7 @@ public class PostService {
 	public PostVersion postVersion(String slug) {
 		long viewerId = this.userService.currentViewerId();
 		return this.postRepository.post(this.slugEncoder.encode(slug))
-			.filter((post) -> post.status() == PostStatus.PUBLISH || post.editableBy(viewerId))
+			.filter((post) -> this.circlePostViewers.readableBy(post, viewerId))
 			.map(PostVersion::from)
 			.orElseThrow(() -> new PostNotFoundException(slug));
 	}
@@ -119,10 +136,11 @@ public class PostService {
 		post.signedAs(nickOf(authorId));
 		applyStatus(post, input, now);
 		Post saved = this.postRepository.save(post);
+		this.auditor.created(authorId, saved);
 		this.mediaService.discardUnused(authorId, replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		this.events.publishEvent(new PostSaved(saved.id()));
-		return PostBody.from(saved, authorId, null);
+		return this.postAccess.bodyOf(saved, authorId, null);
 	}
 
 	/**
@@ -133,8 +151,9 @@ public class PostService {
 	@Transactional
 	public PostBody updatePost(String slug, PostInput input, PostSource source) {
 		requireVersion(input);
+		Post post = this.postAccess.updatable(slug, input);
+		requireStatusUnlessListed(post, input);
 		String newSlug = storedSlugOfUpdate(slug, input);
-		Post post = editablePost(slug, input.version());
 		if (this.postRepository.slugInUseExcept(newSlug, post.id())) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
@@ -142,11 +161,11 @@ public class PostService {
 			this.bookmarkService.follow(post.id(), newSlug);
 		}
 		long viewerId = this.userService.currentViewerId();
-		save(post, input, newSlug, source);
+		save(post, this.commentKeeper.keep(post, input), newSlug, source);
 		this.mediaService.discardUnused(viewerId, replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		this.events.publishEvent(new PostSaved(post.id()));
-		return PostBody.from(post, viewerId, bookmarkIdOf(viewerId, post));
+		return this.postAccess.bodyOf(post, viewerId, bookmarkIdOf(viewerId, post));
 	}
 
 	/**
@@ -156,24 +175,12 @@ public class PostService {
 	 */
 	@Transactional
 	public PostBody reviseContent(String slug, long baseVersion, UnaryOperator<String> edit, PostSource source) {
-		Post post = editablePost(slug, baseVersion);
+		Post post = this.postAccess.bodyEditable(slug, baseVersion);
 		if (post.type() != PostType.POST || post.status() != PostStatus.DRAFT) {
 			throw new InvalidPostException("Only a draft post can be changed: " + slug);
 		}
 		PostInput input = new PostInput(post.title(), slug, edit.apply(post.content()), null, null, null, baseVersion);
 		return updatePost(slug, input, source);
-	}
-
-	/** The post with this slug when the current user wrote it and the version the save carries is its current one. */
-	private Post editablePost(String slug, Long version) {
-		Post post = this.postRepository.post(this.slugEncoder.encode(slug)).orElseThrow(() -> new PostNotFoundException(slug));
-		if (!post.editableBy(this.userService.currentViewerId())) {
-			throw new NotPostAuthorException(slug);
-		}
-		if (!post.version().equals(version)) {
-			throw new PostConflictException(PostConflict.from(post));
-		}
-		return post;
 	}
 
 	private void requireVersion(PostInput input) {
@@ -184,11 +191,13 @@ public class PostService {
 
 	private void save(Post post, PostInput input, String newSlug, PostSource source) {
 		LocalDateTime now = siteNow();
-		post.revise(input.title(), newSlug, input.content(), input.hashTags(), source, now);
+		PostStatus before = post.status();
+		post.revise(input.title(), newSlug, input.content(), input.hashTags(), source, now, this.userService.currentViewerId());
 		post.signedAs(nickOf(this.userService.currentViewerId()));
 		applyStatus(post, input, now);
 		followTemplate(post);
 		this.postRepository.saveAndFlush(post);
+		this.auditor.updated(this.userService.currentViewerId(), post, before);
 	}
 
 	/**
@@ -230,6 +239,13 @@ public class PostService {
 	/** The images the input names as replaced, none when it names none. Checked with the other fields; see requireValidFields. */
 	private List<String> replacedMediaOf(PostInput input) {
 		return input.replacedMedia() == null ? List.of() : input.replacedMedia();
+	}
+
+	/** A post listed in a circle stays private: an update that carries a status is refused, see {@link LinkedPostStatusException}. */
+	private void requireStatusUnlessListed(Post post, PostInput input) {
+		if (input.status() != null && this.circlePostViewers.isListed(post.id())) {
+			throw new LinkedPostStatusException(post.id());
+		}
 	}
 
 	/** Applies the status of the input when it has one; a first publish is recorded at {@code now}. */
