@@ -1,6 +1,9 @@
-/* The open circle as a link, styled like the button beside it, for a member who opens the circle. */
-.circle-invitation-open {
-  align-self: flex-start;
-  font-weight: 600;
-  color: var(--ds-color-accent-text);
+/* The page's one action fills the column, as the primary button of the view. */
+.circle-invitation-action {
+  width: 100%;
+}
+
+/* The description keeps the line breaks the circle was given, as the invitation mail does. */
+.circle-invitation-description {
+  white-space: pre-line;
 }

@@ -8,7 +8,7 @@ import { Header } from '../component/Header.tsx'
 import { SignInGate } from '../component/SignInGate.tsx'
 import { SiteTitle } from '../component/SiteTitle.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
-import type { SessionState } from '../model/Identity.ts'
+import { type SessionState, signedInOf } from '../model/Identity.ts'
 import type { Bookmark } from '../model/Bookmark.ts'
 import type { PostSummary } from '../model/Post.ts'
 import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, selectedCircleOf, showsAsideAd, showsSideAd } from '../model/route.ts'
@@ -65,7 +65,7 @@ const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
   bookmark: (_route, { session }) => <SignInGate session={session}><BookmarkPage /></SignInGate>,
   tags: () => <HashTagCloudPage />,
   circles: (_route, { session }) => <SignInGate session={session}><CircleListPage /></SignInGate>,
-  circleGate: (_route, { session }) => <CircleGatePage signedIn={session.status === 'signedIn'} />,
+  circleGate: (_route, { session }) => <CircleGatePage signedIn={signedInOf(session)} />,
   circle: (route, { session }) => (
     <SignInGate session={session}><CirclePage key={route.slug} slug={route.slug} tab={route.tab} mainTab={route.mainTab} /></SignInGate>
   ),

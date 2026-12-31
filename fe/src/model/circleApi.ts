@@ -97,7 +97,6 @@ function jsonRequest(method: string, body: object): RequestInit {
   return { method, headers, body: JSON.stringify(body), credentials: 'include' }
 }
 
-/** Accepts a circle invitation with its token: the signed-in user joins as CREW with EDITOR, and the circle is the answer. */
 /** Calls `GET /public/api/v1/circle-invitations/{token}` (showCircleInvitation): the invitation and the requester's state; no session needed. */
 export function showCircleInvitation(token: string, signal?: AbortSignal): Promise<CircleInvitationView> {
   return requestJson<CircleInvitationView>(`/public/api/v1/circle-invitations/${encodeURIComponent(token)}`, {
@@ -106,6 +105,7 @@ export function showCircleInvitation(token: string, signal?: AbortSignal): Promi
   })
 }
 
+/** Accepts a circle invitation with its token: the signed-in user joins as CREW with EDITOR, and the circle is the answer. */
 export function acceptCircleInvitation(token: string): Promise<Circle> {
   return requestJson<Circle>(`/public/api/v1/circle-invitations/${encodeURIComponent(token)}/membership`, {
     method: 'POST',
