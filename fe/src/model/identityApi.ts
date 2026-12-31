@@ -26,9 +26,16 @@ export async function identity(signal?: AbortSignal): Promise<Identity | null> {
  * whole Google sign-in and sends the browser back here, so the frontend holds no OAuth code, token or secret. With
  * `returnTo`, a path of this site such as `/post/hello`, it sends the browser back to that page instead of the home page.
  */
-export function googleLoginUrl(returnTo?: string): string {
-  const params = returnTo === undefined ? '' : `?${new URLSearchParams({ returnTo })}`
-  return `${apiUrl(GOOGLE_LOGIN_PATH)}${params}`
+export function googleLoginUrl(returnTo?: string, chooseAccount = false): string {
+  const params = new URLSearchParams()
+  if (returnTo !== undefined) {
+    params.set('returnTo', returnTo)
+  }
+  if (chooseAccount) {
+    params.set('prompt', 'select_account')
+  }
+  const query = params.toString()
+  return query === '' ? apiUrl(GOOGLE_LOGIN_PATH) : `${apiUrl(GOOGLE_LOGIN_PATH)}?${query}`
 }
 
 /** The page being shown as a path with its query, for `returnTo`; the `login` flag of a failed sign-in is left out. */

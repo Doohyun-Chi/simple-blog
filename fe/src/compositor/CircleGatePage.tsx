@@ -1,43 +1,54 @@
-import { useEffect, useRef, useState } from 'react'
-import { Text } from 'design-system'
+import { useState } from 'react'
+import { CircleInvitationFailure, CircleInvitationPanel } from '../component/CircleInvitationPanel.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
-import { acceptCircleInvitation, invitationFailureOf } from '../model/circleApi.ts'
+import { googleLoginUrl, logout, returnPathOf } from '../model/identityApi.ts'
 import { circlePathOf } from '../model/route.ts'
+import { useCircleInvitation } from '../model/useCircleInvitation.ts'
 import './CircleGatePage.css'
-
-const NO_TOKEN_MESSAGE = '초대 링크가 올바르지 않습니다.'
 
 /** The token of the invitation link, from ?token=...; empty when the link has none. */
 function tokenOf(search: string): string {
   return new URLSearchParams(search).get('token') ?? ''
 }
 
-/**
- * The page of an invitation link. A signed-in visitor accepts the invitation at once and is taken to the circle; an anonymous one
- * is sent to sign in first, and comes back to this page.
- */
-export function CircleGatePage() {
-  const token = tokenOf(window.location.search)
-  const [failure, setFailure] = useState<string | null>(token === '' ? NO_TOKEN_MESSAGE : null)
-  const asked = useRef(false)
+interface CircleGatePageProps {
+  signedIn: boolean
+}
 
-  useEffect(() => {
-    if (asked.current || token === '') {
+/**
+ * The page of an invitation link, open without a sign-in. It joins only when the visitor presses 참여하기: an anonymous visitor is sent to
+ * sign in and comes back to this page with the token, where the button is pressed again. Switching the account signs out first; when
+ * the sign-out fails the page stays and says so.
+ */
+export function CircleGatePage({ signedIn }: CircleGatePageProps) {
+  const { screen, joining, joinFailure, join } = useCircleInvitation(tokenOf(window.location.search),
+    (slug) => window.location.replace(circlePathOf(slug)))
+  const [logoutFailure, updateLogoutFailure] = useState<string | null>(null)
+
+  function press() {
+    if (signedIn) {
+      join()
       return
     }
-    asked.current = true
-    acceptCircleInvitation(token)
-      .then((circle) => window.location.replace(circlePathOf(circle.slug)))
-      .catch((error: unknown) => setFailure(invitationFailureOf(error)))
-  }, [token])
-
-  if (failure !== null) {
-    return (
-      <section className="circle-gate" aria-label="써클 초대">
-        <Text variant="heading">초대를 수락하지 못했습니다</Text>
-        <StatusMessage>{failure}</StatusMessage>
-      </section>
-    )
+    window.location.assign(googleLoginUrl(returnPathOf(window.location)))
   }
-  return <StatusMessage>써클에 참여하는 중…</StatusMessage>
+
+  function switchAccount() {
+    updateLogoutFailure(null)
+    logout()
+      .then(() => window.location.assign(googleLoginUrl(returnPathOf(window.location), true)))
+      .catch(() => updateLogoutFailure('로그아웃하지 못했습니다. 다시 시도해 주세요.'))
+  }
+
+  return (
+    <section className="circle-gate" aria-label="써클 초대">
+      {screen.phase === 'loading' && <StatusMessage>불러오는 중…</StatusMessage>}
+      {screen.phase === 'failed' && <CircleInvitationFailure message={screen.message} gone={screen.gone} />}
+      {screen.phase === 'shown' && (
+        <CircleInvitationPanel view={screen.view} joining={joining} joinFailure={joinFailure} onJoin={press}
+          onSwitchAccount={switchAccount} />
+      )}
+      {logoutFailure !== null && <StatusMessage>{logoutFailure}</StatusMessage>}
+    </section>
+  )
 }

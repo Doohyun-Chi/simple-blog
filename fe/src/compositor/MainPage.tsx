@@ -65,7 +65,7 @@ const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
   bookmark: (_route, { session }) => <SignInGate session={session}><BookmarkPage /></SignInGate>,
   tags: () => <HashTagCloudPage />,
   circles: (_route, { session }) => <SignInGate session={session}><CircleListPage /></SignInGate>,
-  circleGate: (_route, { session }) => <SignInGate session={session}><CircleGatePage /></SignInGate>,
+  circleGate: (_route, { session }) => <CircleGatePage signedIn={session.status === 'signedIn'} />,
   circle: (route, { session }) => (
     <SignInGate session={session}><CirclePage key={route.slug} slug={route.slug} tab={route.tab} mainTab={route.mainTab} /></SignInGate>
   ),

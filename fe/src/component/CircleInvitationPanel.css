@@ -1,0 +1,6 @@
+/* The open circle as a link, styled like the button beside it, for a member who opens the circle. */
+.circle-invitation-open {
+  align-self: flex-start;
+  font-weight: 600;
+  color: var(--ds-color-accent-text);
+}
