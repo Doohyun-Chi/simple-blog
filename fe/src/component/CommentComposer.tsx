@@ -1,6 +1,7 @@
 import { IconButton } from 'design-system'
 import { IconMessageCirclePlus } from '@tabler/icons-react'
 import { type FC, type RefObject, useEffect, useState } from 'react'
+import { commentableOf } from '../model/commentAnchor.ts'
 import { openDraft } from '../model/commentStore.ts'
 import './CommentThreads.css'
 
@@ -25,8 +26,8 @@ function pickedOf(body: HTMLElement | null): Picked | null {
   const text = selection.toString().trim()
   const range = selection.getRangeAt(0)
   const rects = range.getClientRects()
-  const end = rects[rects.length - 1]
-  if (text === '' || !content.contains(range.commonAncestorContainer) || end === undefined) {
+  const end = rects.item(rects.length - 1)
+  if (text === '' || end === null || !commentableOf(range, content)) {
     return null
   }
   return { text, range: range.cloneRange(), x: end.right, y: end.bottom }

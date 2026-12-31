@@ -53,3 +53,27 @@ export function overlapsLink(range: Range | null): boolean {
   const content = document.querySelector<HTMLElement>('.post-article-content')
   return range !== null && content !== null && linksOf(content).some((link) => range.intersectsNode(link))
 }
+
+/** The places a comment icon never goes: headings, code, Mermaid diagrams and ordinary links (a comment link is still listed). */
+const NO_COMMENT_SELECTOR =
+  'h1,h2,h3,h4,h5,h6,pre,code,.mermaid-diagram,.mermaid-diagram-failed,a:not([href*="/comment/"])'
+
+/** The blocks a comment's text must stay inside; a text across two of them gets no icon. */
+const BLOCK_SELECTOR = 'p,li,blockquote,td,th,h1,h2,h3,h4,h5,h6,pre'
+
+/** The block a node is in, or the content itself when it is in none. */
+function blockOf(node: Node, content: Element): Element {
+  const element = node instanceof Element ? node : node.parentElement
+  return element?.closest(BLOCK_SELECTOR) ?? content
+}
+
+/**
+ * Whether a picked range may carry a comment icon: its text is in one block, and it touches no heading, code, diagram or ordinary
+ * link.
+ */
+export function commentableOf(range: Range, content: Element): boolean {
+  if (!content.contains(range.commonAncestorContainer) || blockOf(range.startContainer, content) !== blockOf(range.endContainer, content)) {
+    return false
+  }
+  return !Array.from(content.querySelectorAll(NO_COMMENT_SELECTOR)).some((element) => range.intersectsNode(element))
+}
