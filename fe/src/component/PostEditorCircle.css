@@ -1,6 +1,15 @@
+/* The circle name on the status line: it wraps with a long name, and 변경 sits beside it. */
 .post-editor-circle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.post-editor-circle-change {
+  margin-left: 0.5em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ds-color-accent-default);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
 }
