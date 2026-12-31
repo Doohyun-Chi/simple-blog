@@ -6,6 +6,7 @@ import com.simpleblog.dto.PostDeleted;
 import com.simpleblog.entity.AuditAction;
 import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostStatus;
+import com.simpleblog.repository.CirclePostRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -21,9 +22,12 @@ public class PostAuditor {
 
 	private final UserService userService;
 
-	public PostAuditor(ApplicationEventPublisher events, UserService userService) {
+	private final CirclePostRepository linkRepository;
+
+	public PostAuditor(ApplicationEventPublisher events, UserService userService, CirclePostRepository linkRepository) {
 		this.events = events;
 		this.userService = userService;
+		this.linkRepository = linkRepository;
 	}
 
 	public void created(long userId, Post post) {
@@ -35,6 +39,9 @@ public class PostAuditor {
 	public void updated(long userId, Post post, PostStatus before) {
 		this.events.publishEvent(AuditEvent.ofPost(userId, post.id(), AuditAction.POST_UPDATE));
 		publishedIfNow(userId, post, before);
+		if (before == PostStatus.PRIVATE && post.status() == PostStatus.DRAFT) {
+			unpublished(userId, post);
+		}
 	}
 
 	/** A delete, published by the post service before the row goes; the circle links are still there when this runs. */
@@ -53,9 +60,24 @@ public class PostAuditor {
 	}
 
 	private void publishedIfNow(long userId, Post post, PostStatus before) {
-		if (before != PostStatus.PUBLISH && post.status() == PostStatus.PUBLISH) {
+		if (!isPublic(before) && isPublic(post.status())) {
 			this.events.publishEvent(AuditEvent.ofPost(userId, post.id(), AuditAction.POST_PUBLISH));
 		}
+	}
+
+	/**
+	 * A circle post taken back to draft. The post is a draft now, so it would be recorded with no circle; this is recorded in each
+	 * circle the post is listed in (architecture-for-circle #145).
+	 */
+	private void unpublished(long userId, Post post) {
+		this.linkRepository.listCircleIdsOf(post.id())
+			.forEach((circleId) -> this.events.publishEvent(AuditEvent.ofCirclePost(userId, circleId, post.id(),
+					AuditAction.POST_UNPUBLISH)));
+	}
+
+	/** Published to readers, in no circle (publish) or in a circle (private). */
+	private static boolean isPublic(PostStatus status) {
+		return status == PostStatus.PUBLISH || status == PostStatus.PRIVATE;
 	}
 
 }

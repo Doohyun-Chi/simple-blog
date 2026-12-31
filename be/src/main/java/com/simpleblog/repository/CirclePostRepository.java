@@ -35,16 +35,17 @@ public interface CirclePostRepository extends JpaRepository<CirclePost, Long> {
 	int deleteLinkOf(Long circleId, Long postId);
 
 	/**
-	 * The published and the private posts listed in the circle, newest first as the main list orders them. A draft is never
-	 * listed, so it is left out even when a link to it remains.
+	 * The published and the private posts listed in the circle, and the requester's own drafts, newest first as the main list orders
+	 * them. Another author's draft is never listed, so it is left out even when a link to it remains.
 	 */
 	@Query("""
 			select new com.simpleblog.dto.PostSummary(p.id, p.title, p.slug, p.status, p.createdAt, p.publishedAt, p.authorNick)
 			from CirclePost cp, Post p
 			where cp.postId = p.id and cp.circleId = :circleId
-			  and p.status in (com.simpleblog.entity.PostStatus.PUBLISH, com.simpleblog.entity.PostStatus.PRIVATE)
+			  and (p.status in (com.simpleblog.entity.PostStatus.PUBLISH, com.simpleblog.entity.PostStatus.PRIVATE)
+			       or (p.status = com.simpleblog.entity.PostStatus.DRAFT and p.authorId = :viewerId))
 			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
-	List<PostSummary> listOfCirclePosts(Long circleId, Pageable pageable);
+	List<PostSummary> listOfCirclePosts(Long circleId, Long viewerId, Pageable pageable);
 
 	/**
 	 * The same posts as {@link #listOfCirclePosts} with the thumbnail and the excerpt the post processing kept, for the card view.
@@ -55,9 +56,10 @@ public interface CirclePostRepository extends JpaRepository<CirclePost, Long> {
 			  p.thumbnailUrl, p.postSummary)
 			from CirclePost cp, Post p
 			where cp.postId = p.id and cp.circleId = :circleId
-			  and p.status in (com.simpleblog.entity.PostStatus.PUBLISH, com.simpleblog.entity.PostStatus.PRIVATE)
+			  and (p.status in (com.simpleblog.entity.PostStatus.PUBLISH, com.simpleblog.entity.PostStatus.PRIVATE)
+			       or (p.status = com.simpleblog.entity.PostStatus.DRAFT and p.authorId = :viewerId))
 			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
-	List<PostSummary> listOfCircleCards(Long circleId, Pageable pageable);
+	List<PostSummary> listOfCircleCards(Long circleId, Long viewerId, Pageable pageable);
 
 	/**
 	 * The posts listed in the circle that have at least one like, most liked first, then the shown date, then the id: the card data
