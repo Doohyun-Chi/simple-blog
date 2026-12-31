@@ -1,5 +1,5 @@
 import { ApiError } from './apiClient.ts'
-import { cleanSlug } from './Post.ts'
+import { cleanSlug } from 'design-system'
 
 /** Mirrors `Book` in be/bookapispec.yaml. The dates are `yyyy-MM-dd`. */
 export interface Book {

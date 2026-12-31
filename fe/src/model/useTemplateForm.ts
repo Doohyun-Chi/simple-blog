@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { ApiError } from './apiClient.ts'
-import { cleanSlug, POST_SLUG_MAX_LENGTH } from './Post.ts'
 
 /** What the template dialog asks for: a name (or the title of a new post), a slug, and for a template its purpose and patterns. */
 export interface TemplateFields {
@@ -49,7 +48,7 @@ export function useTemplateForm(initial: TemplateFields, onSubmit: (fields: Temp
   return {
     ...fields,
     editName: (name: string) => updateFields((now) => ({ ...now, name })),
-    editSlug: (slug: string) => updateFields((now) => ({ ...now, slug: cleanSlug(slug).slice(0, POST_SLUG_MAX_LENGTH) })),
+    editSlug: (slug: string) => updateFields((now) => ({ ...now, slug })),
     editPurpose: (purpose: string) => updateFields((now) => ({ ...now, purpose })),
     editTitlePattern: (titlePattern: string) => updateFields((now) => ({ ...now, titlePattern })),
     editSlugPattern: (slugPattern: string) => updateFields((now) => ({ ...now, slugPattern })),

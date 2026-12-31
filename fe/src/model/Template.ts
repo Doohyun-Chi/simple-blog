@@ -1,4 +1,5 @@
-import { cleanSlug, POST_SLUG_MAX_LENGTH, POST_TITLE_MAX_LENGTH, type PostStatus } from './Post.ts'
+import { cleanSlug } from 'design-system'
+import { POST_SLUG_MAX_LENGTH, POST_TITLE_MAX_LENGTH, type PostStatus } from './Post.ts'
 
 /** Mirrors `TemplateSummary` in be/apispec.yaml: a template as the template list shows it. */
 export interface TemplateSummary {

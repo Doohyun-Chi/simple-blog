@@ -1,8 +1,8 @@
+import { SlugInput } from 'design-system'
 import { POST_SLUG_MAX_LENGTH } from '../model/Post.ts'
 import type { PostDraft } from '../model/usePostDraft.ts'
 import type { PostVersionHandle } from '../model/usePostVersion.ts'
 import { PostHistoryCompare } from './PostHistoryCompare.tsx'
-import { HintedField } from './PostEditorField.tsx'
 import { SlugNote } from './PostEditorNotes.tsx'
 
 interface PostEditorSlugLineProps {
@@ -16,15 +16,17 @@ interface PostEditorSlugLineProps {
 export function PostEditorSlugLine({ draft, postVersion, disabled }: PostEditorSlugLineProps) {
   return (
     <div className="post-editor-title-line">
-      <HintedField
-        name="slug"
-        label="Slug"
-        disabled={disabled}
-        placeholder={`Slug (최대 ${POST_SLUG_MAX_LENGTH}자)`}
-        value={draft.slug}
-        onEdit={draft.editSlug}
-        note={<SlugNote slug={draft.slug} savedSlug={draft.savedSlug} />}
-      />
+      <div className="post-editor-field-group">
+        <SlugInput
+          name="slug"
+          aria-label="Slug"
+          disabled={disabled}
+          placeholder={`Slug (최대 ${POST_SLUG_MAX_LENGTH}자)`}
+          value={draft.slug}
+          onValueChange={draft.editSlug}
+        />
+        <SlugNote slug={draft.slug} savedSlug={draft.savedSlug} />
+      </div>
       {draft.exists && <PostHistoryCompare slug={draft.savedSlug} draft={draft} postVersion={postVersion} />}
     </div>
   )

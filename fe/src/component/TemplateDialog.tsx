@@ -1,4 +1,4 @@
-import { Button, Field, Text, TextArea, TextInput } from 'design-system'
+import { Button, Field, SlugInput, Text, TextArea, TextInput } from 'design-system'
 import { POST_SLUG_MAX_LENGTH, POST_TITLE_MAX_LENGTH } from '../model/Post.ts'
 import {
   TEMPLATE_PURPOSE_MAX_LENGTH,
@@ -44,8 +44,7 @@ export function TemplateDialog({ label, nameLabel, initial, withPurpose, onSubmi
             onChange={(event) => form.editName(event.target.value)} />
         </Field>
         <Field label="Slug" hint="영문, 숫자, -만 쓸 수 있습니다.">
-          <TextInput name="template-slug" maxLength={POST_SLUG_MAX_LENGTH} value={form.slug}
-            onChange={(event) => form.editSlug(event.target.value)} />
+          <SlugInput name="template-slug" maxLength={POST_SLUG_MAX_LENGTH} value={form.slug} onValueChange={form.editSlug} />
         </Field>
         {withPurpose && (
           <>

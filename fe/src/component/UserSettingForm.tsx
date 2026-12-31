@@ -1,9 +1,9 @@
 import { IconCheck, IconCopy, IconLogout } from '@tabler/icons-react'
-import { Button, confirm, Field, FieldRow, Text, TextInput } from 'design-system'
+import { Button, confirm, Field, FieldRow, SlugInput, Text, TextInput } from 'design-system'
 import { PostType } from '../model/Post.ts'
 import { contentPath } from '../model/route.ts'
 import {
-  cleanSettingSlug, IDLE_INTERVAL_MAX, IDLE_INTERVAL_MIN, LINK_NAME_MAX_LENGTH, NICK_MAX_LENGTH, SETTING_SLUG_MAX_LENGTH,
+  IDLE_INTERVAL_MAX, IDLE_INTERVAL_MIN, LINK_NAME_MAX_LENGTH, NICK_MAX_LENGTH, SETTING_SLUG_MAX_LENGTH,
   THEME_MAX_LENGTH, type UserSetting,
 } from '../model/UserSetting.ts'
 import { useCopyToClipboard } from '../model/useCopyToClipboard.ts'
@@ -54,8 +54,8 @@ function LinkFields({ name, label, text, slug, onText, onSlug }: LinkFieldsProps
       <FieldRow>
         <TextInput name={`${name}-name`} aria-label={`${label} 표시 문구`} placeholder="표시 문구" value={text} maxLength={LINK_NAME_MAX_LENGTH}
           onChange={(event) => onText(event.target.value)} />
-        <TextInput name={`${name}-slug`} aria-label={`${label} slug`} placeholder="slug" value={slug} maxLength={SETTING_SLUG_MAX_LENGTH}
-          onChange={(event) => onSlug(event.target.value)} />
+        <SlugInput name={`${name}-slug`} aria-label={`${label} slug`} placeholder="slug" value={slug} maxLength={SETTING_SLUG_MAX_LENGTH}
+          onValueChange={onSlug} />
       </FieldRow>
     </Field>
   )
@@ -101,9 +101,9 @@ export function UserSettingForm({ setting, onSaved, onBack, onSignedOut }: UserS
       <TextField name="main-theme" label="표제어" value={fields.mainTheme} maxLength={THEME_MAX_LENGTH} onEdit={(mainTheme) => edit({ mainTheme })} />
       <TextField name="sub-theme" label="부제어" value={fields.subTheme} maxLength={THEME_MAX_LENGTH} onEdit={(subTheme) => edit({ subTheme })} />
       <LinkFields name="about" label="개인 설명 페이지 (about)" text={fields.aboutName} slug={fields.aboutSlug}
-        onText={(aboutName) => edit({ aboutName })} onSlug={(aboutSlug) => edit({ aboutSlug: cleanSettingSlug(aboutSlug) })} />
+        onText={(aboutName) => edit({ aboutName })} onSlug={(aboutSlug) => edit({ aboutSlug })} />
       <LinkFields name="working" label="이력 설명 페이지 (working)" text={fields.workingName} slug={fields.workingSlug}
-        onText={(workingName) => edit({ workingName })} onSlug={(workingSlug) => edit({ workingSlug: cleanSettingSlug(workingSlug) })} />
+        onText={(workingName) => edit({ workingName })} onSlug={(workingSlug) => edit({ workingSlug })} />
       <IdleIntervalField value={fields.idleInterval} onEdit={(idleInterval) => edit({ idleInterval })} />
       <AccessKeyField accessKey={form.accessKey} busy={form.busy} onRevoke={() => void form.renewKey(() => confirm(REVOKE_QUESTION, { danger: true }))} />
       {form.failure !== null && <Text variant="small" tone="danger" role="alert">{form.failure}</Text>}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Checkbox, Field, Text, TextArea, TextInput } from 'design-system'
+import { Button, Checkbox, Field, SlugInput, Text, TextArea, TextInput } from 'design-system'
 import { type Circle, CIRCLE_DESC_MAX_LENGTH, CIRCLE_NAME_MAX_LENGTH } from '../model/Circle.ts'
 import { circleFailureOf, updateCircle } from '../model/circleApi.ts'
 import { showsCaptainControls } from '../model/circleRules.ts'
@@ -50,7 +50,7 @@ export function CircleGeneralForm({ circle, onSaved }: CircleGeneralFormProps) {
   return (
     <form className="circle-general" aria-label="써클 일반 정보" onSubmit={(event) => event.preventDefault()}>
       <Field label="slug">
-        <TextInput name="circle-slug-readonly" value={circle.slug} readOnly />
+        <SlugInput name="circle-slug-readonly" value={circle.slug} readOnly />
       </Field>
       <Field label="이름">
         <TextInput name="circle-name" value={name} maxLength={CIRCLE_NAME_MAX_LENGTH} onChange={(event) => setName(event.target.value)} />

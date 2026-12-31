@@ -1,3 +1,5 @@
+import { cleanSlug } from 'design-system'
+
 /** Values of the `queryType` parameter of `GET /public/api/v1/posts` in be/apispec.yaml. */
 export const PostQueryType = { KEYWORD: 'keyword', TAG: 'tag' } as const
 export type PostQueryType = (typeof PostQueryType)[keyof typeof PostQueryType]
@@ -217,14 +219,6 @@ export const POST_HASH_TAGS_MAX_LENGTH = 200
 
 /** The longest slug. Mirrors `maxLength` of `PostInput.slug` in be/apispec.yaml; shown, not enforced, like the title's. */
 export const POST_SLUG_MAX_LENGTH = 200
-
-/** What a slug must not contain: the spec allows only English letters, digits and `-`. */
-const SLUG_FORBIDDEN = /[^A-Za-z0-9-]/g
-
-/** Turns typed text into slug characters: spaces become `-` and other forbidden characters are dropped. */
-export function cleanSlug(slug: string): string {
-  return slug.replace(/\s/g, '-').replace(SLUG_FORBIDDEN, '')
-}
 
 /**
  * Whether a post can be sent: a title with a visible character and a slug made of allowed characters. A slug the post

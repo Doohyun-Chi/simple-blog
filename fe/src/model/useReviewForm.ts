@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { type Book, reviewSlugOf } from './Book.ts'
 import { linkBookReview } from './bookApi.ts'
-import { cleanSlug, POST_SLUG_MAX_LENGTH } from './Post.ts'
 import { type BookSubmit, useBookSubmit } from './useBookSubmit.ts'
 
 export interface ReviewForm extends BookSubmit {
@@ -20,7 +19,7 @@ export function useReviewForm(book: Book, onLinked: (starter: { title: string; s
   return {
     ...submitter,
     slug,
-    editSlug: (typed) => updateSlug(cleanSlug(typed).slice(0, POST_SLUG_MAX_LENGTH)),
+    editSlug: (typed) => updateSlug(typed),
     canLink: slug !== '' && !submitter.busy,
     link: () => submitter.submit(() => linkBookReview(book.id, slug)),
   }
