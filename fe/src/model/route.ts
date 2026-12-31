@@ -179,6 +179,11 @@ export function isCircleMainRoute(route: Route): boolean {
   return route.kind === 'circle' && route.tab === CircleTab.MAIN
 }
 
+/** The slug of the circle whose main page the route shows, or null when it shows another page. */
+export function mainCircleSlugOf(route: Route): string | null {
+  return isCircleMainRoute(route) && route.kind === 'circle' ? route.slug : null
+}
+
 /**
  * Whether the info area is shown beside the content: not for the editor, the bookshelf, the bookmark page and the personalization
  * page, which take the whole width. A circle's main page has it; the circle's settings screens take the whole width.

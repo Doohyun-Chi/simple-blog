@@ -1,23 +1,36 @@
+/* Two full rows of air between the head and the tabs, on a phone a little less. */
 .circle-main {
   display: grid;
-  gap: 1.5rem;
+  gap: 2rem;
 }
 
+/* Room above the name, then the name, the icon beside it and the description, half a row apart. */
 .circle-main-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-right: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.5rem 1rem 0 0;
 }
 
-.circle-main-links {
+/* The icon stays beside the name, also when a long name wraps over lines. */
+.circle-main-title {
   display: flex;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+}
 
-  & a {
-    color: var(--ds-color-accent-default);
+.circle-main-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.circle-main-title > a {
+  flex-shrink: 0;
+}
+
+@media (max-width: 45em) {
+  .circle-main {
+    gap: 1.5rem;
   }
 }
 
