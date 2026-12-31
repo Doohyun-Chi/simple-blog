@@ -1,8 +1,6 @@
 package com.simpleblog.service;
 
-import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,11 +9,10 @@ import com.simpleblog.component.AccessKeyGenerator;
 import com.simpleblog.component.CacheRefresh;
 import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.CircleAccess.Membership;
-import com.simpleblog.component.CirclePostViewers;
+import com.simpleblog.component.CirclePostOwnership;
 import com.simpleblog.component.CommentAnchors;
 import com.simpleblog.component.CommentLinks;
 import com.simpleblog.component.InlineCommentAccess;
-import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.dto.AuditEvent;
 import com.simpleblog.dto.PostCopyInput;
 import com.simpleblog.dto.PostInput;
@@ -27,14 +24,10 @@ import com.simpleblog.entity.CirclePost;
 import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostInlineComment;
 import com.simpleblog.entity.PostSource;
-import com.simpleblog.entity.PostType;
 import com.simpleblog.entity.UserSetting;
 import com.simpleblog.exception.DuplicatePostSlugException;
 import com.simpleblog.exception.InvalidPostException;
 import com.simpleblog.exception.LinkedPostStatusException;
-import com.simpleblog.exception.NotPostAuthorException;
-import com.simpleblog.exception.PostNotFoundException;
-import com.simpleblog.repository.CircleRepository;
 import com.simpleblog.repository.CirclePostRepository;
 import com.simpleblog.repository.PostInlineCommentRepository;
 import com.simpleblog.repository.PostRepository;
@@ -52,17 +45,13 @@ public class CirclePostCopier {
 
 	private final PostRepository postRepository;
 
-	private final CircleRepository circleRepository;
-
 	private final CirclePostRepository linkRepository;
 
 	private final PostInlineCommentRepository commentRepository;
 
-	private final SlugEncoder slugEncoder;
+	private final CirclePostOwnership ownership;
 
 	private final UserService userService;
-
-	private final CirclePostViewers circlePostViewers;
 
 	private final CircleAccess access;
 
@@ -82,20 +71,15 @@ public class CirclePostCopier {
 
 	private final ApplicationEventPublisher events;
 
-	private final Clock clock;
-
-	public CirclePostCopier(PostRepository postRepository, CircleRepository circleRepository, CirclePostRepository linkRepository,
-			PostInlineCommentRepository commentRepository, SlugEncoder slugEncoder, UserService userService,
-			CirclePostViewers circlePostViewers, CircleAccess access, InlineCommentAccess commentAccess, PostInputRules rules,
-			CommentLinks commentLinks, AccessKeyGenerator keyGenerator, UserSettingRepository settingRepository, PostAuditor auditor,
-			CacheRefresh cacheRefresh, ApplicationEventPublisher events, Clock clock) {
+	public CirclePostCopier(PostRepository postRepository, CirclePostRepository linkRepository,
+			PostInlineCommentRepository commentRepository, CirclePostOwnership ownership, UserService userService, CircleAccess access,
+			InlineCommentAccess commentAccess, PostInputRules rules, CommentLinks commentLinks, AccessKeyGenerator keyGenerator,
+			UserSettingRepository settingRepository, PostAuditor auditor, CacheRefresh cacheRefresh, ApplicationEventPublisher events) {
 		this.postRepository = postRepository;
-		this.circleRepository = circleRepository;
 		this.linkRepository = linkRepository;
 		this.commentRepository = commentRepository;
-		this.slugEncoder = slugEncoder;
+		this.ownership = ownership;
 		this.userService = userService;
-		this.circlePostViewers = circlePostViewers;
 		this.access = access;
 		this.commentAccess = commentAccess;
 		this.rules = rules;
@@ -105,7 +89,6 @@ public class CirclePostCopier {
 		this.auditor = auditor;
 		this.cacheRefresh = cacheRefresh;
 		this.events = events;
-		this.clock = clock;
 	}
 
 	/** Copies the post with this slug to the circle of the input; the answer is the new draft, 201. */
@@ -113,12 +96,12 @@ public class CirclePostCopier {
 	public PostSummary copy(String sourceSlug, PostCopyInput input) {
 		long userId = this.userService.currentWriterId();
 		requireInput(input);
-		Post source = authorOf(sourceSlug, userId);
+		Post source = this.ownership.authorOf(sourceSlug, userId);
 		Membership target = this.access.lockedMembershipOf(input.circleSlug(), userId);
 		CircleAccess.requirePermission(target, CirclePermission.PUBLISH);
-		lockLinkedCircles(source);
+		this.ownership.lockLinkedCircles(source);
 		List<CirclePost> links = this.linkRepository.findByPostId(source.id());
-		requireCommentsFit(input, links);
+		CirclePostOwnership.requireCommentsFit(input.includeComments(), links);
 		requireNotInTarget(links, target.circle().id(), source.id());
 		String slug = this.rules.storedSlugOf(new PostInput(source.title(), input.slug(), "", null, null, null, null, null));
 		if (this.postRepository.slugInUse(slug)) {
@@ -128,7 +111,7 @@ public class CirclePostCopier {
 	}
 
 	private PostSummary create(Post source, String slug, Membership target, List<CirclePost> links, PostCopyInput input, long userId) {
-		LocalDateTime now = siteNow();
+		LocalDateTime now = this.ownership.siteNow();
 		boolean withComments = Boolean.TRUE.equals(input.includeComments());
 		List<PostInlineComment> roots = withComments ? shownRootsOf(source) : List.of();
 		Map<String, String> keys = newKeysOf(roots);
@@ -191,27 +174,6 @@ public class CirclePostCopier {
 			.forEach((reply) -> this.commentRepository.save(PostInlineComment.copyOf(copyId, null, rootIds.get(reply.parentId()), reply)));
 	}
 
-	/** A post the requester may read, of the type post; another author's is 403, and a draft of another author is not found. */
-	private Post authorOf(String slug, long userId) {
-		Post post = this.postRepository.post(this.slugEncoder.encode(slug))
-			.filter((found) -> found.type() == PostType.POST && this.circlePostViewers.readableBy(found, userId))
-			.orElseThrow(() -> new PostNotFoundException(slug));
-		if (!post.editableBy(userId)) {
-			throw new NotPostAuthorException(slug);
-		}
-		return post;
-	}
-
-	private void lockLinkedCircles(Post post) {
-		this.linkRepository.listOfCircleIdsOf(post.id()).stream().sorted().forEach(this.circleRepository::lockedById);
-	}
-
-	private static void requireCommentsFit(PostCopyInput input, List<CirclePost> links) {
-		if (Boolean.TRUE.equals(input.includeComments()) && links.isEmpty()) {
-			throw new InvalidPostException("includeComments is true for a post in no circle");
-		}
-	}
-
 	/** A copy into a circle the source is already listed in is 409. */
 	private static void requireNotInTarget(List<CirclePost> links, long targetId, long postId) {
 		if (links.stream().anyMatch((link) -> link.circleId().equals(targetId))) {
@@ -230,8 +192,5 @@ public class CirclePostCopier {
 		return this.settingRepository.findById(userId).map(UserSetting::nick).orElse(null);
 	}
 
-	private LocalDateTime siteNow() {
-		return LocalDateTime.now(this.clock).truncatedTo(ChronoUnit.SECONDS);
-	}
 
 }
