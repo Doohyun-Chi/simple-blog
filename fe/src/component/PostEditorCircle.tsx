@@ -27,6 +27,11 @@ function isHidden(contentType: PostType, ready: boolean, circle: string | null, 
   return contentType !== PostType.POST || (ready && circle === null && !multiCircle && publishableCount === 0)
 }
 
+/** The circle's name: a label for a circle, plain text for 써클 없음 (#148). */
+function CircleName({ name, labelled }: { name: string; labelled: boolean }) {
+  return <span className={labelled ? 'post-editor-circle-name' : undefined}>{name}</span>
+}
+
 interface CircleNoteProps {
   contentType: PostType
   /** The circle the post is in, or for a new post the one it will be saved in; null for none. */
@@ -78,9 +83,11 @@ export function CircleNote({ contentType, circle, multiCircle, saved, onChoose, 
   return (
     <>
       <span className="post-editor-circle">
-        {multiCircle ? '여러 써클' : nameOf(circle, joined)}
+        <CircleName name={multiCircle ? '여러 써클' : nameOf(circle, joined)} labelled={multiCircle || circle !== null} />
         {!saved && !multiCircle && (
-          <button ref={button} type="button" tabIndex={-1} className="post-editor-circle-change" onClick={() => updateChoosing(true)}>변경</button>
+          <button ref={button} type="button" tabIndex={-1} className="post-editor-circle-action" onClick={() => updateChoosing(true)}>
+            변경
+          </button>
         )}
         {saved && <CircleActions author={author} multiCircle={multiCircle} circle={circle} slug={slug} unsaved={unsaved}
           circles={publishable} readVersion={readVersion} />}
