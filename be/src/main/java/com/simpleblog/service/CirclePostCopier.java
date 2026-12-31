@@ -102,8 +102,8 @@ public class CirclePostCopier {
 		this.ownership.lockLinkedCircles(source);
 		List<CirclePost> links = this.linkRepository.findByPostId(source.id());
 		CirclePostOwnership.requireCommentsFit(input.includeComments(), links);
-		requireNotInTarget(links, target.circle().id(), source.id());
 		String slug = this.rules.storedSlugOf(new PostInput(source.title(), input.slug(), "", null, null, null, null, null));
+		requireNotInTarget(links, target.circle().id(), source.id());
 		if (this.postRepository.slugInUse(slug)) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
@@ -114,12 +114,13 @@ public class CirclePostCopier {
 		LocalDateTime now = this.ownership.siteNow();
 		boolean withComments = Boolean.TRUE.equals(input.includeComments());
 		List<PostInlineComment> roots = withComments ? shownRootsOf(source) : List.of();
+		LocalDateTime listed = withComments ? this.commentAccess.shownSince(source) : now;
 		Map<String, String> keys = newKeysOf(roots);
 		String content = contentOf(source, roots, keys);
 		Post copy = Post.draftOf(userId, source.title(), slug, content, source.hashTags(), PostSource.EDITOR, now);
 		copy.signedAs(nickOf(userId));
 		Post saved = this.postRepository.save(copy);
-		this.linkRepository.save(CirclePost.of(target.circle().id(), saved.id(), now, target.circle().allowCoedit()));
+		this.linkRepository.save(CirclePost.of(target.circle().id(), saved.id(), listed, target.circle().allowCoedit()));
 		copyThreads(source, saved.id(), roots, keys);
 		links.forEach((link) -> this.events.publishEvent(AuditEvent.ofCirclePost(userId, link.circleId(), source.id(), AuditAction.POST_COPY)));
 		this.events.publishEvent(AuditEvent.ofCirclePost(userId, target.circle().id(), saved.id(), AuditAction.POST_COPY));
@@ -130,11 +131,11 @@ public class CirclePostCopier {
 				saved.authorNick()).withCanEdit(true);
 	}
 
-	/** The roots shown on the source, which have a comment link in the body; a comment shows only when made after the listing. */
+	/** The roots the source shows, anchored to the body or on the whole post; a comment shows only when made after the listing. */
 	private List<PostInlineComment> shownRootsOf(Post source) {
 		LocalDateTime since = this.commentAccess.shownSince(source);
 		return this.commentRepository.listOfCommentsOf(source.id()).stream()
-			.filter((comment) -> comment.parentId() == null && comment.anchorKey() != null)
+			.filter((comment) -> comment.parentId() == null)
 			.filter((comment) -> isShown(comment, since))
 			.toList();
 	}
@@ -145,7 +146,7 @@ public class CirclePostCopier {
 
 	private Map<String, String> newKeysOf(List<PostInlineComment> roots) {
 		Map<String, String> keys = new HashMap<>();
-		roots.forEach((root) -> keys.put(root.anchorKey(), this.keyGenerator.key()));
+		roots.stream().filter((root) -> root.anchorKey() != null).forEach((root) -> keys.put(root.anchorKey(), this.keyGenerator.key()));
 		return keys;
 	}
 
@@ -165,7 +166,8 @@ public class CirclePostCopier {
 	private void copyThreads(Post source, long copyId, List<PostInlineComment> roots, Map<String, String> keys) {
 		Map<Long, Long> rootIds = new HashMap<>();
 		for (PostInlineComment root : roots) {
-			PostInlineComment copy = PostInlineComment.copyOf(copyId, keys.get(root.anchorKey()), null, root);
+			String key = root.anchorKey() == null ? null : keys.get(root.anchorKey());
+			PostInlineComment copy = PostInlineComment.copyOf(copyId, key, null, root);
 			rootIds.put(root.id(), this.commentRepository.save(copy).id());
 		}
 		LocalDateTime since = this.commentAccess.shownSince(source);

@@ -2,6 +2,7 @@ package com.simpleblog;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -44,7 +45,8 @@ class CirclePostCopyTests {
 			insert into tb_post_inline_comment (ID, POST_ID, PARENT_ID, ANCHOR_KEY, ANCHOR_TEXT, AUTHOR_KIND, AUTHOR_ID, COMMENT, RESOLVED,
 				CREATED_DATETIME) values
 			(30, 30, null, 'key-30', 'text', 'USER', 101, 'a root', true, '2026-12-06 00:00:00'),
-			(31, 30, 30, null, null, 'USER', 102, 'a reply', false, '2026-12-07 00:00:00');
+			(31, 30, 30, null, null, 'USER', 102, 'a reply', false, '2026-12-07 00:00:00'),
+			(32, 30, null, null, null, 'USER', 102, 'a note on the whole post', false, '2026-12-08 00:00:00');
 			""";
 
 	@Autowired
@@ -75,9 +77,22 @@ class CirclePostCopyTests {
 		assertThat(keys).hasSize(1).doesNotContain("key-30");
 		assertThat(this.jdbcTemplate.queryForObject("select CONTENT from tb_post where ID = ?", String.class, copyId)).contains(keys.get(0));
 		assertThat(this.jdbcTemplate.queryForObject("select count(*) from tb_post_inline_comment where POST_ID = ?", Integer.class,
-				copyId)).isEqualTo(2);
+				copyId)).isEqualTo(3);
 		assertThat(this.jdbcTemplate.queryForObject("select ANCHOR_KEY from tb_post_inline_comment where ID = 30", String.class))
 			.isEqualTo("key-30");
+	}
+
+	@Test
+	void aCopyShowsTheSameThreadsAsTheSourceToItsMembers() throws Exception {
+		copy(captain(), "source-in-alpha", "\"circleSlug\": \"team-beta\", \"slug\": \"copy-shown\", \"includeComments\": true")
+			.andExpect(status().isCreated());
+		this.mockMvc.perform(get("/public/api/v1/post/copy-shown/comments").with(captain()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.threads.length()").value(2));
+		assertThat(this.jdbcTemplate.queryForObject("select CIRCLE_ID from tb_circle_post where POST_ID = "
+				+ "(select ID from tb_post where SLUG = 'copy-shown')", Long.class)).isEqualTo(2L);
+		assertThat(this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where POST_ID = 30 and ACTION = 'POST_COPY'",
+				Integer.class)).isOne();
 	}
 
 	@Test
