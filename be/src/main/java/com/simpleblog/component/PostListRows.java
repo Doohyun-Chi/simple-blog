@@ -53,7 +53,7 @@ public class PostListRows {
 		}
 		Pageable page = pageOf(request);
 		if (request.view() == PostListView.CARD) {
-			return withAbsoluteThumbnails(this.postRepository.listOfPostCardsContaining(pattern, viewerId, mine, page), request);
+			return withAbsoluteThumbnails(this.postRepository.listOfPostCardsContaining(pattern, viewerId, mine, page), request.origin());
 		}
 		return this.postRepository.listOfPostsContaining(pattern, viewerId, mine, page);
 	}
@@ -67,7 +67,7 @@ public class PostListRows {
 		String tagKey = this.tokens.keyOf(tag);
 		Pageable page = pageOf(request);
 		if (request.view() == PostListView.CARD) {
-			return withAbsoluteThumbnails(this.postRepository.listOfPostCardsTagged(tagKey, viewerId, mine, page), request);
+			return withAbsoluteThumbnails(this.postRepository.listOfPostCardsTagged(tagKey, viewerId, mine, page), request.origin());
 		}
 		return this.postRepository.listOfPostsTagged(tagKey, viewerId, mine, page);
 	}
@@ -76,8 +76,9 @@ public class PostListRows {
 		return new OffsetPage(request.offset(), request.limit() == null ? Integer.MAX_VALUE : request.limit() + 1);
 	}
 
-	private List<PostSummary> withAbsoluteThumbnails(List<PostSummary> cards, PostListRequest request) {
-		return cards.stream().map((card) -> card.withThumbnail(this.excerpt.absoluteOf(card.thumbnail(), request.origin()))).toList();
+	/** The cards with the thumbnail made absolute against the origin of this server, as the card view shows them. */
+	public List<PostSummary> withAbsoluteThumbnails(List<PostSummary> cards, String origin) {
+		return cards.stream().map((card) -> card.withThumbnail(this.excerpt.absoluteOf(card.thumbnail(), origin))).toList();
 	}
 
 }

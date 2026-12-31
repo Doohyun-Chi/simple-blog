@@ -9,11 +9,13 @@ import com.simpleblog.component.CircleAccess.Membership;
 import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.PostAuthorship;
 import com.simpleblog.component.PostLikes;
+import com.simpleblog.component.PostListRows;
 import com.simpleblog.dto.AuditEvent;
 import com.simpleblog.dto.CircleCoedit;
 import com.simpleblog.dto.CircleCoeditInput;
 import com.simpleblog.dto.CirclePostInput;
 import com.simpleblog.dto.PostList;
+import com.simpleblog.dto.PostListView;
 import com.simpleblog.dto.PostSummary;
 import com.simpleblog.entity.AuditAction;
 import com.simpleblog.entity.CirclePermission;
@@ -49,6 +51,8 @@ public class CirclePostService {
 
 	private final PostLikes likes;
 
+	private final PostListRows postRows;
+
 	private final PostAuthorship authorship;
 
 	private final Clock clock;
@@ -56,11 +60,12 @@ public class CirclePostService {
 	private final ApplicationEventPublisher events;
 
 	public CirclePostService(CircleAccess access, CirclePostRepository linkRepository, PostRepository postRepository, PostLikes likes,
-			PostAuthorship authorship, Clock clock, ApplicationEventPublisher events) {
+			PostListRows postRows, PostAuthorship authorship, Clock clock, ApplicationEventPublisher events) {
 		this.access = access;
 		this.linkRepository = linkRepository;
 		this.postRepository = postRepository;
 		this.likes = likes;
+		this.postRows = postRows;
 		this.authorship = authorship;
 		this.clock = clock;
 		this.events = events;
@@ -90,15 +95,26 @@ public class CirclePostService {
 		return summaryOf(post).withCanEdit(true);
 	}
 
-	/** The posts listed in the circle, published and private, to a member who holds VIEW. */
+	/**
+	 * The posts listed in the circle, published and private, to a member who holds VIEW. The card view also has the thumbnail and
+	 * the excerpt of each post, with the thumbnail made absolute against the origin.
+	 */
 	@Transactional(readOnly = true)
-	public PostList listOfCirclePosts(String slug, long userId, Integer limit, int offset) {
+	public PostList listOfCirclePosts(String slug, long userId, Integer limit, int offset, PostListView view,
+			String origin) {
 		validate(limit, offset);
 		Membership membership = this.access.membershipOf(slug, userId);
-		List<PostSummary> rows = this.linkRepository.listOfCirclePosts(membership.circle().id(), pageOf(limit, offset));
+		List<PostSummary> rows = rowsOf(membership.circle().id(), view, origin, pageOf(limit, offset));
 		boolean hasNext = limit != null && rows.size() > limit;
 		List<PostSummary> page = hasNext ? rows.subList(0, limit) : rows;
 		return new PostList(this.authorship.withCanEdit(this.likes.withLikes(page, userId), userId), hasNext);
+	}
+
+	private List<PostSummary> rowsOf(Long circleId, PostListView view, String origin, OffsetPage page) {
+		if (view == PostListView.CARD) {
+			return this.postRows.withAbsoluteThumbnails(this.linkRepository.listOfCircleCards(circleId, page), origin);
+		}
+		return this.linkRepository.listOfCirclePosts(circleId, page);
 	}
 
 	/**

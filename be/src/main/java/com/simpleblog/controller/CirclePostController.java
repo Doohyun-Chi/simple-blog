@@ -4,6 +4,7 @@ import com.simpleblog.dto.CircleCoedit;
 import com.simpleblog.dto.CircleCoeditInput;
 import com.simpleblog.dto.CirclePostInput;
 import com.simpleblog.dto.PostList;
+import com.simpleblog.dto.PostListView;
 import com.simpleblog.dto.PostSummary;
 import com.simpleblog.service.CirclePostService;
 import com.simpleblog.service.UserService;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import org.springframework.web.bind.annotation.RestController;
 
 /** The posts listed in a circle, as in be/apispec.yaml. Every endpoint needs a signed-in user. */
@@ -37,8 +39,10 @@ public class CirclePostController {
 
 	@GetMapping
 	public PostList listOfCirclePosts(@AuthenticationPrincipal OidcUser user, @PathVariable String slug,
-			@RequestParam(required = false) Integer limit, @RequestParam(defaultValue = "0") int offset) {
-		return this.postService.listOfCirclePosts(slug, this.userService.idOf(user), limit, offset);
+			@RequestParam(required = false) Integer limit, @RequestParam(defaultValue = "0") int offset,
+			@RequestParam(defaultValue = "list") String view) {
+		String origin = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+		return this.postService.listOfCirclePosts(slug, this.userService.idOf(user), limit, offset, PostListView.of(view), origin);
 	}
 
 	@PostMapping
