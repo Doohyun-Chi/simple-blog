@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { listOfCirclePosts, UnlinkResult, unlinkCirclePost } from './circlePostApi.ts'
-import type { PostSummary } from './Post.ts'
+import { PostListView, type PostSummary } from './Post.ts'
 
 /** The posts asked for per page; the list grows by the same count. */
 export const CIRCLE_POSTS_PAGE = 20
@@ -28,12 +28,12 @@ function loadingFeed(key: string): Feed {
  * when the circle changes; a page that fails leaves the posts shown so far as they are. `unlink` takes a post off the
  * circle and off the list once the server has removed the link.
  */
-export function useCirclePosts(slug: string) {
+export function useCirclePosts(slug: string, view: PostListView = PostListView.LIST) {
   const [feed, updateFeed] = useState<Feed>(() => loadingFeed(slug))
   const loading = useRef(false)
   useEffect(() => {
     const controller = new AbortController()
-    listOfCirclePosts(slug, 0, CIRCLE_POSTS_PAGE, controller.signal)
+    listOfCirclePosts(slug, 0, CIRCLE_POSTS_PAGE, controller.signal, view)
       .then((page) => updateFeed({ key: slug, posts: page.posts, hasNext: page.hasNext, phase: 'ready', more: 'idle' }))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
@@ -42,7 +42,7 @@ export function useCirclePosts(slug: string) {
         }
       })
     return () => controller.abort()
-  }, [slug])
+  }, [slug, view])
   const current = feed.key === slug ? feed : loadingFeed(slug)
   async function loadMore() {
     if (current.phase !== 'ready' || !current.hasNext || loading.current) {
@@ -51,7 +51,7 @@ export function useCirclePosts(slug: string) {
     loading.current = true
     updateFeed((now) => (now.key === slug ? { ...now, more: 'loading' } : now))
     try {
-      const page = await listOfCirclePosts(slug, current.posts.length, CIRCLE_POSTS_PAGE)
+      const page = await listOfCirclePosts(slug, current.posts.length, CIRCLE_POSTS_PAGE, undefined, view)
       updateFeed((now) => (now.key === slug ? { ...now, posts: [...now.posts, ...page.posts], hasNext: page.hasNext, more: 'idle' } : now))
     } catch (error: unknown) {
       console.error(error)

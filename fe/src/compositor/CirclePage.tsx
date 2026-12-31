@@ -3,6 +3,7 @@ import { CircleGeneralPanel } from '../component/CircleGeneralPanel.tsx'
 import { CircleAuditPanel } from '../component/CircleAuditPanel.tsx'
 import { CircleMemberPanel } from '../component/CircleMemberPanel.tsx'
 import { CirclePostPanel } from '../component/CirclePostPanel.tsx'
+import { CircleMainPanel } from '../component/CircleMainPanel.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import { type Circle, CircleTab } from '../model/Circle.ts'
 import { showCircle } from '../model/circleApi.ts'
@@ -58,10 +59,12 @@ function CircleTabBody({ slug, tab, circle, onSaved }: { slug: string; tab: Circ
       return <CircleAuditPanel slug={slug} />
     case CircleTab.GENERAL:
       return <CircleGeneralPanel circle={circle} onSaved={onSaved} />
+    case CircleTab.MAIN:
+      return <CircleMainPanel slug={slug} circle={circle} />
   }
 }
 
-/** The screen of one circle: its tab, and the 탈퇴 control of the requester. */
+/** The screen of one circle: its main page, or one tab of its settings, and the 탈퇴 control of the requester. */
 export function CirclePage({ slug, tab }: CirclePageProps) {
   const loaded = useRemote(`circle:${slug}`, (signal) => showCircle(slug, signal))
   const [saved, setSaved] = useState<Circle | null>(null)
@@ -76,7 +79,7 @@ export function CirclePage({ slug, tab }: CirclePageProps) {
   const shown = tab === CircleTab.AUDIT && !isCaptain(circle) ? CircleTab.GENERAL : tab
   return (
     <section className="circle-page" aria-label="써클">
-      <CircleTabs slug={slug} tab={shown} tabs={tabsOf(circle)} />
+      {shown !== CircleTab.MAIN && <CircleTabs slug={slug} tab={shown} tabs={tabsOf(circle)} />}
       <CircleTabBody slug={slug} tab={shown} circle={circle} onSaved={setSaved} />
     </section>
   )

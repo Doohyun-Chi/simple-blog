@@ -1,42 +1,42 @@
-import { type Circle, CircleTab } from '../model/Circle.ts'
+import { IconUsers } from '@tabler/icons-react'
+import { Icon, Select } from 'design-system'
+import { type Circle } from '../model/Circle.ts'
 import { listOfCircles } from '../model/circleApi.ts'
-import { circleTabPathOf } from '../model/route.ts'
+import { circlePathOf } from '../model/route.ts'
 import { useRemote } from '../model/useRemote.ts'
 import './CircleSidebarList.css'
 
-/** The main screen's entry, first in the list; it is marked when no circle is selected. */
-const MAIN_PATH = '/'
+/** The value of the entry for the main screen, which has no circle. */
+const MAIN_VALUE = ''
 const MAIN_LABEL = '전체'
+const MAIN_PATH = '/'
 
 interface CircleSidebarListProps {
-  /** The slug of the circle whose posts are shown, or null on the main screen. */
+  /** The slug of the circle whose main page is shown, or null on any other screen: the combo then shows 전체. */
   selected: string | null
 }
 
-/** One entry of the list: a link, marked as the current page when it is the selected one. */
-function CircleSidebarLink({ href, label, current }: { href: string; label: string; current: boolean }) {
-  return (
-    <li>
-      <a className="circle-sidebar-link" href={href} aria-current={current ? 'page' : undefined}>{label}</a>
-    </li>
-  )
+/** The address a choice of the combo goes to: the main screen for 전체, else the main page of the circle. */
+function pathOfChoice(value: string): string {
+  return value === MAIN_VALUE ? MAIN_PATH : circlePathOf(value)
 }
 
-/** The circles the signed-in user belongs to, above the recent posts; nothing shows when there is no circle. */
+/** The circles the signed-in user belongs to, as a combo above the recent posts; nothing shows when there is no circle. */
 export function CircleSidebarList({ selected }: CircleSidebarListProps) {
   const circles = useRemote('sidebar-circles', (signal) => listOfCircles(signal))
   if (circles.state !== 'loaded' || circles.value.circles.length === 0) {
     return null
   }
   return (
-    <nav className="circle-sidebar" aria-label="내 써클">
-      <ul className="circle-sidebar-list">
-        <CircleSidebarLink href={MAIN_PATH} label={MAIN_LABEL} current={selected === null} />
+    <div className="circle-sidebar">
+      <Icon className="circle-sidebar-icon" icon={IconUsers} size="1.25em" />
+      <Select aria-label="내 써클" className="circle-sidebar-select" value={selected ?? MAIN_VALUE}
+        onChange={(event) => window.location.assign(pathOfChoice(event.target.value))}>
+        <option value={MAIN_VALUE}>{MAIN_LABEL}</option>
         {circles.value.circles.map((circle: Circle) => (
-          <CircleSidebarLink key={circle.slug} href={circleTabPathOf(circle.slug, CircleTab.POSTS)} label={circle.name}
-            current={selected === circle.slug} />
+          <option key={circle.slug} value={circle.slug}>{circle.name}</option>
         ))}
-      </ul>
-    </nav>
+      </Select>
+    </div>
   )
 }

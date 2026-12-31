@@ -1,14 +1,15 @@
 import { apiUrl, requestJson } from './apiClient.ts'
 import { csrfHeaders } from './csrfToken.ts'
 import { circlePath } from './circleApi.ts'
-import type { PostList } from './Post.ts'
+import { PostListView, type PostList } from './Post.ts'
 
 /**
  * Calls `GET /public/api/v1/circles/{slug}/posts` (listOfCirclePosts): one page of the posts listed in the circle, published and private,
- * newest first. A member with VIEW reads it; a non-member is answered 404.
+ * newest first. The card view adds the thumbnail and the excerpt of each post. A member with VIEW reads it; a non-member is answered 404.
  */
-export function listOfCirclePosts(slug: string, offset: number, limit: number, signal?: AbortSignal): Promise<PostList> {
-  const params = new URLSearchParams({ offset: String(offset), limit: String(limit) })
+export function listOfCirclePosts(slug: string, offset: number, limit: number, signal?: AbortSignal,
+  view: PostListView = PostListView.LIST): Promise<PostList> {
+  const params = new URLSearchParams({ offset: String(offset), limit: String(limit), view })
   return requestJson<PostList>(`${circlePath(slug)}/posts?${params}`, { signal, credentials: 'include' })
 }
 

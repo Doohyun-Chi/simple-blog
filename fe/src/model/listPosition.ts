@@ -10,7 +10,12 @@ export interface ListPosition {
   scrollTop: number
 }
 
-const POSITION_STORAGE_KEY = 'post-list-position'
+const POSITION_STORAGE_PREFIX = 'post-list-position:'
+
+/** The storage key of the position of the list at this path, so each list keeps its own and a circle does not mix with the front page. */
+function storageKeyOf(path: string): string {
+  return `${POSITION_STORAGE_PREFIX}${path}`
+}
 
 /** The path and query of the page being shown. */
 export function currentListPath(): string {
@@ -20,7 +25,7 @@ export function currentListPath(): string {
 /** Keeps the position for this tab only; nothing is kept when the storage cannot be written. */
 export function keepListPosition(position: ListPosition): void {
   try {
-    window.sessionStorage.setItem(POSITION_STORAGE_KEY, JSON.stringify(position))
+    window.sessionStorage.setItem(storageKeyOf(position.path), JSON.stringify(position))
   } catch {
     // The position just is not kept.
   }
@@ -32,9 +37,9 @@ function cameBack(): boolean {
   return navigation?.type === 'back_forward'
 }
 
-function storedPosition(): ListPosition | null {
+function storedPosition(path: string): ListPosition | null {
   try {
-    const stored = window.sessionStorage.getItem(POSITION_STORAGE_KEY)
+    const stored = window.sessionStorage.getItem(storageKeyOf(path))
     return stored === null ? null : (JSON.parse(stored) as ListPosition)
   } catch {
     return null
@@ -51,7 +56,7 @@ export function rememberedListPosition(path: string): ListPosition | null {
     return null
   }
   positionRead = true
-  const position = storedPosition()
+  const position = storedPosition(path)
   return position?.path === path ? position : null
 }
 
