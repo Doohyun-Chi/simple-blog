@@ -4,7 +4,9 @@
   gap: 16px;
 }
 
+/* The rows keep their widths; on a narrow screen the list scrolls sideways inside itself. */
 .circle-audit-list {
+  overflow-x: auto;
   margin: 0;
   padding: 0;
   list-style: none;
