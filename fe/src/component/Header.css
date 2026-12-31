@@ -13,6 +13,9 @@
 /* The site name is the H3 style of the design system's heading text. It never shrinks: the search box gives up the room. */
 .header-title {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   margin: 0;
   font-family: var(--ds-text-heading-family);
   font-size: var(--ds-text-heading-size);
@@ -36,4 +39,23 @@
   width: 1em;
   height: 1em;
   flex: none;
+}
+
+/* The selected circle's name: one line, capped in width, so a long name never pushes the search and the menu out of the row. */
+.header-circle-name {
+  min-width: 0;
+  max-width: 12em;
+}
+
+.header-circle-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 45em) {
+  .header-circle-name {
+    max-width: 6em;
+  }
 }

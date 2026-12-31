@@ -17,7 +17,10 @@ import {
 import { FEED_AD_MEDIA, SIDE_AD_MEDIA } from '../model/adsense.ts'
 import { useMatchesMedia } from '../model/useMatchesMedia.ts'
 import { useFirstVisitRedirect } from '../model/useFirstVisitRedirect.ts'
-import { homePathOf, useSelectedCircle } from '../model/selectedCircle.ts'
+import { homePathOf, useListedSelection, useSelectedCircle } from '../model/selectedCircle.ts'
+import { useKnownCircleName } from '../model/selectedCircleName.ts'
+import { listOfCircles } from '../model/circleApi.ts'
+import type { CircleList } from '../model/Circle.ts'
 import { useMenus } from '../model/useMenus.ts'
 import { SITE_NAME } from '../model/siteName.ts'
 import { useListOfRecentBookmarks } from '../model/useBookmarks.ts'
@@ -39,7 +42,7 @@ import { PostWriter } from './PostWriter.tsx'
 import { UserSettingPage } from './UserSettingPage.tsx'
 import { PostSearch } from './PostSearch.tsx'
 import { RecentPostsAside } from './RecentPostsAside.tsx'
-import type { Remote } from '../model/useRemote.ts'
+import { type Remote, useRemote } from '../model/useRemote.ts'
 import './MainPage.css'
 
 /** What every route view may need besides the route itself. */
@@ -51,6 +54,10 @@ interface RouteContext {
   siteName: string
   /** The In-feed ad for the first item of the list of posts on home, where the screen is phone-sized; else none. */
   feedAd: ReactNode
+  /** The slug of the selected circle, which the header and the sidebar show; null on the main screen (#149). */
+  selected: string | null
+  /** The circles the signed-in visitor belongs to, loaded once for the header and the sidebar; null when anonymous. */
+  circles: Remote<CircleList | null>
 }
 
 /** Renders the content area for one kind of route, given that route. */
@@ -90,13 +97,13 @@ function RouteContent({ route, ...context }: { route: Route } & RouteContext) {
  * The info area beside the content: none for the editor, which takes the whole width. Its posts are the visitor's own when
  * signed in (see useListOfAsidePosts), else the recent posts.
  */
-function asideOf(route: Route, { bookmarks, session }: RouteContext, posts: Remote<PostSummary[]>, selected: string | null): ReactNode {
+function asideOf(route: Route, { bookmarks, session, selected, circles }: RouteContext, posts: Remote<PostSummary[]>): ReactNode {
   if (!hasAside(route)) {
     return undefined
   }
   const recent = (
     <RecentPostsAside recent={posts} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)}
-      selectedCircle={selected} />
+      selectedCircle={selected} circles={circles} />
   )
   return route.kind === 'content' ? <CommentAside fallback={recent} /> : recent
 }
@@ -126,9 +133,13 @@ export function MainPage() {
   const replays = useReplayPending(session)
   const route = routeOf(window.location.pathname, window.location.search)
   const selected = useSelectedCircle(route, session)
+  const signedIn = session.status === 'signedIn'
+  const circles = useRemote<CircleList | null>(`my-circles:${signedIn}`, (signal) => (signedIn ? listOfCircles(signal) : Promise.resolve(null)))
+  useListedSelection(circles, selected)
+  const circleName = useKnownCircleName(selected)
   useFirstVisitRedirect(session, route.kind === 'user')
   const menus = useMenus()
-  const context = { bookmarks, session, siteName: SITE_NAME, feedAd: useFeedAd() }
+  const context = { bookmarks, session, selected, circles, siteName: SITE_NAME, feedAd: useFeedAd() }
   return (
     <SignedInContext value={session.status === 'signedIn'}>
       <div className="main-page">
@@ -136,11 +147,12 @@ export function MainPage() {
         <Header
           menus={menus}
           homeHref={homePathOf(selected)}
+          circleName={circleName}
           current={{ path: window.location.pathname, slug: currentContentSlug(route), mainCircle: selected }}
           currentQuery={currentQuery(route)}
           loginFailure={session.status === 'anonymous' ? session.failure : null}
         />
-        <Contents aside={asideOf(route, context, asidePosts, selected)} side={useSideAdOf(route)}>
+        <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)}>
           <RouteContent key={replays} route={route} {...context} />
         </Contents>
         <Footer />

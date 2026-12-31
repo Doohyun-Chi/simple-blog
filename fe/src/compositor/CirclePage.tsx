@@ -11,6 +11,7 @@ import { showCircle } from '../model/circleApi.ts'
 import { isCaptain } from '../model/circleRules.ts'
 import { circleTabPathOf } from '../model/route.ts'
 import { clearSelectedCircleOnNotFound } from '../model/selectedCircle.ts'
+import { rememberCircleName } from '../model/selectedCircleName.ts'
 import { useRemote } from '../model/useRemote.ts'
 import './CirclePage.css'
 
@@ -81,6 +82,11 @@ export function CirclePage({ slug, tab, mainTab }: CirclePageProps) {
     throw error
   }))
   const [saved, setSaved] = useState<Circle | null>(null)
+  // A name changed in the general settings is what the header shows from now on (#150).
+  const renamed = (next: Circle) => {
+    rememberCircleName(next.slug, next.name)
+    setSaved(next)
+  }
   if (loaded.state === 'loading') {
     return <StatusMessage>불러오는 중…</StatusMessage>
   }
@@ -93,7 +99,7 @@ export function CirclePage({ slug, tab, mainTab }: CirclePageProps) {
   return (
     <section className="circle-page" aria-label="써클">
       {shown !== CircleTab.MAIN && <CircleTabs slug={slug} tab={shown} tabs={tabsOf(circle)} />}
-      <CircleTabBody slug={slug} tab={shown} circle={circle} mainTab={mainTab} onSaved={setSaved} />
+      <CircleTabBody slug={slug} tab={shown} circle={circle} mainTab={mainTab} onSaved={renamed} />
     </section>
   )
 }
