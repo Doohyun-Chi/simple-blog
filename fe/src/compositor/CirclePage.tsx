@@ -6,6 +6,7 @@ import { CirclePostPanel } from '../component/CirclePostPanel.tsx'
 import { CircleMainPanel } from '../component/CircleMainPanel.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import { type Circle, CircleTab } from '../model/Circle.ts'
+import type { HomeTab } from '../model/HomeTab.ts'
 import { showCircle } from '../model/circleApi.ts'
 import { isCaptain } from '../model/circleRules.ts'
 import { circleTabPathOf } from '../model/route.ts'
@@ -15,6 +16,8 @@ import './CirclePage.css'
 interface CirclePageProps {
   slug: string
   tab: CircleTab
+  /** The list the main page shows first, as the URL says: the highlights, or the recent posts. */
+  mainTab: HomeTab
 }
 
 interface CircleTabItem {
@@ -49,7 +52,13 @@ function CircleTabs({ slug, tab, tabs }: { slug: string; tab: CircleTab; tabs: C
 }
 
 /** The body of the current tab: the general information, the membership, or the posts listed in the circle. */
-function CircleTabBody({ slug, tab, circle, onSaved }: { slug: string; tab: CircleTab; circle: Circle; onSaved: (saved: Circle) => void }) {
+function CircleTabBody({ slug, tab, circle, mainTab, onSaved }: {
+  slug: string
+  tab: CircleTab
+  circle: Circle
+  mainTab: HomeTab
+  onSaved: (saved: Circle) => void
+}) {
   switch (tab) {
     case CircleTab.MEMBERS:
       return <CircleMemberPanel circle={circle} />
@@ -60,12 +69,12 @@ function CircleTabBody({ slug, tab, circle, onSaved }: { slug: string; tab: Circ
     case CircleTab.GENERAL:
       return <CircleGeneralPanel circle={circle} onSaved={onSaved} />
     case CircleTab.MAIN:
-      return <CircleMainPanel slug={slug} circle={circle} />
+      return <CircleMainPanel slug={slug} circle={circle} mainTab={mainTab} />
   }
 }
 
 /** The screen of one circle: its main page, or one tab of its settings, and the 탈퇴 control of the requester. */
-export function CirclePage({ slug, tab }: CirclePageProps) {
+export function CirclePage({ slug, tab, mainTab }: CirclePageProps) {
   const loaded = useRemote(`circle:${slug}`, (signal) => showCircle(slug, signal))
   const [saved, setSaved] = useState<Circle | null>(null)
   if (loaded.state === 'loading') {
@@ -80,7 +89,7 @@ export function CirclePage({ slug, tab }: CirclePageProps) {
   return (
     <section className="circle-page" aria-label="써클">
       {shown !== CircleTab.MAIN && <CircleTabs slug={slug} tab={shown} tabs={tabsOf(circle)} />}
-      <CircleTabBody slug={slug} tab={shown} circle={circle} onSaved={setSaved} />
+      <CircleTabBody slug={slug} tab={shown} circle={circle} mainTab={mainTab} onSaved={setSaved} />
     </section>
   )
 }

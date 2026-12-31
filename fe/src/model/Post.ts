@@ -167,9 +167,14 @@ const LIKABLE_TYPES: readonly PostType[] = [PostType.POST, PostType.TEMPLATE]
 /** The types that have a share page once published: posts and pages, never templates (see shareOfPost in be/apispec.yaml). */
 const SHAREABLE_TYPES: readonly PostType[] = [PostType.POST, PostType.PAGE]
 
-/** Whether readers can like the post: a published post or template, not a page or a draft. */
+/** Whether a post with this status may be liked by whoever may read it: anything but a draft (#134). */
+export function isLikableStatus(status: PostStatus): boolean {
+  return status !== PostStatus.DRAFT
+}
+
+/** Whether readers can like the post: a post or template that is not a draft, never a page. */
 export function isLikable(post: PostBody): boolean {
-  return post.status === PostStatus.PUBLISH && LIKABLE_TYPES.includes(post.type)
+  return isLikableStatus(post.status) && LIKABLE_TYPES.includes(post.type)
 }
 
 /** Whether the post has a share page, and so share buttons: a published post or page, never a template. */

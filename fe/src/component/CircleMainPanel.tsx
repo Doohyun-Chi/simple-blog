@@ -1,12 +1,20 @@
 import { useRef, useState } from 'react'
 import { Button, Text } from 'design-system'
 import { type Circle, CircleTab } from '../model/Circle.ts'
+import { HomeTab } from '../model/HomeTab.ts'
+import { type PostHighlight, offersHighlights } from '../model/Highlight.ts'
 import { showsWriteInCircle } from '../model/circleRules.ts'
 import { PostListView } from '../model/Post.ts'
 import { currentListPath, rememberedListPosition } from '../model/listPosition.ts'
-import { circleTabPathOf, writeInCirclePath } from '../model/route.ts'
+import { circleMainTabPath, circleTabPathOf, writeInCirclePath } from '../model/route.ts'
+import { useCircleHighlights } from '../model/useCircleHighlights.ts'
 import { useCirclePosts } from '../model/useCirclePosts.ts'
+import { useHomeTab } from '../model/useHomeTab.ts'
 import { useListPosition } from '../model/useListPosition.ts'
+import type { Remote } from '../model/useRemote.ts'
+import { HighlightList } from './HighlightList.tsx'
+import { HighlightSkeleton } from './HighlightSkeleton.tsx'
+import { HomeTabs } from './HomeTabs.tsx'
 import { PostSummaryCards } from './PostSummaryCards.tsx'
 import { StatusMessage } from './StatusMessage.tsx'
 import './CircleMainPanel.css'
@@ -14,20 +22,22 @@ import './CircleMainPanel.css'
 interface CircleMainPanelProps {
   slug: string
   circle: Circle
+  /** The list the URL names first; the highlights when it names none. */
+  mainTab: HomeTab
 }
 
-/** The main page of a circle: its name and description, the links to write in it and to its settings, and its recent posts. */
-export function CircleMainPanel({ slug, circle }: CircleMainPanelProps) {
+/** The main page of a circle: its name and description, the links to write in it and to its settings, and its lists of posts. */
+export function CircleMainPanel({ slug, circle, mainTab }: CircleMainPanelProps) {
   return (
     <section className="circle-main" aria-label="써클 메인">
       <CircleMainHead slug={slug} circle={circle} />
-      <RecentCircleCards slug={slug} />
+      <CircleMainLists slug={slug} mainTab={mainTab} />
     </section>
   )
 }
 
 /** The name of the circle, its description when it has one, and the links to write in it and to its settings. */
-function CircleMainHead({ slug, circle }: CircleMainPanelProps) {
+function CircleMainHead({ slug, circle }: Omit<CircleMainPanelProps, 'mainTab'>) {
   return (
     <header className="circle-main-head">
       <div>
@@ -42,25 +52,56 @@ function CircleMainHead({ slug, circle }: CircleMainPanelProps) {
   )
 }
 
-/** The recent posts of the circle as cards, a page at a time. Coming back with the back button restores this circle's position. */
-function RecentCircleCards({ slug }: { slug: string }) {
+/**
+ * The most liked posts and the recent ones as two tabs. With no liked post, or when the highlights cannot be loaded, only the
+ * recent posts show, without tabs.
+ */
+function CircleMainLists({ slug, mainTab }: { slug: string; mainTab: HomeTab }) {
+  const highlights = useCircleHighlights(slug)
+  const { tab, choose } = useHomeTab(mainTab, (next) => circleMainTabPath(slug, next))
+  const offered = offersHighlights(highlights)
+  const highlightsShown = offered && tab === HomeTab.HIGHLIGHTS
+  return (
+    <div className="circle-main-lists">
+      {offered && <HomeTabs label="써클 글" tab={tab} onChoose={choose} />}
+      {highlightsShown ? <CircleHighlights highlights={highlights} /> : <RecentCircleCards slug={slug} titled={!offered} />}
+    </div>
+  )
+}
+
+/** The most liked posts of the circle as tiles once they load, a place of tiles before. */
+function CircleHighlights({ highlights }: { highlights: Remote<PostHighlight[]> }) {
+  return highlights.state === 'loaded' ? <HighlightList posts={highlights.value} /> : <HighlightSkeleton />
+}
+
+/** The recent posts of the circle as cards, a page at a time. Coming back with the back button restores this list's position. */
+function RecentCircleCards({ slug, titled }: { slug: string; titled: boolean }) {
   const body = useRef<HTMLDivElement>(null)
   const [remembered] = useState(() => rememberedListPosition(currentListPath()))
   const posts = useCirclePosts(slug, PostListView.CARD, remembered?.count ?? 0)
   useListPosition({ body, remembered, mine: false, count: posts.posts.length, ready: posts.phase === 'ready' })
   return (
     <div className="circle-main-recent" ref={body}>
-      <Text variant="label">최근 글</Text>
+      {titled && <Text variant="label">최근 글</Text>}
+      <RecentCardsBody posts={posts} />
+    </div>
+  )
+}
+
+/** The cards of the recent posts with their loading, empty and failed states, and the button for the next page. */
+function RecentCardsBody({ posts }: { posts: ReturnType<typeof useCirclePosts> }) {
+  return (
+    <>
       {posts.phase === 'loading' && <StatusMessage>불러오는 중…</StatusMessage>}
       {posts.phase === 'failed' && <StatusMessage>글을 불러오지 못했습니다.</StatusMessage>}
       {posts.phase === 'ready' && posts.posts.length === 0 && <StatusMessage>아직 이 써클에 글이 없습니다.</StatusMessage>}
-      {posts.phase === 'ready' && posts.posts.length > 0 && <PostSummaryCards posts={posts.posts} pressableLikes={false} />}
+      {posts.phase === 'ready' && posts.posts.length > 0 && <PostSummaryCards posts={posts.posts} />}
       {posts.more === 'failed' && <StatusMessage>글을 더 불러오지 못했습니다.</StatusMessage>}
       {posts.hasNext && (
         <div className="circle-main-more">
           <Button disabled={posts.more === 'loading'} onClick={() => void posts.loadMore()}>더 보기</Button>
         </div>
       )}
-    </div>
+    </>
   )
 }

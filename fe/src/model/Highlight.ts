@@ -1,3 +1,4 @@
+import type { PostSummary } from './Post.ts'
 import type { Remote } from './useRemote.ts'
 
 /** Mirrors `PostHighlight` in be/apispec.yaml. `slug` is the stored form; see readerSlug. */
@@ -15,6 +16,23 @@ export interface PostHighlight {
   thumbnail: string | null
   /** The first 200 characters of the post as plain text; null while the post is not processed yet. */
   excerpt: string | null
+  /** Whether the visitor likes the post; only a circle's highlights say it, the cached front-page list does not. */
+  liked?: boolean
+}
+
+/** A circle's highlight as the highlight tile shows it: the same fields, with the visitor's own like. */
+export function highlightOfSummary(post: PostSummary): PostHighlight {
+  return {
+    id: post.id,
+    title: post.title,
+    slug: post.slug,
+    published: post.published ?? post.date,
+    author: post.author,
+    likes: post.likes,
+    thumbnail: post.thumbnail ?? null,
+    excerpt: post.excerpt ?? null,
+    liked: post.liked,
+  }
 }
 
 /** Mirrors `HighlightList` in be/apispec.yaml, the answer of `GET /public/api/v1/highlights`. */

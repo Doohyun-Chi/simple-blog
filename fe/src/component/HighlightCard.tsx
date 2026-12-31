@@ -8,10 +8,10 @@ import './HighlightCard.css'
 
 const EXCERPT_LINES = 3
 
-/** The author and the day, then the likes, which the rank stands on. The cached list cannot say whether the visitor likes the post. */
+/** The author and the day, then the likes, which the rank stands on. The cached front-page list cannot say whether the visitor likes the post. */
 function Meta({ post }: { post: PostHighlight }) {
   const text = [post.author, dayOf(post.published)].filter((part) => part !== null).join(' · ')
-  return <>{text} · <PostSummaryLikes slug={readerSlug(post.slug)} likes={post.likes} liked={null} /></>
+  return <>{text} · <PostSummaryLikes slug={readerSlug(post.slug)} likes={post.likes} liked={post.liked ?? null} /></>
 }
 
 interface HighlightCardProps {

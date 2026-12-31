@@ -12,7 +12,7 @@ export type Route =
   | { kind: 'bookmark' }
   | { kind: 'tags' }
   | { kind: 'circles' }
-  | { kind: 'circle'; slug: string; tab: CircleTab }
+  | { kind: 'circle'; slug: string; tab: CircleTab; mainTab: HomeTab }
   | { kind: 'circleGate' }
   | { kind: 'edit'; slug: string }
   | { kind: 'comment'; key: string }
@@ -121,14 +121,14 @@ function searchRoute(pathname: string, search: string): Route | null {
  * A route whose path carries a slug: null when the pattern does not match, not found when it matches but the slug
  * cannot be decoded, else the route `toRoute` makes of the match and the decoded slug.
  */
-function slugRoute(pattern: RegExp, slugIndex: number, toRoute: (match: RegExpExecArray, slug: string) => Route): RouteMatcher {
-  return (pathname) => {
+function slugRoute(pattern: RegExp, slugIndex: number, toRoute: (match: RegExpExecArray, slug: string, search: string) => Route): RouteMatcher {
+  return (pathname, search) => {
     const match = pattern.exec(pathname)
     if (!match) {
       return null
     }
     const slug = decodedSlug(match[slugIndex])
-    return slug === null ? { kind: 'notFound', path: pathname } : toRoute(match, slug)
+    return slug === null ? { kind: 'notFound', path: pathname } : toRoute(match, slug, search)
   }
 }
 
@@ -146,7 +146,12 @@ const ROUTE_MATCHERS: RouteMatcher[] = [
   searchRoute,
   slugRoute(EDIT_PATH, 1, (_match, slug) => ({ kind: 'edit', slug })),
   slugRoute(COMMENT_LINK_PATH, 1, (_match, key) => ({ kind: 'comment', key })),
-  slugRoute(CIRCLE_SLUG_PATH, 1, (match, slug) => ({ kind: 'circle', slug, tab: circleTabOf(match[2]) })),
+  slugRoute(CIRCLE_SLUG_PATH, 1, (match, slug, search) => ({
+    kind: 'circle',
+    slug,
+    tab: circleTabOf(match[2]),
+    mainTab: homeTabOf(new URLSearchParams(search).get(HOME_TAB_PARAM)),
+  })),
   slugRoute(CONTENT_PATH, SLUG_INDEX, (match, slug) => ({ kind: 'content', type: match[TYPE_INDEX] as PostType, slug })),
 ]
 
@@ -239,6 +244,11 @@ export function circlePathOf(slug: string): string {
 /** Builds the URL path of one tab of a circle: its general screen, or its membership. */
 export function circleTabPathOf(slug: string, tab: CircleTab): string {
   return `${circlePathOf(slug)}${CIRCLE_TAB_SUFFIX[tab]}`
+}
+
+/** Builds the URL path of a circle's main page showing this tab: the highlights, the default, are left out, the recent posts are `?tab=recent`. */
+export function circleMainTabPath(slug: string, tab: HomeTab): string {
+  return tab === HomeTab.RECENT ? `${circlePathOf(slug)}?${HOME_TAB_PARAM}=${HomeTab.RECENT}` : circlePathOf(slug)
 }
 
 /** Builds the URL path for revising a post, encoding the slug like contentPath. */
