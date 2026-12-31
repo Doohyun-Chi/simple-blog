@@ -108,6 +108,32 @@ class CirclePostMoveTests {
 		assertThat(this.jdbcTemplate.queryForObject("select VERSION from tb_post where SLUG = 'moving'", Long.class)).isZero();
 	}
 
+	@Test
+	void aPrivatePostMovedOutOfACircleIsNoLongerSeenByItsMembers() throws Exception {
+		this.jdbcTemplate.update("update tb_post set STATUS = 'private' where SLUG = 'moving'");
+		this.mockMvc.perform(get("/public/api/v1/post/moving").with(crew())).andExpect(status().isOk());
+		move(captain(), "moving", "\"circleSlug\": \"team-beta\", \"includeComments\": false, \"version\": 0").andExpect(status().isOk());
+		this.mockMvc.perform(get("/public/api/v1/post/moving").with(crew())).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void anAuthorWhoLeftTheOldCircleMayMoveThePostToAnotherWithPublish() throws Exception {
+		this.jdbcTemplate.update("delete from tb_circle_member where CIRCLE_ID = 1 and USER_ID = 101");
+		move(captain(), "moving", "\"circleSlug\": \"team-beta\", \"includeComments\": false, \"version\": 0").andExpect(status().isOk());
+		assertThat(circlesOf("moving")).containsExactly(2L);
+	}
+
+	@Test
+	void hiddenCommentsStayHiddenThroughASecondMoveWithComments() throws Exception {
+		move(captain(), "moving", "\"circleSlug\": \"team-beta\", \"includeComments\": false, \"version\": 0").andExpect(status().isOk());
+		Long version = this.jdbcTemplate.queryForObject("select VERSION from tb_post where SLUG = 'moving'", Long.class);
+		move(captain(), "moving", "\"circleSlug\": \"team-alpha\", \"includeComments\": true, \"version\": " + version)
+			.andExpect(status().isOk());
+		this.mockMvc.perform(get("/public/api/v1/post/moving/comments").with(captain()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.threads.length()").value(0));
+	}
+
 	private ResultActions move(OidcLoginRequestPostProcessor user, String slug, String body) throws Exception {
 		return this.mockMvc.perform(put("/public/api/v1/post/" + slug + "/circle").with(user).with(csrf())
 			.contentType(MediaType.APPLICATION_JSON).content("{" + body + "}"));
@@ -120,6 +146,10 @@ class CirclePostMoveTests {
 
 	private static OidcLoginRequestPostProcessor captain() {
 		return TestUsers.signedInWithId("captain@example.com", 101);
+	}
+
+	private static OidcLoginRequestPostProcessor crew() {
+		return TestUsers.signedInWithId("editor@example.com", 102);
 	}
 
 	private static OidcLoginRequestPostProcessor reader() {
