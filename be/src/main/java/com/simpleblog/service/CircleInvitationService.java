@@ -151,7 +151,7 @@ public class CircleInvitationService {
 	}
 
 	/** The address as stored and compared: trimmed and lower cased. A missing address becomes the empty string. */
-	private static String normalize(String raw) {
+	static String normalize(String raw) {
 		return raw == null ? "" : raw.trim().toLowerCase(Locale.ROOT);
 	}
 

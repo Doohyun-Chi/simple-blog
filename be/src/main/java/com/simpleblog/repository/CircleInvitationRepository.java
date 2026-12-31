@@ -16,6 +16,9 @@ public interface CircleInvitationRepository extends JpaRepository<CircleInvitati
 	@Query("select i from CircleInvitation i where i.tokenHash = :tokenHash")
 	Optional<CircleInvitation> lockedByTokenHash(String tokenHash);
 
+	/** The invitation with this token hash, read without a lock, for the landing page that only looks at it. */
+	Optional<CircleInvitation> findByTokenHash(String tokenHash);
+
 	/** The circle of the invitation with this token hash, read without a lock: the circle is locked before the invitation row. */
 	@Query("select i.circleId from CircleInvitation i where i.tokenHash = :tokenHash")
 	Optional<Long> circleIdOf(String tokenHash);
