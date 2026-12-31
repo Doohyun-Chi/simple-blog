@@ -93,6 +93,17 @@ paths:
           schema:
             type: string
           example: /post/hello
+        - name: prompt
+          in: query
+          required: false
+          description: >
+            select_account makes the server add prompt=select_account to the authorization request, so that Google shows its
+            account chooser instead of signing the current account in again, as used to switch accounts after signing out. Any
+            other value is ignored, and without the parameter the sign-in is as before.
+          schema:
+            type: string
+            enum:
+              - select_account
       responses:
         '302':
           description: Redirect to the Google authorization endpoint
@@ -1938,7 +1949,9 @@ paths:
       description: >
         Adds a user who already has an account to the circle as CREW, with the given permission group (default EDITOR) and
         extra permissions (default none). It needs the ADD permission. A user who is already a member is answered 409.
-        Inviting by email with a one-time token is not part of this contract.
+        Inviting by email is POST /public/api/v1/circles/{slug}/invitations. After the member is stored, a welcome mail is sent to
+        the added user, apart from the request: a mail that cannot be sent is only logged, without the address, and changes
+        neither the answer nor the membership. No welcome mail is sent to a user who joins by accepting an invitation.
       operationId: addCircleMember
       tags:
         - Circles
@@ -2151,7 +2164,8 @@ paths:
         still pending for the same address in this circle is replaced, so only the newest one works. An address that is already
         a member also gets an invitation; it is refused at acceptance with 409. The mail holds the circle's name and description,
         the inviter's nick name, and the join link, which is the path /circle/gate with the query parameter token set to the one-time
-        token, under the frontend's base address of the environment. It holds no post content. The tokens are stored only as hashes.
+        token, under the frontend's base address of the environment. It holds no post content. It is sent as HTML with a text
+        alternative. The tokens are stored only as hashes.
         Each address's invitation is saved and committed before its mail is sent. If the mail for an address cannot be sent, that
         address keeps its new pending invitation, which was never mailed, and the request stops at once with 503. The addresses
         before it were mailed with their new tokens; the addresses after it keep their previous pending invitations, unchanged.
@@ -2191,6 +2205,47 @@ paths:
             The mail for an address could not be sent, and the request stopped there. The failed address keeps its new pending
             invitation, which was never mailed; the addresses before it were mailed; the later ones keep their previous pending
             invitations. The same request can be sent again.
+  /public/api/v1/circle-invitations/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        description: The one-time token of the invitation mail, URL-encoded once.
+        schema:
+          type: string
+    get:
+      summary: Look at a circle invitation before accepting it
+      description: >
+        Answers what the invitation is for, with or without a session. It never uses up the token and never answers the invited
+        address. The checks run in this order, and the first one that applies decides the answer: a signed-in member of the
+        invitation's circle is answered 200 with the state member, even when the token is used or expired; then an unknown token
+        is answered 404; then a used or expired token is answered 410; then the state is wrongAccount when the signed-in
+        account's email is not the invited address (compared without regard to case and surrounding spaces), and open otherwise,
+        which includes a visitor without a session. The answer differs per requester and is not cached (Cache-Control no-store).
+        Joining is POST /public/api/v1/circle-invitations/{token}/membership.
+      operationId: showCircleInvitation
+      tags:
+        - Circles
+      security:
+        - {}
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The invitation and the requester's state for it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CircleInvitationView'
+              example:
+                circleName: Team Alpha
+                circleDescription: The writing of team alpha
+                inviterNick: Chi
+                expiresDate: '2027-01-30T09:45:11'
+                viewerState: open
+        '404':
+          description: No invitation has this token. The response body is not part of the contract.
+        '410':
+          description: The invitation token has expired or was already used. The response body is not part of the contract.
   /public/api/v1/circle-invitations/{token}/membership:
     parameters:
       - name: token
@@ -2994,6 +3049,37 @@ components:
           type: string
           format: date-time
           description: When the invitation expires (30 days after it was sent), in KST.
+    CircleInvitationView:
+      type: object
+      required:
+        - circleName
+        - inviterNick
+        - expiresDate
+        - viewerState
+      properties:
+        circleName:
+          type: string
+        circleDescription:
+          type: string
+          description: Absent when the circle has no description.
+        inviterNick:
+          type: string
+          description: The inviter's nick name, as the invitation mail names them.
+        expiresDate:
+          type: string
+          format: date-time
+          description: When the invitation expires, in KST.
+        viewerState:
+          $ref: '#/components/schemas/CircleInvitationState'
+        circleSlug:
+          type: string
+          description: The circle's slug; present only when viewerState is member.
+    CircleInvitationState:
+      type: string
+      enum:
+        - open
+        - wrongAccount
+        - member
     CircleInvitationList:
       type: object
       required:
