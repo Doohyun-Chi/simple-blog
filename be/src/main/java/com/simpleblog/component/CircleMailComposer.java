@@ -1,5 +1,6 @@
 package com.simpleblog.component;
 
+import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Map;
@@ -11,6 +12,7 @@ import com.simpleblog.dto.CircleWelcomeMail;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
+import org.springframework.web.util.UriUtils;
 
 /**
  * Makes the invitation and the welcome mails of a circle as their text and HTML parts, from the templates in templates/mail. The HTML
@@ -66,7 +68,7 @@ public class CircleMailComposer {
 				"circleInitial", initialOf(mail.circleName()),
 				"circleDescription", descriptionOf(mail.circleDescription()),
 				"adderNick", nickOf(mail.adderNick()),
-				"circleUrl", this.baseUrl + "/circle/" + mail.slug());
+				"circleUrl", this.baseUrl + "/circle/" + UriUtils.encodePathSegment(mail.slug(), StandardCharsets.UTF_8));
 		return parts("[써클 환영] " + mail.circleName(), this.welcomeText, this.welcomeHtml, values);
 	}
 

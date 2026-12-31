@@ -2,6 +2,7 @@ package com.simpleblog;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 
 import com.simpleblog.component.CircleMailComposer;
@@ -9,6 +10,7 @@ import com.simpleblog.dto.CircleInvitationMail;
 import com.simpleblog.dto.CircleMailParts;
 import com.simpleblog.dto.CircleWelcomeMail;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.util.UriUtils;
 
 /**
  * The invitation and welcome mails: both parts are there, every holder is filled, the HTML part escapes the values and the text part
@@ -75,6 +77,15 @@ class CircleMailComposerTests {
 		CircleMailParts parts = this.composer.welcome(welcome("팀 알파", "설명", "관리자"));
 		assertThat(parts.text()).contains(BASE + "/circle/team-alpha").doesNotContain("{{");
 		assertThat(parts.html()).contains(BASE + "/circle/team-alpha").doesNotContain("{{");
+	}
+
+	@Test
+	void aKoreanSlugIsPercentEncodedInTheCircleLinkOfBothParts() {
+		String encoded = UriUtils.encodePathSegment("팀-알파", StandardCharsets.UTF_8);
+		CircleWelcomeMail mail = new CircleWelcomeMail(104, "to@example.com", "팀-알파", "팀 알파", "설명", "관리자");
+		CircleMailParts parts = this.composer.welcome(mail);
+		assertThat(parts.text()).contains(BASE + "/circle/" + encoded).doesNotContain("팀-알파");
+		assertThat(parts.html()).contains(BASE + "/circle/" + encoded);
 	}
 
 	@Test
