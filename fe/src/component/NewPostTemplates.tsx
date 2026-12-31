@@ -2,6 +2,7 @@ import { IconTemplate } from '@tabler/icons-react'
 import { confirm, IconButton } from 'design-system'
 import { useEffect, useRef } from 'react'
 import type { TemplateList, TemplateSummary } from '../model/Template.ts'
+import { homePathOf, storedSelectedCircle } from '../model/selectedCircle.ts'
 import { useListOfTemplates } from '../model/useListOfTemplates.ts'
 import type { Remote } from '../model/useRemote.ts'
 import { type TemplateFill, useTemplatePost } from '../model/useTemplatePost.ts'
@@ -22,12 +23,15 @@ interface NewPostTemplatesProps {
   initialTemplate?: string
 }
 
-/** Goes back to the page the writer came from on this site, else home: 취소 of the popup a new post opened with. */
+/**
+ * Goes back to the page the writer came from on this site, else the selected circle's main page or home (#149): 취소 of the popup
+ * a new post opened with.
+ */
 function leaveNewPost() {
   if (document.referrer.startsWith(`${window.location.origin}/`)) {
     window.history.back()
   } else {
-    window.location.assign('/')
+    window.location.assign(homePathOf(storedSelectedCircle()))
   }
 }
 

@@ -12,11 +12,12 @@ import { type SessionState, signedInOf } from '../model/Identity.ts'
 import type { Bookmark } from '../model/Bookmark.ts'
 import type { PostSummary } from '../model/Post.ts'
 import {
-  currentContentSlug, currentQuery, hasAside, type Route, routeOf, selectedCircleOf, showsAsideAd, showsSideAd,
+  currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd, showsSideAd,
 } from '../model/route.ts'
 import { FEED_AD_MEDIA, SIDE_AD_MEDIA } from '../model/adsense.ts'
 import { useMatchesMedia } from '../model/useMatchesMedia.ts'
 import { useFirstVisitRedirect } from '../model/useFirstVisitRedirect.ts'
+import { homePathOf, useSelectedCircle } from '../model/selectedCircle.ts'
 import { useMenus } from '../model/useMenus.ts'
 import { SITE_NAME } from '../model/siteName.ts'
 import { useListOfRecentBookmarks } from '../model/useBookmarks.ts'
@@ -89,13 +90,13 @@ function RouteContent({ route, ...context }: { route: Route } & RouteContext) {
  * The info area beside the content: none for the editor, which takes the whole width. Its posts are the visitor's own when
  * signed in (see useListOfAsidePosts), else the recent posts.
  */
-function asideOf(route: Route, { bookmarks, session }: RouteContext, posts: Remote<PostSummary[]>): ReactNode {
+function asideOf(route: Route, { bookmarks, session }: RouteContext, posts: Remote<PostSummary[]>, selected: string | null): ReactNode {
   if (!hasAside(route)) {
     return undefined
   }
   const recent = (
     <RecentPostsAside recent={posts} bookmarks={bookmarks} signedIn={session.status === 'signedIn'} showAd={showsAsideAd(route)}
-      selectedCircle={selectedCircleOf(route)} />
+      selectedCircle={selected} />
   )
   return route.kind === 'content' ? <CommentAside fallback={recent} /> : recent
 }
@@ -124,6 +125,7 @@ export function MainPage() {
   const asidePosts = useListOfAsidePosts(recent, session.status === 'signedIn')
   const replays = useReplayPending(session)
   const route = routeOf(window.location.pathname, window.location.search)
+  const selected = useSelectedCircle(route, session)
   useFirstVisitRedirect(session, route.kind === 'user')
   const menus = useMenus()
   const context = { bookmarks, session, siteName: SITE_NAME, feedAd: useFeedAd() }
@@ -133,11 +135,12 @@ export function MainPage() {
         {showsSiteTitle(route) && <SiteTitle name={SITE_NAME} />}
         <Header
           menus={menus}
-          current={{ path: window.location.pathname, slug: currentContentSlug(route), mainCircle: selectedCircleOf(route) }}
+          homeHref={homePathOf(selected)}
+          current={{ path: window.location.pathname, slug: currentContentSlug(route), mainCircle: selected }}
           currentQuery={currentQuery(route)}
           loginFailure={session.status === 'anonymous' ? session.failure : null}
         />
-        <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)}>
+        <Contents aside={asideOf(route, context, asidePosts, selected)} side={useSideAdOf(route)}>
           <RouteContent key={replays} route={route} {...context} />
         </Contents>
         <Footer />

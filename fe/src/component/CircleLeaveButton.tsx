@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { Button, confirm, Text } from 'design-system'
 import { circleFailureOf, leaveCircle } from '../model/circleApi.ts'
 import { CIRCLE_PATH } from '../model/route.ts'
+import { clearSelectedCircle } from '../model/selectedCircle.ts'
 
 const LEAVE_QUESTION =
   '이 써클에서 탈퇴할까요? 내가 이 써클의 글에 가진 편집 권한이 사라집니다. ' + '쓴 글과 이력은 남습니다.'
 
-/** After leaving, the list of the circles the user still belongs to. */
+/** After leaving, the list of the circles the user still belongs to; the left circle is no longer selected. */
 function goToCircleList(): void {
+  clearSelectedCircle()
   window.location.assign(CIRCLE_PATH)
 }
 

@@ -10,6 +10,7 @@ import type { HomeTab } from '../model/HomeTab.ts'
 import { showCircle } from '../model/circleApi.ts'
 import { isCaptain } from '../model/circleRules.ts'
 import { circleTabPathOf } from '../model/route.ts'
+import { clearSelectedCircleOnNotFound } from '../model/selectedCircle.ts'
 import { useRemote } from '../model/useRemote.ts'
 import './CirclePage.css'
 
@@ -75,7 +76,10 @@ function CircleTabBody({ slug, tab, circle, mainTab, onSaved }: {
 
 /** The screen of one circle: its main page, or one tab of its settings, and the 탈퇴 control of the requester. */
 export function CirclePage({ slug, tab, mainTab }: CirclePageProps) {
-  const loaded = useRemote(`circle:${slug}`, (signal) => showCircle(slug, signal))
+  const loaded = useRemote(`circle:${slug}`, (signal) => showCircle(slug, signal).catch((error: unknown) => {
+    clearSelectedCircleOnNotFound(error)
+    throw error
+  }))
   const [saved, setSaved] = useState<Circle | null>(null)
   if (loaded.state === 'loading') {
     return <StatusMessage>불러오는 중…</StatusMessage>

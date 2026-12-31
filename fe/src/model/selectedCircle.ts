@@ -1,0 +1,86 @@
+import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { ApiError } from './apiClient.ts'
+import type { SessionState } from './Identity.ts'
+import { circlePathOf, type Route, selectionOf } from './route.ts'
+
+/** The selected circle of this browser tab (#149). Read and written only here. */
+const STORAGE_KEY = 'selected-circle'
+
+const listeners = new Set<() => void>()
+
+/** The selection kept in memory when sessionStorage cannot be used, so it still lasts this page. */
+let heldWithoutStorage: string | null = null
+
+function readStored(): string | null {
+  try {
+    return window.sessionStorage.getItem(STORAGE_KEY)
+  } catch {
+    return heldWithoutStorage
+  }
+}
+
+function writeStored(slug: string | null) {
+  try {
+    if (slug === null) {
+      window.sessionStorage.removeItem(STORAGE_KEY)
+    } else {
+      window.sessionStorage.setItem(STORAGE_KEY, slug)
+    }
+  } catch {
+    heldWithoutStorage = slug
+  }
+  listeners.forEach((listener) => listener())
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/** Clears the selection: after a logout, a circle that is gone or that the visitor left, or when the circle is not found. */
+export function clearSelectedCircle() {
+  writeStored(null)
+}
+
+/** Clears the selection when the error is the 404 of a circle's page; any other error keeps it. */
+export function clearSelectedCircleOnNotFound(error: unknown) {
+  if (error instanceof ApiError && error.status === 404) {
+    clearSelectedCircle()
+  }
+}
+
+/** The selection as the tab last kept it, for an action that leaves the screen, such as leaving a new post. */
+export function storedSelectedCircle(): string | null {
+  return readStored()
+}
+
+/** The front page of the selected circle, else home: where the site name and leaving a new post go. */
+export function homePathOf(slug: string | null): string {
+  return slug === null ? '/' : circlePathOf(slug)
+}
+
+/**
+ * The selected circle of the screen, decided from the route and the session during render, so the combo and the header do not
+ * flash the main screen. The tab keeps what the screen shows, and a page restored from the back-forward cache sets it again.
+ */
+export function useSelectedCircle(route: Route, session: SessionState): string | null {
+  const stored = useSyncExternalStore(subscribe, readStored, () => null)
+  const selected = selectionOf(route, session, stored)
+  const latest = useRef(selected)
+  useEffect(() => {
+    latest.current = selected
+    writeStored(selected)
+  }, [selected])
+  useEffect(() => {
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) {
+        writeStored(latest.current)
+      }
+    }
+    window.addEventListener('pageshow', restore)
+    return () => window.removeEventListener('pageshow', restore)
+  }, [])
+  return selected
+}
