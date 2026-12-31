@@ -95,7 +95,10 @@ function coeditResultOf(status: number): CoeditResult {
 export const CirclePostAction = { MOVE: 'move', COPY: 'copy' } as const
 export type CirclePostAction = (typeof CirclePostAction)[keyof typeof CirclePostAction]
 
-/** Why a move was refused: the request was wrong, the requester may not, the circle is not theirs, the version is stale, or the status does not fit. */
+/**
+ * Why a move was refused: the request was wrong, the requester may not, the circle is not theirs, the version is stale,
+ * or the status does not fit.
+ */
 export const MoveFailure = {
   INVALID: 'invalid',
   FORBIDDEN: 'forbidden',
