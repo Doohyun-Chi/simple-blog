@@ -46,7 +46,11 @@ export function CircleInvitationPanel({ view, ready, joining, joinFailure, onJoi
       {view.circleDescription !== undefined && (
         <Text variant="small" tone="tertiary" className="circle-invitation-description">{view.circleDescription}</Text>
       )}
-      <Text variant="small">{view.inviterNick}님이 초대했습니다. 만료: {expiryTextOf(view.expiresDate)}</Text>
+      <Text variant="small">
+        {view.inviterNick}님이 초대했습니다.
+        <br />
+        만료: {expiryTextOf(view.expiresDate)}
+      </Text>
       <ActionOf view={view} ready={ready} joining={joining} onJoin={onJoin} onSwitchAccount={onSwitchAccount} />
       {joinFailure !== null && <StatusMessage>{joinFailure}</StatusMessage>}
     </>
