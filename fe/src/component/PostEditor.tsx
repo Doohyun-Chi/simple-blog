@@ -55,7 +55,7 @@ import type { TemplateInfo } from '../model/useTemplateSave.ts'
 import { EditConflict } from './EditConflict.tsx'
 import { FullScreenToggle } from './FullScreenToggle.tsx'
 import { PostEditorField } from './PostEditorField.tsx'
-import { PostEditorCircle } from './PostEditorCircle.tsx'
+import { CircleNote, PostEditorCoedit } from './PostEditorCircle.tsx'
 import { FieldHint } from './PostEditorNotes.tsx'
 import { PostEditorSlugLine } from './PostEditorSlugLine.tsx'
 import { PostEditorTitleLine } from './PostEditorTitleLine.tsx'
@@ -224,9 +224,10 @@ export function PostEditor(props: PostEditorProps) {
         <TemplateInfoFields info={templateInfo} />
         <PostEditorTitleLine draft={draft} saveState={saveState} contentType={contentType} isNew={initial === undefined}
           initialTemplate={initialTemplate} titleInput={titleInput} focusTitle={focusTitle} making={making}
-          publishLocked={draft.multiCircle || !rights.canManage || !rights.canRemove} rights={rights} />
-        <PostEditorCircle contentType={contentType} link={link} coedit={props.coedit} circle={draft.circle}
-          multiCircle={draft.multiCircle} published={draft.published} saved={draft.exists} onChoose={draft.chooseCircle} />
+          publishLocked={draft.multiCircle || !rights.canManage || !rights.canRemove} rights={rights}
+          circleNote={<CircleNote contentType={contentType} circle={draft.circle} multiCircle={draft.multiCircle}
+            saved={draft.exists} onChoose={draft.chooseCircle} />} />
+        <PostEditorCoedit contentType={contentType} link={link} coedit={props.coedit} />
         <TemplateMaking making={making} />
         <PostEditorSlugLine draft={draft} postVersion={postVersion} disabled={!rights.canManage} />
         <ReplacedMediaContext value={draft.replaceMedia}>

@@ -95,12 +95,19 @@ interface TitleNoteProps {
   contentType: PostType
   removeFailure: RemoveFailure | null
   sessionExpired: boolean
+  /** The circle name and its 변경 control, after the status; outside the status element, so it is not read out with each save (#146). */
+  circle: ReactNode
 }
 
 /** The line under the title: why the last removal failed, else how the session and saving stand. */
-export function TitleNote({ removeFailure, saveState, ...rest }: TitleNoteProps) {
+export function TitleNote({ removeFailure, saveState, circle, ...rest }: TitleNoteProps) {
   const note = removeFailure === null ? noteOf({ save: saveState, ...rest }) : REMOVE_FAILURE_TEXT[removeFailure]
-  return <FieldHint note={note} />
+  return (
+    <div className="post-editor-hint">
+      <span className="post-editor-note" role="status">{note}</span>
+      {circle}
+    </div>
+  )
 }
 
 /** The line under the slug: the characters a new slug may have, and that a slug the post already has can stay as it is. */

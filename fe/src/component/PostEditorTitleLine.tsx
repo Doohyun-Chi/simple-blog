@@ -1,5 +1,5 @@
 import { confirm } from 'design-system'
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { type EditRights, POST_TITLE_MAX_LENGTH, PostType } from '../model/Post.ts'
 import type { PostDraft } from '../model/usePostDraft.ts'
 import type { SaveState } from '../model/useSavePost.ts'
@@ -34,11 +34,13 @@ interface PostEditorTitleLineProps {
   publishLocked: boolean
   /** The rights of the visitor over the post: the title may change only with canManage, the post may be deleted only with canRemove. */
   rights: EditRights
+  /** The circle name and its 변경 control, shown on the status line under the title. */
+  circleNote: ReactNode
 }
 
 /** The title with the templates, and the save, publish, unpublish, remove and template buttons beside it. */
 export function PostEditorTitleLine({ draft, saveState, contentType, isNew, initialTemplate, titleInput, focusTitle, making,
-  publishLocked, rights }: PostEditorTitleLineProps) {
+  publishLocked, rights, circleNote }: PostEditorTitleLineProps) {
   return (
     <div className="post-editor-title-line">
       <HintedField
@@ -51,7 +53,7 @@ export function PostEditorTitleLine({ draft, saveState, contentType, isNew, init
         value={draft.title}
         onEdit={draft.editTitle}
         note={<TitleNote saveState={saveState} unsaved={draft.unsaved} published={draft.published} contentType={contentType}
-          removeFailure={draft.removeFailure} sessionExpired={draft.sessionExpired} />}
+          removeFailure={draft.removeFailure} sessionExpired={draft.sessionExpired} circle={circleNote} />}
       />
       {isNew && (
         <NewPostTemplates title={draft.title} slug={draft.slug} content={draft.content} saved={draft.exists} fill={draft.fill}

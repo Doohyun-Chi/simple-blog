@@ -13,6 +13,11 @@ interface PublishButtonProps {
   onUnpublish: () => void
 }
 
+/** The accent fill shows that the post is published; before that the button has the save button's default background (#146). */
+function fillOf(published: boolean): 'primary' | undefined {
+  return published ? 'primary' : undefined
+}
+
 /**
  * The one publish control: for a post in a circle 써클에 게시, then 게시 취소 once published there; otherwise 공개, then the
  * published icon, whose click (공개 취소) takes the post back to draft.
@@ -21,14 +26,14 @@ function PublishButton({ published, canSave, locked, inCircle, onPublish, onUnpu
   const disabled = !canSave || locked
   const onClick = published ? onUnpublish : onPublish
   if (inCircle) {
-    return <IconButton icon={IconUsers} label={published ? '게시 취소' : '써클에 게시'} variant="primary" disabled={disabled}
+    return <IconButton icon={IconUsers} label={published ? '게시 취소' : '써클에 게시'} variant={fillOf(published)} disabled={disabled}
       onClick={onClick} />
   }
   return (
     <IconButton
       icon={published ? IconWorldCheck : IconWorldUpload}
       label={published ? '공개됨 (누르면 공개 취소)' : '공개'}
-      variant="primary"
+      variant={fillOf(published)}
       disabled={disabled}
       onClick={onClick}
     />

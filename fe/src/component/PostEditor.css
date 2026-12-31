@@ -31,9 +31,14 @@
   flex: 0 0 auto;
 }
 
+/* The status line: the save status, then the circle name; a long text wraps inside the line at a narrow width. */
 .post-editor-hint {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.75em;
   font-size: 0.8em;
   color: var(--ds-color-text-tertiary);
+  overflow-wrap: anywhere;
 }
 
 .post-editor-note {
