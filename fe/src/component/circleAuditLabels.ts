@@ -17,6 +17,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   [AuditAction.POST_UPDATE]: '글 수정',
   [AuditAction.POST_PUBLISH]: '글 게시',
   [AuditAction.POST_UNPUBLISH]: '글 게시 취소',
+  [AuditAction.POST_MOVE]: '글 이동',
+  [AuditAction.POST_COPY]: '글 복사',
   [AuditAction.POST_DELETE]: '글 삭제',
   [AuditAction.POST_READ]: '글 조회',
   [AuditAction.COEDIT_CHANGE]: '글 공동 편집 변경',
