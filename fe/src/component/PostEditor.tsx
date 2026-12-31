@@ -226,7 +226,8 @@ export function PostEditor(props: PostEditorProps) {
           initialTemplate={initialTemplate} titleInput={titleInput} focusTitle={focusTitle} making={making}
           publishLocked={draft.multiCircle || !rights.canManage || !rights.canRemove} rights={rights}
           circleNote={<CircleNote contentType={contentType} circle={draft.circle} multiCircle={draft.multiCircle}
-            saved={draft.exists} onChoose={draft.chooseCircle} />} />
+            saved={draft.exists} onChoose={draft.chooseCircle} author={rights.canRemove} slug={draft.savedSlug}
+            unsaved={draft.unsaved} readVersion={postVersion.current} />} />
         <PostEditorCoedit contentType={contentType} link={link} coedit={props.coedit} />
         <TemplateMaking making={making} />
         <PostEditorSlugLine draft={draft} postVersion={postVersion} disabled={!rights.canManage} />

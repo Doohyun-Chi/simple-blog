@@ -1,7 +1,7 @@
 import { apiUrl, requestJson } from './apiClient.ts'
 import { csrfHeaders } from './csrfToken.ts'
 import { circlePath } from './circleApi.ts'
-import { PostListView, type PostList, type PostSummary } from './Post.ts'
+import { PostListView, type PostBody, type PostList, type PostSummary } from './Post.ts'
 
 /**
  * Calls `GET /public/api/v1/circles/{slug}/posts` (listOfCirclePosts): one page of the posts listed in the circle, published and private,
@@ -88,5 +88,120 @@ function coeditResultOf(status: number): CoeditResult {
       return CoeditResult.MISSING
     default:
       return CoeditResult.FAILED
+  }
+}
+
+/** The two ways a saved post goes to another circle: moved (the post leaves its circle) or copied (the source stays). */
+export const CirclePostAction = { MOVE: 'move', COPY: 'copy' } as const
+export type CirclePostAction = (typeof CirclePostAction)[keyof typeof CirclePostAction]
+
+/** Why a move was refused: the request was wrong, the requester may not, the circle is not theirs, the version is stale, or the status does not fit. */
+export const MoveFailure = {
+  INVALID: 'invalid',
+  FORBIDDEN: 'forbidden',
+  MISSING: 'missing',
+  CONFLICT: 'conflict',
+  STATUS: 'status',
+  FAILED: 'failed',
+} as const
+export type MoveFailure = (typeof MoveFailure)[keyof typeof MoveFailure]
+
+export type MoveOutcome = { moved: true; body: PostBody } | { moved: false; failure: MoveFailure }
+
+/** The body of moving a post, as `movePost` takes it: the target circle, the comments choice, and the version the editor read. */
+export interface PostMoveInput {
+  circleSlug: string
+  includeComments: boolean
+  version: number
+}
+
+/**
+ * Calls `PUT /public/api/v1/post/{slug}/circle` (movePost): the post becomes a draft of the target circle. Only the author with PUBLISH
+ * there may move it. A stale version is answered with the latest post, a status that does not fit without one.
+ */
+export async function movePost(slug: string, input: PostMoveInput): Promise<MoveOutcome> {
+  try {
+    const response = await fetch(apiUrl(`/public/api/v1/post/${encodeURIComponent(slug)}/circle`), {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+      body: JSON.stringify(input),
+      credentials: 'include',
+    })
+    return response.ok ? { moved: true, body: (await response.json()) as PostBody } : { moved: false, failure: await moveFailureOf(response) }
+  } catch (error: unknown) {
+    console.error(error)
+    return { moved: false, failure: MoveFailure.FAILED }
+  }
+}
+
+async function moveFailureOf(response: Response): Promise<MoveFailure> {
+  switch (response.status) {
+    case 400:
+      return MoveFailure.INVALID
+    case 403:
+      return MoveFailure.FORBIDDEN
+    case 404:
+      return MoveFailure.MISSING
+    case 409:
+      return (await conflictBodyOf(response)) ? MoveFailure.CONFLICT : MoveFailure.STATUS
+    default:
+      return MoveFailure.FAILED
+  }
+}
+
+/** A 409 with the latest post is a stale version; one with no body is a status that does not fit the post's place. */
+async function conflictBodyOf(response: Response): Promise<boolean> {
+  const body = (await response.json().catch(() => null)) as { version?: unknown } | null
+  return body !== null && body.version !== undefined
+}
+
+/** Why a copy was refused: the request was wrong, the requester may not, the circle is not theirs, or the slug is taken. */
+export const CopyFailure = { INVALID: 'invalid', FORBIDDEN: 'forbidden', MISSING: 'missing', TAKEN: 'taken', FAILED: 'failed' } as const
+export type CopyFailure = (typeof CopyFailure)[keyof typeof CopyFailure]
+
+export type CopyOutcome = { copied: true; slug: string } | { copied: false; failure: CopyFailure }
+
+/** The body of copying a post, as `createPostCopy` takes it: the target circle, the slug of the copy, and the comments choice. */
+export interface PostCopyInput {
+  circleSlug: string
+  slug: string
+  includeComments: boolean
+}
+
+/**
+ * Calls `POST /public/api/v1/post/{slug}/copies` (createPostCopy): 201 with the new draft, which the editor opens. A slug another post
+ * has, or a circle the post is already in, is 409.
+ */
+export async function copyPost(slug: string, input: PostCopyInput): Promise<CopyOutcome> {
+  try {
+    const response = await fetch(apiUrl(`/public/api/v1/post/${encodeURIComponent(slug)}/copies`), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+      body: JSON.stringify(input),
+      credentials: 'include',
+    })
+    return response.ok ? copiedOf((await response.json()) as PostSummary) : { copied: false, failure: copyFailureOf(response.status) }
+  } catch (error: unknown) {
+    console.error(error)
+    return { copied: false, failure: CopyFailure.FAILED }
+  }
+}
+
+function copiedOf(copy: PostSummary): CopyOutcome {
+  return { copied: true, slug: copy.slug }
+}
+
+function copyFailureOf(status: number): CopyFailure {
+  switch (status) {
+    case 400:
+      return CopyFailure.INVALID
+    case 403:
+      return CopyFailure.FORBIDDEN
+    case 404:
+      return CopyFailure.MISSING
+    case 409:
+      return CopyFailure.TAKEN
+    default:
+      return CopyFailure.FAILED
   }
 }
