@@ -4,7 +4,10 @@ import { listOfCircles } from './circleApi.ts'
 import { hasPermission } from './circleRules.ts'
 
 /** The circles the requester may publish to: loading, failed, or the circles with PUBLISH. */
-export type CirclesToPublish = { phase: 'loading' } | { phase: 'failed' } | { phase: 'ready'; circles: Circle[] }
+export type CirclesToPublish =
+  | { phase: 'loading' }
+  | { phase: 'failed' }
+  | { phase: 'ready'; circles: Circle[]; joined: Circle[] }
 
 /** The circles the signed-in user may publish a post to (PUBLISH), from GET /circles. */
 export function useCirclesToPublish(): CirclesToPublish {
@@ -12,7 +15,11 @@ export function useCirclesToPublish(): CirclesToPublish {
   useEffect(() => {
     const controller = new AbortController()
     listOfCircles(controller.signal)
-      .then((list) => updateState({ phase: 'ready', circles: list.circles.filter((circle) => hasPermission(circle, CirclePermission.PUBLISH)) }))
+      .then((list) => updateState({
+        phase: 'ready',
+        circles: list.circles.filter((circle) => hasPermission(circle, CirclePermission.PUBLISH)),
+        joined: list.circles,
+      }))
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           console.error(error)
