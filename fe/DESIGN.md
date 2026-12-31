@@ -519,13 +519,19 @@ API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `archite
   | 상태 | 표시 | 링크 |
   | --- | --- | --- |
   | 첫 저장 전 | 써클 이름 (없으면 `써클 없음`) | `변경` |
-  | 저장한 초안 | 써클 이름 · 초안 | |
-  | 써클에 게시한 글 | 써클 이름 · 게시됨 | |
-  | 공개 글 | 써클 없음 · 공개됨 | |
+  | 저장한 초안 | 써클 이름 · 초안 | `이동`, `복사` |
+  | 써클에 게시한 글 | 써클 이름 · 게시됨 | `이동`, `복사` |
+  | 공개 글 | 써클 없음 · 공개됨 | `복사` |
 
 - 새 글의 기본값은 글을 시작한 써클(`/write?circle={slug}`)이고, 없으면 `써클 없음`이다.
 - `변경`은 PUBLISH 권한이 있는 써클과 `써클 없음`을 고르는 대화 상자를 연다. 첫 저장 뒤에는 보이지 않는다.
 - 게시 가능한 써클이 없고 글도 써클에 속하지 않으면 이 줄을 보이지 않는다.
+- `이동`과 `복사`는 작성자에게만 보이고, 저장하지 않은 변경이 있으면 누를 수 없다(#142). 여러 써클에 속한 글은 이동할 수 없다.
+  대화 상자에서 PUBLISH 권한이 있는 다른 써클을 고른다. 복사에는 새 slug 입력(`SlugInput`)이 있으며 화면이 제안한 값을 고칠 수 있다.
+- 두 대화 상자에는 `댓글도 포함`(기본 꺼짐)이 있고, 원본이 써클에 속할 때만 고를 수 있다(#143).
+- 이동 대화 상자는 지금 써클의 멤버가 더 이상 글을 볼 수 없고 글이 초안이 된다고 알린다. 댓글을 빼면 그 댓글은 다시 보이지 않는다고 알린다.
+  `댓글도 포함`을 켜면 대상 써클의 멤버가 댓글과 작성자 이름을 보게 된다고 알린다.
+- 이동하거나 복사한 글은 대상 써클의 초안이며, 작성자가 게시하기 전에는 다른 멤버에게 보이지 않는다.
 - `공동 편집 허용`은 써클 하나에 연결된 글의 작성자에게만 보인다.
 
 ### 감사 로그 탭
@@ -571,6 +577,8 @@ API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `archite
 | 써클 메인의 주목할 글 | `GET /public/api/v1/circles/{slug}/highlights` (listOfCircleHighlights) |
 | 써클 메인의 최근 글 | `GET /public/api/v1/circles/{slug}/posts?view=card` (listOfCirclePosts) |
 | 공동 편집, 연결 해제 | `PUT`, `DELETE /public/api/v1/circles/{slug}/posts/{postId}` (setCircleCoedit, deleteCirclePost) |
+| 글 이동 | `PUT /public/api/v1/post/{slug}/circle` (movePost) |
+| 글 복사 | `POST /public/api/v1/post/{slug}/copies` (createPostCopy) |
 | 감사 로그 | `GET /public/api/v1/circles/{slug}/audit-logs` (listOfCircleAuditLogs) |
 | 댓글 목록, 등록 | `GET`, `POST /public/api/v1/post/{slug}/comments` (listOfPostComments, createPostComment) |
 | 답글 | `POST /public/api/v1/post/{slug}/comments/{commentId}/replies` (createCommentReply) |
