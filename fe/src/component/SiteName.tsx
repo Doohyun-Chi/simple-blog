@@ -18,7 +18,7 @@ export function SiteName({ href, circleName }: SiteNameProps) {
         <img className="header-icon" src="/favicon.svg" alt="" />
       </a>
       {circleName === null ? (
-        <a className="header-link" href={href}>{SITE_NAME}</a>
+        <a className="header-link" href="/">{SITE_NAME}</a>
       ) : (
         <a className="header-link header-circle-name" href={href} title={circleName}>
           <span className="header-circle-text">{circleName}</span>

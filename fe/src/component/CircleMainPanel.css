@@ -9,12 +9,24 @@
   padding: 1.5rem 1rem 0 0;
 }
 
+/* The description wraps in its own box, and the settings icon stays beside its first line, at the content's left edge when alone. */
 .circle-main-intro {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5em;
   min-width: 0;
+}
+
+.circle-main-intro > .circle-main-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The icon button's padding would set the icon 0.8em in from the content's edge; the icon itself sits on the edge. */
+.circle-main-intro > .circle-main-settings {
+  flex: none;
+  padding: 0;
 }
 
 /* The name is read out by a screen reader and is not shown, since the header carries it. */
