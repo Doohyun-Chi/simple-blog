@@ -41,6 +41,11 @@
   overflow-wrap: anywhere;
 }
 
+/* The live region stays in the page; with no status it takes no room, so the next item lines up with the hint's start. */
+.post-editor-note:empty {
+  display: none;
+}
+
 .post-editor-note {
   min-width: 0;
   min-height: 1.2em;

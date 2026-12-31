@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { buttonClassName } from 'design-system'
 import type { Circle } from '../model/Circle.ts'
 import { CirclePostAction } from '../model/circlePostApi.ts'
 import { editPath } from '../model/route.ts'
@@ -68,7 +67,7 @@ function ActionButton({ action, disabled, onOpen }: {
   onOpen: (action: CirclePostAction, element: HTMLButtonElement) => void
 }) {
   return (
-    <button type="button" tabIndex={-1} disabled={disabled} className={buttonClassName({ variant: 'link', size: 'sm' })}
+    <button type="button" tabIndex={-1} disabled={disabled} className="post-editor-circle-action"
       onClick={(event) => onOpen(action, event.currentTarget)}>
       {ACTION_LABEL[action]}
     </button>

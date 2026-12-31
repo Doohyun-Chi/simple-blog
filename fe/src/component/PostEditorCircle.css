@@ -1,15 +1,37 @@
-/* The circle name on the status line: it wraps with a long name, and 변경 sits beside it. */
+/* The circle name and its actions on the status line: 변경, 이동 and 복사 share one style and keep their words on one line. */
 .post-editor-circle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* The name of a circle is a label, a tag of the accent colour; a long name wraps inside it. */
+.post-editor-circle-name {
+  min-width: 0;
+  padding: 0 0.5em;
+  border: 1px solid var(--ds-color-border-strong);
+  border-radius: 4px;
+  background: var(--ds-color-accent-subtle);
+  color: var(--ds-color-accent-text);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.post-editor-circle-change {
-  margin-left: 0.5em;
+.post-editor-circle-action {
   padding: 0;
   border: 0;
   background: none;
   color: var(--ds-color-accent-default);
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
   text-decoration: underline;
+}
+
+.post-editor-circle-action:disabled {
+  color: var(--ds-color-text-tertiary);
+  cursor: default;
 }
