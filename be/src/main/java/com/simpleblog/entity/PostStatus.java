@@ -9,7 +9,7 @@ import com.fasterxml.jackson.annotation.JsonValue;
  */
 public enum PostStatus {
 
-	DRAFT("draft", true), PUBLISH("publish", true), PRIVATE("private", false);
+	DRAFT("draft", true), PUBLISH("publish", true), PRIVATE("private", true);
 
 	private final String code;
 
@@ -25,7 +25,10 @@ public enum PostStatus {
 		return this.code;
 	}
 
-	/** Whether a client may set it when creating or updating a post: draft and publish only. */
+	/**
+	 * Whether the web API may set it when creating or updating a post. The MCP tools never send a status, so they cannot set
+	 * private (see McpPostTools). Whether the place of the post allows it is checked by the service.
+	 */
 	public boolean settable() {
 		return this.settable;
 	}
@@ -37,6 +40,14 @@ public enum PostStatus {
 	public boolean reachableIn(PostStatus target, boolean inCircle) {
 		PostStatus published = inCircle ? PRIVATE : PUBLISH;
 		return this == target || (this == DRAFT && target == published) || (this == published && target == DRAFT);
+	}
+
+	/**
+	 * Whether a new post may have this status in its place: publish only in no circle, private only in a circle (#140). A draft fits
+	 * both.
+	 */
+	public boolean fitsPlace(boolean inCircle) {
+		return this == DRAFT || (this == PRIVATE) == inCircle;
 	}
 
 	/** The status with exactly this stored code; any other value means a row this application does not know. */

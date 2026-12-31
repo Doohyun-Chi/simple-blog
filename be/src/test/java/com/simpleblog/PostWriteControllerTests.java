@@ -193,7 +193,8 @@ class PostWriteControllerTests {
 
 	@Test
 	void refusesAStatusOtherThanDraftOrPublish() throws Exception {
-		this.mockMvc.perform(created(jsonWithStatus("Odd", "odd", "body", "private"))).andExpect(status().isBadRequest());
+		this.mockMvc.perform(created(jsonWithStatus("Odd", "odd", "body", "trash"))).andExpect(status().isBadRequest());
+		this.mockMvc.perform(created(jsonWithStatus("Odd", "odd", "body", "private"))).andExpect(status().isConflict());
 		this.mockMvc.perform(updated("kpi", jsonWithStatus("KPI", "kpi", "body", "trash"))).andExpect(status().isBadRequest());
 	}
 

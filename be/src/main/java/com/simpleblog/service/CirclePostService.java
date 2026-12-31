@@ -96,6 +96,29 @@ public class CirclePostService {
 	}
 
 	/**
+	 * The membership of a user who creates a post in the circle: the circle is locked and PUBLISH is checked. It runs before the post
+	 * is written, so a refused creation writes nothing.
+	 */
+	public Membership membershipToPublish(String slug, long userId) {
+		Membership membership = this.access.lockedMembershipOf(slug, userId);
+		CircleAccess.requirePermission(membership, CirclePermission.PUBLISH);
+		return membership;
+	}
+
+	/**
+	 * Lists the new post in the circle of the membership. A draft is listed without an audit row (its creation is recorded with no
+	 * circle); a private one is published there at once, which is recorded as a link here and as a publish by the auditor.
+	 */
+	public void linkNew(Membership membership, long userId, Post post, PostStatus status, LocalDateTime now) {
+		long circleId = membership.circle().id();
+		this.linkRepository.save(CirclePost.of(circleId, post.id(), now, membership.circle().allowCoedit()));
+		if (status == PostStatus.PRIVATE) {
+			this.events.publishEvent(AuditEvent.ofCirclePost(userId, circleId, post.id(), AuditAction.POST_LINK));
+			post.moveTo(PostStatus.PRIVATE, now);
+		}
+	}
+
+	/**
 	 * The posts listed in the circle, published and private, to a member who holds VIEW. The card view also has the thumbnail and
 	 * the excerpt of each post, with the thumbnail made absolute against the origin.
 	 */
@@ -104,17 +127,17 @@ public class CirclePostService {
 			String origin) {
 		validate(limit, offset);
 		Membership membership = this.access.membershipOf(slug, userId);
-		List<PostSummary> rows = rowsOf(membership.circle().id(), view, origin, pageOf(limit, offset));
+		List<PostSummary> rows = rowsOf(membership.circle().id(), userId, view, origin, pageOf(limit, offset));
 		boolean hasNext = limit != null && rows.size() > limit;
 		List<PostSummary> page = hasNext ? rows.subList(0, limit) : rows;
 		return new PostList(this.authorship.withCanEdit(this.likes.withLikes(page, userId), userId), hasNext);
 	}
 
-	private List<PostSummary> rowsOf(Long circleId, PostListView view, String origin, OffsetPage page) {
+	private List<PostSummary> rowsOf(Long circleId, long userId, PostListView view, String origin, OffsetPage page) {
 		if (view == PostListView.CARD) {
-			return this.postRows.withAbsoluteThumbnails(this.linkRepository.listOfCircleCards(circleId, page), origin);
+			return this.postRows.withAbsoluteThumbnails(this.linkRepository.listOfCircleCards(circleId, userId, page), origin);
 		}
-		return this.linkRepository.listOfCirclePosts(circleId, page);
+		return this.linkRepository.listOfCirclePosts(circleId, userId, page);
 	}
 
 	/**
@@ -131,8 +154,9 @@ public class CirclePostService {
 		if (this.linkRepository.deleteLinkOf(membership.circle().id(), postId) == 0) {
 			throw new CircleNotFoundException("The post is not listed in this circle");
 		}
-		boolean linked = this.linkRepository.countByPostId(postId) > 0;
-		post.moveTo(linked ? PostStatus.PRIVATE : PostStatus.DRAFT, siteNow());
+		if (this.linkRepository.countByPostId(postId) == 0) {
+			post.moveTo(PostStatus.DRAFT, siteNow());
+		}
 		this.events.publishEvent(AuditEvent.ofCirclePost(userId, membership.circle().id(), postId, AuditAction.POST_UNLINK));
 	}
 

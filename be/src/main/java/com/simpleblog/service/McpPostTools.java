@@ -171,7 +171,7 @@ public class McpPostTools {
 	private PostBody create(McpArguments args) {
 		PostInput input = new PostInput(args.requiredText(PostFieldArgument.TITLE), args.requiredText(PostKeyArgument.SLUG),
 				args.requiredText(PostFieldArgument.CONTENT), null,
-				args.optionalText(PostFieldArgument.HASH_TAGS), null, null);
+				args.optionalText(PostFieldArgument.HASH_TAGS), null, null, null);
 		return this.postService.createPost(input, PostSource.MCP);
 	}
 
@@ -189,7 +189,7 @@ public class McpPostTools {
 		PostInput input = new PostInput(given(args.optionalText(PostFieldArgument.TITLE), current.title()),
 				given(args.optionalText(PostKeyArgument.NEW_SLUG), slug),
 				given(args.optionalText(PostFieldArgument.CONTENT), current.content()), null, args.optionalText(PostFieldArgument.HASH_TAGS), null,
-				baseVersion);
+				baseVersion, null);
 		return this.postService.updatePost(slug, input, PostSource.MCP);
 	}
 

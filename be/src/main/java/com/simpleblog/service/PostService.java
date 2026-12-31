@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 
 import com.simpleblog.component.CacheRefresh;
+import com.simpleblog.component.CircleAccess.Membership;
 import com.simpleblog.component.InlineCommentKeeper;
-import com.simpleblog.component.PostFieldRules;
 import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.component.CirclePostViewers;
 import com.simpleblog.component.PostAccess;
@@ -56,8 +56,6 @@ public class PostService {
 
 	private final UserSettingRepository settingRepository;
 
-	private final PostFieldRules fieldRules;
-
 	private final Clock clock;
 
 	private final ApplicationEventPublisher events;
@@ -68,16 +66,18 @@ public class PostService {
 
 	private final PostAccess postAccess;
 
+	private final CirclePostService circlePosts;
+
+	private final PostInputRules rules;
+
 	private final InlineCommentKeeper commentKeeper;
 
 	/** The most slugs one save may name in PostInput.replacedMedia, as in be/apispec.yaml. */
-	private static final int REPLACED_MEDIA_MAX = 100;
-
 	public PostService(PostRepository postRepository, PostTemplateRepository templateRepository, SlugEncoder slugEncoder, UserService userService,
 			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
-			UserSettingRepository settingRepository, PostFieldRules fieldRules, Clock clock,
+			UserSettingRepository settingRepository, Clock clock,
 			ApplicationEventPublisher events, CirclePostViewers circlePostViewers, PostAccess postAccess,
-			InlineCommentKeeper commentKeeper, PostAuditor auditor) {
+			InlineCommentKeeper commentKeeper, PostAuditor auditor, CirclePostService circlePosts, PostInputRules rules) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.slugEncoder = slugEncoder;
@@ -87,13 +87,14 @@ public class PostService {
 		this.bookmarkService = bookmarkService;
 		this.socialService = socialService;
 		this.settingRepository = settingRepository;
-		this.fieldRules = fieldRules;
 		this.clock = clock;
 		this.events = events;
 		this.auditor = auditor;
 		this.circlePostViewers = circlePostViewers;
 		this.postAccess = postAccess;
 		this.commentKeeper = commentKeeper;
+		this.circlePosts = circlePosts;
+		this.rules = rules;
 	}
 
 	/** A published post to anyone; a draft or private one only to its author, to anyone else it is as if it did not exist. */
@@ -127,17 +128,24 @@ public class PostService {
 	@Transactional
 	public PostBody createPost(PostInput input, PostSource source) {
 		long authorId = this.userService.currentWriterId();
-		String slug = storedSlugOf(input);
+		String slug = rules.storedSlugOf(input);
 		if (this.postRepository.slugInUse(slug)) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
+		PostInputRules.requireStatusFitsPlace(input);
+		Membership membership = input.circleSlug() == null ? null : this.circlePosts.membershipToPublish(input.circleSlug(), authorId);
 		LocalDateTime now = siteNow();
 		Post post = Post.draftOf(authorId, input.title(), slug, input.content(), input.hashTags(), source, now);
 		post.signedAs(nickOf(authorId));
-		applyStatus(post, input, now);
+		if (membership == null) {
+			applyStatus(post, input, now);
+		}
 		Post saved = this.postRepository.save(post);
+		if (membership != null) {
+			this.circlePosts.linkNew(membership, authorId, saved, input.status(), now);
+		}
 		this.auditor.created(authorId, saved);
-		this.mediaService.discardUnused(authorId, replacedMediaOf(input));
+		this.mediaService.discardUnused(authorId, rules.replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		this.events.publishEvent(new PostSaved(saved.id()));
 		return this.postAccess.bodyOf(saved, authorId, null);
@@ -150,10 +158,13 @@ public class PostService {
 	 */
 	@Transactional
 	public PostBody updatePost(String slug, PostInput input, PostSource source) {
-		requireVersion(input);
+		rules.requireVersion(input);
+		if (input.circleSlug() != null) {
+			throw new InvalidPostException("circleSlug is only for creating a post");
+		}
 		Post post = this.postAccess.updatable(slug, input);
 		requireStatusReachable(post, input);
-		String newSlug = storedSlugOfUpdate(slug, input);
+		String newSlug = rules.storedSlugOfUpdate(slug, input);
 		if (this.postRepository.slugInUseExcept(newSlug, post.id())) {
 			throw new DuplicatePostSlugException(input.slug());
 		}
@@ -162,7 +173,7 @@ public class PostService {
 		}
 		long viewerId = this.userService.currentViewerId();
 		save(post, this.commentKeeper.keep(post, input), newSlug, source);
-		this.mediaService.discardUnused(viewerId, replacedMediaOf(input));
+		this.mediaService.discardUnused(viewerId, rules.replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		this.events.publishEvent(new PostSaved(post.id()));
 		return this.postAccess.bodyOf(post, viewerId, bookmarkIdOf(viewerId, post));
@@ -179,14 +190,8 @@ public class PostService {
 		if (post.type() != PostType.POST || post.status() != PostStatus.DRAFT) {
 			throw new InvalidPostException("Only a draft post can be changed: " + slug);
 		}
-		PostInput input = new PostInput(post.title(), slug, edit.apply(post.content()), null, null, null, baseVersion);
+		PostInput input = new PostInput(post.title(), slug, edit.apply(post.content()), null, null, null, baseVersion, null);
 		return updatePost(slug, input, source);
-	}
-
-	private void requireVersion(PostInput input) {
-		if (input.version() == null || input.version() < 0) {
-			throw new InvalidPostException("version is required");
-		}
 	}
 
 	private void save(Post post, PostInput input, String newSlug, PostSource source) {
@@ -236,11 +241,6 @@ public class PostService {
 		return viewerId == UserService.ANONYMOUS ? null : this.bookmarkService.bookmarkIdOf(viewerId, post.id());
 	}
 
-	/** The images the input names as replaced, none when it names none. Checked with the other fields; see requireValidFields. */
-	private List<String> replacedMediaOf(PostInput input) {
-		return input.replacedMedia() == null ? List.of() : input.replacedMedia();
-	}
-
 	/** A status the post's place does not allow is refused with 409, see {@link PostStatus#reachableIn}. */
 	private void requireStatusReachable(Post post, PostInput input) {
 		if (input.status() != null && !post.status().reachableIn(input.status(), this.circlePostViewers.isListed(post.id()))) {
@@ -258,42 +258,6 @@ public class PostService {
 	/** Now in KST, in whole seconds like the spec's date format. */
 	private LocalDateTime siteNow() {
 		return LocalDateTime.now(this.clock).truncatedTo(ChronoUnit.SECONDS);
-	}
-
-	/**
-	 * Like {@link #storedSlugOf}, except that a body slug equal to the path slug keeps the slug as it is stored without the
-	 * slug rules, so a row migrated from WordPress with an underscore or non-ASCII characters in its slug can still be updated.
-	 */
-	private String storedSlugOfUpdate(String pathSlug, PostInput input) {
-		if (input.slug() == null || !this.slugEncoder.encode(input.slug()).equals(this.slugEncoder.encode(pathSlug))) {
-			return storedSlugOf(input);
-		}
-		requireValidFields(input);
-		return this.slugEncoder.encode(pathSlug);
-	}
-
-	/** Checks the input against be/apispec.yaml and returns the slug in the stored form. */
-	private String storedSlugOf(PostInput input) {
-		requireValidFields(input);
-		return this.fieldRules.requireValidSlug(input.slug());
-	}
-
-	private void requireValidFields(PostInput input) {
-		this.fieldRules.requireValidTitle(input.title());
-		this.fieldRules.requireValidHashTags(input.hashTags());
-		requireValidStatus(input.status());
-		if (replacedMediaOf(input).size() > REPLACED_MEDIA_MAX) {
-			throw new InvalidPostException("replacedMedia names too many images: it is limited to " + REPLACED_MEDIA_MAX);
-		}
-		if (input.content() == null) {
-			throw new InvalidPostException("content is required");
-		}
-	}
-
-	private void requireValidStatus(PostStatus status) {
-		if (status != null && !status.settable()) {
-			throw new InvalidPostException("status must be draft or publish");
-		}
 	}
 
 }
