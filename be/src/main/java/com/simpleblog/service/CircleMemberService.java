@@ -29,7 +29,6 @@ import com.simpleblog.exception.CircleConflictException;
 import com.simpleblog.exception.CircleNotFoundException;
 import com.simpleblog.exception.InvalidCircleException;
 import com.simpleblog.repository.CircleMemberRepository;
-import com.simpleblog.repository.PostAclRepository;
 import com.simpleblog.repository.UserRepository;
 import com.simpleblog.repository.UserSettingRepository;
 import org.springframework.context.ApplicationEventPublisher;
@@ -58,8 +57,6 @@ public class CircleMemberService {
 
 	private final UserSettingRepository settingRepository;
 
-	private final PostAclRepository postAclRepository;
-
 	private final LikePattern likePattern;
 
 	private final Clock clock;
@@ -67,13 +64,12 @@ public class CircleMemberService {
 	private final ApplicationEventPublisher events;
 
 	public CircleMemberService(CircleMemberRepository memberRepository, CircleAccess access,
-			UserRepository userRepository, UserSettingRepository settingRepository, PostAclRepository postAclRepository,
+			UserRepository userRepository, UserSettingRepository settingRepository,
 			LikePattern likePattern, Clock clock, ApplicationEventPublisher events) {
 		this.memberRepository = memberRepository;
 		this.access = access;
 		this.userRepository = userRepository;
 		this.settingRepository = settingRepository;
-		this.postAclRepository = postAclRepository;
 		this.likePattern = likePattern;
 		this.clock = clock;
 		this.events = events;
@@ -149,7 +145,6 @@ public class CircleMemberService {
 			throw new CircleConflictException("The last Captain cannot leave or be removed; designate another Captain first");
 		}
 		this.memberRepository.delete(target);
-		this.postAclRepository.deleteOfMember(circleId, targetUserId);
 		this.events.publishEvent(AuditEvent.ofCircle(userId, circleId, AuditAction.MEMBER_REMOVE, targetUserId));
 	}
 

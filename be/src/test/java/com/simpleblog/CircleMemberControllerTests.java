@@ -144,12 +144,8 @@ class CircleMemberControllerTests {
 	}
 
 	@Test
-	void deletesTheGrantsOfALeavingMemberButKeepsThePosts() throws Exception {
-		this.jdbcTemplate.update("insert into tb_post_acl (POST_ID, CIRCLE_ID, USER_ID, PERMISSIONS) values (7, 1, 102, 'EDIT')");
+	void aRemovedMemberLosesTheCircle() throws Exception {
 		this.mockMvc.perform(delete(MEMBERS + "/102").with(editor()).with(csrf())).andExpect(status().isNoContent());
-		Integer grants = this.jdbcTemplate.queryForObject(
-				"select count(*) from tb_post_acl where CIRCLE_ID = 1 and USER_ID = 102", Integer.class);
-		org.assertj.core.api.Assertions.assertThat(grants).isZero();
 		this.mockMvc.perform(get("/public/api/v1/circles/team-alpha").with(editor())).andExpect(status().isNotFound());
 	}
 
@@ -213,16 +209,17 @@ class CircleMemberControllerTests {
 	}
 
 	@Test
-	void keepsThePostAclRowsWhenAShareChangeIsRefused() throws Exception {
-		this.jdbcTemplate.update("insert into tb_post_acl (POST_ID, CIRCLE_ID, USER_ID, PERMISSIONS) values (7, 1, 102, 'EDIT')");
-		List<Map<String, Object>> before = this.jdbcTemplate.queryForList(
-				"select POST_ID, CIRCLE_ID, USER_ID, PERMISSIONS from tb_post_acl order by POST_ID, USER_ID");
+	void keepsTheStoredGroupAndPermissionsWhenAShareChangeIsRefused() throws Exception {
+		List<Map<String, Object>> before = storedMemberOf(102);
 		this.mockMvc.perform(put(MEMBERS + "/102").with(captain()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"role\": \"CREW\", \"permissionGroup\": \"READER\", \"permissions\": [\"SHARE\"]}"))
 			.andExpect(status().isBadRequest());
-		List<Map<String, Object>> after = this.jdbcTemplate.queryForList(
-				"select POST_ID, CIRCLE_ID, USER_ID, PERMISSIONS from tb_post_acl order by POST_ID, USER_ID");
-		org.assertj.core.api.Assertions.assertThat(after).isEqualTo(before);
+		org.assertj.core.api.Assertions.assertThat(storedMemberOf(102)).isEqualTo(before);
+	}
+
+	private List<Map<String, Object>> storedMemberOf(long userId) {
+		return this.jdbcTemplate.queryForList(
+				"select ROLE, PERMISSION_GROUP, PERMISSIONS from tb_circle_member where CIRCLE_ID = 1 and USER_ID = ?", userId);
 	}
 
 }
