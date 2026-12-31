@@ -10,6 +10,7 @@ import {
   IconSitemap,
   IconTags,
   IconUser,
+  IconUsers,
   type TablerIcon,
 } from '@tabler/icons-react'
 
@@ -23,6 +24,7 @@ const MENU_ICONS = new Map<string, TablerIcon>([
   ['edit', IconEdit],
   ['sitemap', IconSitemap],
   ['user', IconUser],
+  ['users', IconUsers],
   ['briefcase', IconBriefcase],
   ['settings', IconSettings],
   ['login', IconLogin],
