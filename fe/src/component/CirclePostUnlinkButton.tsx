@@ -3,7 +3,7 @@ import { Button, confirm, Text } from 'design-system'
 import { UnlinkResult } from '../model/circlePostApi.ts'
 
 const UNLINK_QUESTION =
-  '이 글을 이 써클에서 해제할까요? 글은 지워지지 않으며, 다른 써클에도 연결되어 있지 않으면 초안이 됩니다.'
+  '이 글을 이 써클에서 해제할까요? 글은 지워지지 않습니다. 다른 써클에 연결되어 있지 않으면 써클 없는 초안이 되어, 작성자가 공개할 수 있게 됩니다.'
 
 /** The words for a failed unlink: a 403 and a 404 each say what went wrong. */
 const UNLINK_FAILURE_TEXT: Record<Exclude<UnlinkResult, typeof UnlinkResult.REMOVED>, string> = {
