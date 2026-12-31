@@ -839,7 +839,8 @@ paths:
         /public/api/v1/post/{slug}/comments) on every save, without a version change. A comment link of a comment the post has is kept
         when it is in the body; when it is missing, it is restored at the place where its `anchorText` is still found once in the same
         paragraph, and when no such place is found, the comment becomes a comment on the whole post (its `anchorUrl` is null and its
-        `anchorText` is kept). A comment link to no comment of the post is removed and its text kept; when the same link is in the body
+        `anchorText` is kept). A comment link to no comment of the post, or to one that is not shown (see the comments' GET), is removed
+        and its text kept, and such a comment is never restored; when the same link is in the body
         twice, the first one is kept.
       operationId: updatePost
       tags:
@@ -961,6 +962,122 @@ paths:
                 canEdit: false
         '404':
           description: No row in tb_post has this slug, or the row is a draft or private one of another author. The response body is not part of the contract.
+  /public/api/v1/post/{slug}/circle:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The current slug of the post, encoded as in the GET operation of /public/api/v1/post/{slug}.
+        schema:
+          type: string
+    put:
+      summary: Move a post to another circle
+      description: >
+        Moves a post of the signed-in user to the circle circleSlug, where the user holds PUBLISH; only the author may do it.
+        The result is a draft of that circle, so its members do not see it until the author publishes it, and the members of the
+        circle it leaves no longer see it. It keeps its slug, likes and history; co-editing takes the target circle's default. A post
+        of the type post can move when it is a circle post (draft or private) or a draft of no circle. With includeComments true
+        the threads stay; otherwise they are no longer shown and their comment links become plain text in the body (see the GET of
+        /public/api/v1/post/{slug}/comments). The move adds 1 to the version and records `modifiedSource` `editor`.
+        The checks run in this order: a post the requester cannot read, a page or a template is 404; another author's post is 403;
+        a circle that does not exist or the requester is not a member of is 404; a member without PUBLISH there is 403; a stale
+        version is 409 with the latest post; a published (public) post, a private post of no circle, a post in several circles and
+        a move to the circle the post is in are 409; includeComments true for a post in no circle is 400. A refused request
+        changes nothing.
+      operationId: movePost
+      tags:
+        - Posts
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostMoveInput'
+      responses:
+        '200':
+          description: The moved post, a draft of the target circle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostBody'
+        '400':
+          description: >
+            A required field is missing or of the wrong type, or includeComments is true for a post in no circle. The response body
+            is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, the requester is not the author, or lacks PUBLISH in the target
+            circle. The response body is not part of the contract.
+        '404':
+          description: >
+            No such post the requester can read, or no such circle the requester is a member of. The response body is not part of the
+            contract.
+        '409':
+          description: >
+            The version differs (the body is `PostConflict`, the latest post), or the post cannot move as it is (public, private in no
+            circle, in several circles, or already in the target circle; no response body). Nothing is saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostConflict'
+  /public/api/v1/post/{slug}/copies:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The current slug of the post, encoded as in the GET operation of /public/api/v1/post/{slug}.
+        schema:
+          type: string
+    post:
+      summary: Copy a post to a circle
+      description: >
+        Makes a new draft in the circle circleSlug from a post of the signed-in user, who must be its author and hold PUBLISH
+        there. The source is any own post of the type post, public ones included, and it does not change. The copy takes the title,
+        content and hash tags, has the new slug, starts with no likes and its own history, and takes the circle's default
+        co-editing. Image and diagram files are shared, not duplicated. With includeComments true the threads are copied with their
+        authors, times and resolved state under new anchor keys; otherwise the copy has no comments and its comment links become
+        plain text. The checks run in this order: a post the requester cannot read, a page or a template is 404; another author's
+        post is 403; a circle that does not exist or the requester is not a member of is 404; a member without PUBLISH there is
+        403; a slug that breaks the rule of PostInput, or includeComments true for a source in no circle, is 400; a target that is
+        a circle the source is already in, and a slug another post has, are 409. A refused request creates nothing.
+      operationId: createPostCopy
+      tags:
+        - Posts
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostCopyInput'
+      responses:
+        '201':
+          description: The new draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostSummary'
+        '400':
+          description: >
+            A required field is missing, the slug breaks the rule of PostInput, or includeComments is true for a source in no
+            circle. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: >
+            Signed in, but the request has no valid CSRF token, the requester is not the author, or lacks PUBLISH in the target
+            circle. The response body is not part of the contract.
+        '404':
+          description: >
+            No such post the requester can read, or no such circle the requester is a member of. The response body is not part of the
+            contract.
+        '409':
+          description: Another post has the slug, or the source is already in the target circle. The response body is not part of the contract.
   /public/api/v1/post/{slug}/version:
     get:
       summary: Read the version of a post
@@ -2422,7 +2539,8 @@ paths:
       description: >
         Returns the posts linked to the circle that have at least one like (tb_post_social_stat.social_count >= 1), for a
         signed-in member who holds VIEW. A draft is never included, not even for its author. Order: likes descending, then the shown
-        date (the publish date, or the creation date for a row never published) descending, then id descending. Each post is a summary with the card data (thumbnail and excerpt, as
+        date (the publish date, or the creation date for a row never published) descending, then id descending. Each post is a summary with
+        the card data (thumbnail and excerpt, as
         with view=card), likes and the requester's own liked; post content is not included. The answer differs per requester and
         is not cached (Cache-Control no-store). A visitor who is not signed in is answered 401; a non-member, or a slug no
         circle has, is answered 404.
@@ -2626,7 +2744,10 @@ paths:
         must be linked to a circle (see /public/api/v1/circles/{slug}/posts), and the requester must hold COMMENT in a circle it
         is linked to. A requester who is a member of none of the linked circles, and a post with no link, are answered 404; a
         member without COMMENT is answered 403. The comments of a draft
-        are its author's only: anyone else is answered 404. The query `resolved` keeps only the threads whose root is resolved (true) or not
+        are its author's only: anyone else is answered 404. Only comments made after the post was listed in the circle
+        (TB_CIRCLE_POST.LISTED_DATETIME, the earliest of its links) are shown; an earlier one is treated everywhere as not there
+        (404 to reply, resolve or locate), though it is not deleted. A move that leaves comments behind sets that time to the move;
+        a move or copy with comments keeps the source link's. The query `resolved` keeps only the threads whose root is resolved (true) or not
         resolved (false); left out, every thread is listed. A read does not change the post.
       operationId: listOfPostComments
       tags:
@@ -3660,13 +3781,15 @@ components:
         - POST_UPDATE
         - POST_PUBLISH
         - POST_UNPUBLISH
+        - POST_MOVE
+        - POST_COPY
         - POST_DELETE
         - POST_READ
         - COEDIT_CHANGE
         - COMMENT_CREATE
         - COMMENT_REPLY
         - COMMENT_RESOLVE
-      description: The action of an audit row (architecture-for-circle, #112). ROLE_CHANGE covers the Captain's appointment and removal. CIRCLE_UPDATE is a change of the name or the description (#117). CIRCLE_COEDIT_DEFAULT is a change of the circle's default co-editing, for the posts linked after it; the posts do not change (#120). POST_UNPUBLISH is a circle post taken back to draft. Creating, editing and reading a draft are not recorded for any circle (#141).
+      description: The action of an audit row (architecture-for-circle, #112). ROLE_CHANGE covers the Captain's appointment and removal. CIRCLE_UPDATE is a change of the name or the description (#117). CIRCLE_COEDIT_DEFAULT is a change of the circle's default co-editing, for the posts linked after it; the posts do not change (#120). POST_UNPUBLISH is a circle post taken back to draft. Creating, editing and reading a draft are not recorded for any circle (#141). POST_MOVE and POST_COPY are recorded for the circle the post leaves or comes from and for the target circle, without the other circle's name or the post title (#142).
     AuditLog:
       type: object
       required:
@@ -4049,6 +4172,43 @@ components:
             circleSlug:
               type: string
               description: Optional. The slug of the circle the post is created in; left out for a post of no circle.
+    PostMoveInput:
+      type: object
+      required:
+        - circleSlug
+        - includeComments
+        - version
+      properties:
+        circleSlug:
+          type: string
+          description: The circle to move the post to.
+        includeComments:
+          type: boolean
+          description: Whether the comment threads go with the post.
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The `PostBody.version` the client read.
+    PostCopyInput:
+      type: object
+      required:
+        - circleSlug
+        - slug
+        - includeComments
+      properties:
+        circleSlug:
+          type: string
+          description: The circle the copy is made in.
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: '^[A-Za-z0-9-]+$'
+          description: The slug of the copy, under the rule of PostInput.slug.
+        includeComments:
+          type: boolean
+          description: Whether the comment threads are copied.
     PostUpdate:
       description: The body of updating a post. It is `PostInput` with the version the client read.
       allOf:
