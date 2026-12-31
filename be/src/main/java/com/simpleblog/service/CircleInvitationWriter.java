@@ -69,7 +69,8 @@ public class CircleInvitationWriter {
 				CircleInvitation.of(circle.id(), email, CircleInvitationTokens.hashOf(token), inviterId, now));
 		this.events.publishEvent(AuditEvent.ofCircle(inviterId, circle.id(), AuditAction.MEMBER_INVITE, null));
 		return new PendingInvitation(new CircleInvitationInfo(email, saved.expiresDatetime()),
-				new CircleInvitationMail(email, circle.name(), circle.description(), nickOf(inviterId), token));
+				new CircleInvitationMail(email, circle.name(), circle.description(), nickOf(inviterId), token,
+					saved.expiresDatetime()));
 	}
 
 	private String nickOf(long userId) {
