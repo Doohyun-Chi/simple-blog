@@ -3,12 +3,17 @@ import { StatusMessage } from '../component/StatusMessage.tsx'
 import { UserSettingForm } from '../component/UserSettingForm.tsx'
 import { returnToOf } from '../model/returnTo.ts'
 import { returnPathOf } from '../model/route.ts'
+import { homePathOf, storedSelectedCircle } from '../model/selectedCircle.ts'
 import { userSetting } from '../model/userApi.ts'
 import { useRemote } from '../model/useRemote.ts'
 
-/** Goes back to the page the visitor came from, loading it afresh so the header shows the saved titles. */
+/**
+ * Goes back to the page the visitor came from, loading it afresh so the header shows the saved titles; with no page of this site
+ * to return to, the selected circle's main page or home (#149).
+ */
 function leave() {
-  window.location.assign(returnPathOf(document.referrer, window.location.origin))
+  const target = returnPathOf(document.referrer, window.location.origin)
+  window.location.assign(target === '/' ? homePathOf(storedSelectedCircle()) : target)
 }
 
 /** After a save, the page the sign-in started from (`returnTo`) when there is a valid one, else back as before (fe/DESIGN.md, D-3). */
