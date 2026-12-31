@@ -136,12 +136,8 @@ public class CirclePostCopier {
 		LocalDateTime since = this.commentAccess.shownSince(source);
 		return this.commentRepository.listOfCommentsOf(source.id()).stream()
 			.filter((comment) -> comment.parentId() == null)
-			.filter((comment) -> isShown(comment, since))
+			.filter((comment) -> InlineCommentAccess.isShown(comment, since))
 			.toList();
-	}
-
-	private static boolean isShown(PostInlineComment comment, LocalDateTime since) {
-		return since != null && comment.createdAt().isAfter(since);
 	}
 
 	private Map<String, String> newKeysOf(List<PostInlineComment> roots) {
@@ -172,7 +168,7 @@ public class CirclePostCopier {
 		}
 		LocalDateTime since = this.commentAccess.shownSince(source);
 		this.commentRepository.listOfCommentsOf(source.id()).stream()
-			.filter((reply) -> reply.parentId() != null && rootIds.containsKey(reply.parentId()) && isShown(reply, since))
+			.filter((reply) -> reply.parentId() != null && rootIds.containsKey(reply.parentId()) && InlineCommentAccess.isShown(reply, since))
 			.forEach((reply) -> this.commentRepository.save(PostInlineComment.copyOf(copyId, null, rootIds.get(reply.parentId()), reply)));
 	}
 

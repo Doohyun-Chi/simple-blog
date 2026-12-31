@@ -89,7 +89,7 @@ public class InlineCommentService {
 		Post post = this.access.readable(slug, this.userService.currentViewerId());
 		LocalDateTime since = this.access.shownSince(post);
 		List<PostInlineComment> all = this.commentRepository.listOfCommentsOf(post.id()).stream()
-				.filter((comment) -> isShown(comment, since)).toList();
+				.filter((comment) -> InlineCommentAccess.isShown(comment, since)).toList();
 		long viewerId = this.userService.currentViewerId();
 		List<CommentThread> threads = all.stream().filter((comment) -> comment.parentId() == null)
 				.filter((root) -> resolved == null || root.resolved() == resolved)
@@ -161,17 +161,12 @@ public class InlineCommentService {
 
 	private PostInlineComment rootOf(Post post, long commentId) {
 		PostInlineComment found = this.commentRepository.findByIdAndPostId(commentId, post.id())
-				.filter((comment) -> isShown(comment, this.access.shownSince(post)))
+				.filter((comment) -> InlineCommentAccess.isShown(comment, this.access.shownSince(post)))
 				.orElseThrow(() -> new CommentNotFoundException(commentId));
 		if (found.parentId() != null) {
 			throw new InvalidCommentException("A reply cannot take a reply: answer the root comment " + found.parentId() + " instead.");
 		}
 		return found;
-	}
-
-	/** Only a comment made after the post was listed in a circle is shown; see {@link InlineCommentAccess#shownSince}. */
-	private static boolean isShown(PostInlineComment comment, LocalDateTime since) {
-		return since != null && comment.createdAt().isAfter(since);
 	}
 
 	private static void requireCreateInput(CommentInput input) {
@@ -213,7 +208,7 @@ public class InlineCommentService {
 				.orElseThrow(() -> new CommentNotFoundException(anchorKey));
 		Post post = this.postRepository.findById(root.postId()).orElseThrow(() -> new CommentNotFoundException(anchorKey));
 		this.access.readable(post, viewerId);
-		if (!isShown(root, this.access.shownSince(post))) {
+		if (!InlineCommentAccess.isShown(root, this.access.shownSince(post))) {
 			throw new CommentNotFoundException(anchorKey);
 		}
 		return new CommentLocation(post.slug(), root.id());

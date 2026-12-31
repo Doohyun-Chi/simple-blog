@@ -7,6 +7,7 @@ import java.util.Optional;
 import com.simpleblog.entity.CircleMember;
 import com.simpleblog.entity.CirclePermission;
 import com.simpleblog.entity.Post;
+import com.simpleblog.entity.PostInlineComment;
 import com.simpleblog.entity.PostStatus;
 import com.simpleblog.exception.CircleForbiddenException;
 import com.simpleblog.exception.PostNotFoundException;
@@ -55,6 +56,11 @@ public class InlineCommentAccess {
 	 */
 	public LocalDateTime shownSince(Post post) {
 		return this.linkRepository.listedSinceOf(post.id()).orElse(null);
+	}
+
+	/** Whether a comment is shown: made after {@code since}, the time the post was listed; a comment made at or before it is not there. */
+	public static boolean isShown(PostInlineComment comment, LocalDateTime since) {
+		return since != null && comment.createdAt().isAfter(since);
 	}
 
 	/** The post, already read: the same rights as {@link #readable(String, long)}. */
