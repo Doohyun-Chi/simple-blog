@@ -422,26 +422,75 @@ Revoke된 키는 서버에서 자동 업데이트하고 별도로 저장할 필�
 
 ## 써클 (Circle)
 써클은 팀 단위의 글 공간이다. 로그인한 사용자만 쓸 수 있고, 방문자에게는 로그인 화면을 보인다(`SignInGate`). 비멤버가 보는 써클은 없는 것과 같다(404).
-API는 `be/apispec.yaml`의 `/public/api/v1/circles`를 따른다.
+API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `architecture-for-circle`(Decision Log)이 정본이다.
 
 ### 화면과 경로
 - `/circle`: 내가 속한 써클 목록과 `새 써클` 입력. 목록은 이름 순이며, 각 항목은 써클 화면으로 이동한다.
-- `/circle/{slug}`: 일반(General). 이름, 설명, 공동 편집 기본값을 보여 준다. Captain만 이름, 설명, 공동 편집 기본값을 바꿀 수 있다.
-- `/circle/{slug}/members`: 멤버십(Membership). 멤버의 닉네임, Role, Permission Group, 추가 권한을 보여 준다.
+- `/circle/{slug}`: 일반(General). 이름, 설명, 공동 편집 기본값과 추가, 초대, 탈퇴.
+- `/circle/{slug}/members`: 멤버십(Membership). 멤버 목록만 둔다.
+- `/circle/{slug}/posts`: 글. 써클에 연결된 글 목록.
+- `/circle/{slug}/audit`: 감사 로그. Captain 전용이며, 다른 멤버가 이 주소를 열면 일반 탭을 보인다.
+- `/circle/gate?token=...`: 초대 메일의 참여 링크.
 
-두 화면은 같은 상단 탭(일반, 멤버십)으로 오간다. Crew는 조회만 한다.
+써클 화면은 같은 상단 탭(일반, 멤버십, 글, 감사 로그)으로 오간다. `감사 로그` 탭은 Captain에게만 그린다. Crew는 설정을 조회만 한다.
+써클 화면에는 사이드바를 보이지 않는다.
+
+### 화면 규칙
+- 입력 요소는 디자인 시스템의 `Select`, `TextArea`, `Checkbox`를 쓰고, 색과 선은 `--ds-*` 토큰만 쓴다.
+- 써클 탭은 첫 화면 탭(`HomeTabs`)과 같은 모양이다. 링크에 브라우저 기본색을 쓰지 않는다.
+- 일반, 새 써클, 추가, 초대 폼은 왼쪽 정렬에 최대 폭 40rem이다. 글 목록과 감사 로그는 전체 폭이다.
+- 추가, 초대, 탈퇴는 일반 탭에만 둔다.
+
+### 사이드바의 써클 목록
+사이드바가 있는 화면에서 최근 글 탭 위에 내가 속한 써클을 보인다. 맨 위 `전체`는 메인 목록으로 가고, 각 써클은 `/circle/{slug}/posts`로 간다.
+선택 상태는 URL로만 정하며 강조해 보인다. 익명 사용자와 써클이 없는 사용자에게는 보이지 않는다.
 
 ### 새 써클
-`새 써클` 입력은 slug(영문, 숫자, `-`만 쓰며 만든 뒤에는 바꿀 수 없다), 이름(1~128자), 설명(선택, 1024자 이내), 공동 편집 기본값(기본 꺼짐)을 받는다. `만들기`를 누르면 써클을 만들고
-그 써클의 일반 화면으로 이동한다. 만든 사람은 Captain이 된다. 사용자 초대(이메일)는 이 단계에 없다(1b).
+`새 써클` 입력은 slug(영문, 숫자, `-`만 쓰며 만든 뒤에는 바꿀 수 없다), 이름(1~128자), 설명(선택, 1024자 이내), 공동 편집 기본값(기본 꺼짐)을 받는다.
+`만들기`를 누르면 써클을 만들고 그 써클의 일반 화면으로 이동한다. 만든 사람은 Captain이 된다.
 
-### 권한에 따른 표시
+### 일반 탭
 - 이름, 설명, 공동 편집 기본값 편집 영역과 `저장`은 Captain에게만 보인다.
-- `멤버 추가` 입력(닉네임 검색 후 추가)은 ADD 권한이 있는 멤버에게만 보인다. 검색은 2자 이상이며, 결과는 닉네임만 보여 준다. 추가된 사람은 Crew, 그룹은 EDITOR로 들어간다.
+- `멤버 추가`(닉네임 검색 후 추가)는 ADD 권한이 있는 멤버에게만 보인다. 검색은 2자 이상이며, 결과는 닉네임만 보인다. 추가된 사람은 Crew, 그룹은 EDITOR다.
+- `초대`는 INVITE 권한이 있는 멤버에게만 보인다. 이메일을 쉼표로 나누어 최대 20개 입력한다. 보낸 주소와 만료 시각을 보인다.
+  메일 발송에 실패하면(503) 안내하고 `다시 보내기`를 둔다.
+- `탈퇴`는 모든 멤버에게 보인다. 확인을 받은 뒤 처리하고 써클 목록으로 이동한다. 마지막 Captain은 탈퇴할 수 없고,
+  다른 멤버를 Captain으로 지정하라는 안내를 보인다.
+
+### 멤버십 탭
+- 멤버의 닉네임, Role, Permission Group, 추가 권한을 보인다. 이메일은 Captain 화면에만 보이며, 응답에 없으면 칸을 비운다.
 - 멤버의 `추방`은 REMOVE 권한이 있는 멤버에게만 보인다.
-- 멤버 행의 Role, Permission Group, 추가 권한 편집과 `Captain 지정`은 Captain에게만 보인다. Captain을 Crew로 바꾸면 서버가 EDITOR와 빈 추가 권한으로 저장하고, 화면은 응답 값을 그대로 보여 준다.
-- 이메일은 Captain 화면에만 보인다. 응답에 이메일이 없으면 칸을 비워 둔다.
-- `탈퇴`는 모든 멤버에게 보인다. 마지막 Captain은 탈퇴할 수 없고, 그때는 다른 멤버를 Captain으로 지정하라는 안내를 보인다.
+- Role, Permission Group, 추가 권한 편집과 `Captain 지정`은 Captain에게만 보인다. Captain을 Crew로 바꾸면 서버가 EDITOR와 빈 추가 권한으로
+  저장하고, 화면은 응답 값을 그대로 보인다.
+
+### 초대 참여 (`/circle/gate`)
+로그인하지 않았으면 로그인한 뒤 돌아와 수락한다. 결과(만료 또는 사용됨, 초대받은 이메일과 다른 계정, 이미 멤버, 없는 초대)는 각각 문장으로 알린다.
+
+### 글 탭과 글 게시
+- 글 탭은 써클의 게시 글과 비공개 글을 최신순으로 보이고, 더 보기로 잇는다. PUBLISH 권한이 있으면 `이 써클에 글 쓰기`를 둔다.
+- 연결 해제는 글의 작성자 또는 PUBLISH 권한이 있는 멤버에게 보인다.
+- 편집기에서는 저장한 글을 써클에 게시할 수 있다. 게시 대상의 기본값은 선택한 써클이며, 새 글을 만들 때 자동으로 연결하지는 않는다.
+  써클에 연결된 글의 상태는 잠그고 그 이유를 보인다.
+- `공동 편집 허용`은 써클 하나에 연결된 글의 작성자에게만 보인다.
+
+### 감사 로그 탭
+- 표의 열은 시각(KST), 누가, 어떻게(웹, MCP), 무엇, 대상(글 제목 또는 멤버 이름, 없으면 비움)이다.
+- `누가`는 멤버 닉네임이다. 에이전트는 닉네임과 MCP 키 끝 6자리를 함께 보인다. 이름을 모르면 `사용자` 또는 `에이전트`로 보인다.
+- `무엇`의 한글 표시명은 `component/circleAuditLabels.ts`가 정본이다(#123).
+- 필터는 기간(시작, 끝, KST 날짜)과 동작(선택)이다. 기본은 최근 30일이며 50건씩 더 본다. 기록을 고치는 화면은 없다.
+
+### 인라인 댓글
+규칙의 정본은 설계 글의 "글보기 인라인 코멘트 노출"과 Decision #95~#108이다.
+- 글보기: 본문에서 텍스트를 선택하면 아이콘이 나타나고, 누르면 우측 열에 입력 패널을 연다. 입력 중에는 선택한 텍스트를 계속 강조한다.
+  댓글이 있는 텍스트는 하이라이트하고, 선택하면 우측 열에 스레드를 보인다. 좁은 화면에서는 우측 열이 본문 아래로 간다.
+- 아이콘은 본문 안의 선택에만 보인다. 제목, 코드 블록, Mermaid, 일반 링크, 여러 문단에 걸친 선택에는 보이지 않는다.
+  기존 댓글과 겹치면 입력 전에 "이미 댓글이 달린 텍스트와 겹칩니다. 그 댓글의 답글로 남겨 주세요."로 안내한다.
+  글이 바뀐 409는 "글이 바뀌었습니다. 새로고침한 뒤 다시 선택해 주세요."로 안내한다.
+- 도구 줄 오른쪽 끝의 `토론 (N)`은 본문 순서의 댓글 목록 레이어를 연다. 항목을 누르면 레이어를 닫고 그 텍스트로 이동한다.
+- 답글은 한 단계다. 답글 입력창(높이 8em)은 스레드 하단에 항상 보인다. 댓글과 답글에 마우스를 올리면 텍스트 옆에 답글 아이콘이 나타나고,
+  누르면 그 내용을 `> ` 인용으로 입력창에 넣는다. 인용은 인용 블록으로 그린다. `답글 달기`(왼쪽)와 `해결`(오른쪽)은 같은 줄이다.
+- 긴 스레드는 우측 열 안에서 스크롤하고, 입력창과 버튼 줄은 하단에 고정한다. 입력창은 툴바 없이 두며 Cmd/Ctrl+Enter로 등록한다.
+- 편집기: 댓글 링크를 하이라이트해 보인다. 편집기에서는 댓글을 달지 않는다.
 
 ### 오류 표시
 - 409 (같은 slug, 이미 멤버, 마지막 Captain): 입력 근처에 문장으로 알린다. 화면을 닫지 않는다.
@@ -453,14 +502,22 @@ API는 `be/apispec.yaml`의 `/public/api/v1/circles`를 따른다.
 | --- | --- |
 | 목록 | `GET /public/api/v1/circles` (listOfCircles) |
 | 새 써클 | `POST /public/api/v1/circles` (createCircle) |
-| 일반 조회 | `GET /public/api/v1/circles/{slug}` (showCircle) |
-| 일반 저장 | `PUT /public/api/v1/circles/{slug}` (updateCircle) |
+| 일반 조회, 저장 | `GET`, `PUT /public/api/v1/circles/{slug}` (showCircle, updateCircle) |
 | 멤버 목록 | `GET /public/api/v1/circles/{slug}/members` (listOfCircleMembers) |
 | 후보 검색 | `GET /public/api/v1/circles/{slug}/member-candidates?q=` (listOfMemberCandidates) |
 | 멤버 추가 | `POST /public/api/v1/circles/{slug}/members` (addCircleMember) |
 | 멤버 변경 | `PUT /public/api/v1/circles/{slug}/members/{userId}` (updateCircleMember) |
-| 추방, 탈퇴 | `DELETE /public/api/v1/circles/{slug}/members/{userId}` (removeCircleMember) |
+| 추방 | `DELETE /public/api/v1/circles/{slug}/members/{userId}` (removeCircleMember) |
+| 탈퇴 | `DELETE /public/api/v1/circles/{slug}/members/me` (leaveCircle) |
+| 초대 | `POST /public/api/v1/circles/{slug}/invitations` (createCircleInvitations) |
+| 초대 수락 | `POST /public/api/v1/circle-invitations/{token}/membership` (acceptCircleInvitation) |
+| 글 목록, 게시 | `GET`, `POST /public/api/v1/circles/{slug}/posts` (listOfCirclePosts, createCirclePost) |
+| 공동 편집, 연결 해제 | `PUT`, `DELETE /public/api/v1/circles/{slug}/posts/{postId}` (setCircleCoedit, deleteCirclePost) |
+| 감사 로그 | `GET /public/api/v1/circles/{slug}/audit-logs` (listOfCircleAuditLogs) |
+| 댓글 목록, 등록 | `GET`, `POST /public/api/v1/post/{slug}/comments` (listOfPostComments, createPostComment) |
+| 답글 | `POST /public/api/v1/post/{slug}/comments/{commentId}/replies` (createCommentReply) |
+| 해결 | `PUT /public/api/v1/post/{slug}/comments/{commentId}` (updateCommentResolved) |
+| 댓글 링크 | `GET /public/api/v1/comments/{anchorKey}` (locateComment) |
 
-### 이번 단계에서 하지 않는 것
-- 메뉴의 `Circle` 항목(써클을 고른 뒤 보이는 메뉴). 화면은 경로로 직접 연다.
-- 이메일 초대와 초대 토큰(1b), 글 게시, 공동 편집, 인라인 댓글, 감사 로그, 글 단위 SHARE.
+### 하지 않는 것
+- 글 단위 SHARE, 알림.
