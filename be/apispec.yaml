@@ -814,8 +814,9 @@ paths:
         A post belongs to one circle or to none (decided at creation), so its status moves only between draft and private for a
         circle post, and between draft and publish for a post in no circle: publish on a circle post, and a change to private on a
         post in no circle, are 409. A status equal to the stored one passes. Only the author may change the status of a circle
-        post, and changing it to private needs PUBLISH now in every circle the post is linked to (403 otherwise). Changing it to
-        draft needs no permission and keeps the circle link and the comments. A circle post that is a draft is its author's only:
+        post, and changing it to private needs PUBLISH now in its circle (403 otherwise). Changing it to draft needs no permission
+        and keeps the circle link and the comments. A post linked to several circles cannot be unpublished: draft is 409 until it
+        is unlinked down to one circle. A circle post that is a draft is its author's only:
         anyone else is answered 404. The body takes no circleSlug: one is answered 400.
         If the body slug differs from the path slug, the post is renamed; the old slug no longer resolves, and the new slug
         must follow the slug rule of PostInput; the post_slug of the bookmarks of the post follows it. A body slug equal to the path slug keeps the slug as it is, whatever
@@ -2420,9 +2421,8 @@ paths:
       summary: List the posts of a circle its readers like most
       description: >
         Returns the posts linked to the circle that have at least one like (tb_post_social_stat.social_count >= 1), for a
-        signed-in member who holds VIEW; a draft only to its author. Order: likes descending, then the shown date (the publish date, or the
-        creation date for
-        a row never published) descending, then id descending. Each post is a summary with the card data (thumbnail and excerpt, as
+        signed-in member who holds VIEW. A draft is never included, not even for its author. Order: likes descending, then the shown
+        date (the publish date, or the creation date for a row never published) descending, then id descending. Each post is a summary with the card data (thumbnail and excerpt, as
         with view=card), likes and the requester's own liked; post content is not included. The answer differs per requester and
         is not cached (Cache-Control no-store). A visitor who is not signed in is answered 401; a non-member, or a slug no
         circle has, is answered 404.
