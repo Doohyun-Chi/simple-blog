@@ -93,3 +93,10 @@
   padding: 1rem;
   background: var(--ds-color-bg-canvas);
 }
+
+/* A comment link in the body looks as it does in the reader, so the texts that have comments stand out while editing. */
+.post-editor-content a[href*='/comment/'] {
+  background-color: rgb(255 226 120 / 0.45);
+  border-radius: 2px;
+  text-decoration-color: rgb(190 140 20);
+}
