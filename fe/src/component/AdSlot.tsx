@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import { type AdPosition, adUnitOf, fillAd, loadAdScript } from '../model/adsense.ts'
+import { AsideShown } from '../model/asideShown.ts'
 import './AdSlot.css'
 
 interface AdSlotProps {
@@ -15,14 +16,16 @@ export function AdSlot({ position }: AdSlotProps) {
   const element = useRef<HTMLModElement>(null)
   const requested = useRef<HTMLModElement | null>(null)
   const client = unit?.client
+  // In the info area, an ad waits until the area is on screen: a hidden area has no width to fill, and pushing there fails.
+  const visible = useContext(AsideShown)
   useEffect(() => {
     // The script marks an element as filled only after it loads, so remember the request here to push once per element.
-    if (client !== undefined && element.current !== null && requested.current !== element.current) {
+    if (visible && client !== undefined && element.current !== null && requested.current !== element.current) {
       requested.current = element.current
       loadAdScript(client)
       fillAd(element.current)
     }
-  }, [client])
+  }, [client, visible])
   if (unit === null) {
     return null
   }

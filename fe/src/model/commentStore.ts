@@ -23,6 +23,7 @@ let reading: Reading | null = null
 let revision = 0
 let bodyRevision = 0
 let draftCount = 0
+let picks = 0
 const listeners = new Set<() => void>()
 
 function publish() {
@@ -38,11 +39,19 @@ function subscribe(listener: () => void): () => void {
 
 /** Selects the thread (its root comment's id) shown in the right column, or none; it also closes a draft. */
 export function selectThread(threadId: number | null) {
-  if (selected !== threadId || draft !== null) {
-    selected = threadId
-    draft = null
-    publish()
+  if (threadId !== null) {
+    picks += 1
+  } else if (selected === null && draft === null) {
+    return
   }
+  selected = threadId
+  draft = null
+  publish()
+}
+
+/** Counts every pick of a thread or a text, even of the thread already selected, so each pick can show the right column again. */
+export function useSelectionPicks(): number {
+  return useSyncExternalStore(subscribe, () => picks)
 }
 
 export function useSelectedThread(): number | null {
@@ -52,6 +61,7 @@ export function useSelectedThread(): number | null {
 /** Opens a comment on the picked text in the right column; it closes the selected thread. */
 export function openDraft(anchorText: string, range: Range | null) {
   draftCount += 1
+  picks += 1
   selected = null
   draft = { id: draftCount, anchorText, range }
   publish()

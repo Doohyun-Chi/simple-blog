@@ -1,6 +1,7 @@
 import { IconLayoutSidebarRightCollapse, IconLayoutSidebarRightExpand } from '@tabler/icons-react'
 import { IconButton } from 'design-system'
 import { type ReactNode, useEffect, useRef } from 'react'
+import { AsideShown } from '../model/asideShown.ts'
 import { useAsideShown } from '../model/useAsideShown.ts'
 import './AsideArea.css'
 
@@ -25,7 +26,9 @@ export function AsideArea({ children }: { children: ReactNode }) {
   return (
     <>
       <aside className="contents-aside" aria-label="최근 글" hidden={!shown}>
-        <div className="contents-aside-content">{mounted && children}</div>
+        <div className="contents-aside-content">
+          <AsideShown value={shown}>{mounted && children}</AsideShown>
+        </div>
         {withButtons && (
           <div className="contents-aside-toggle">
             <IconButton ref={hideButton} className="aside-hide" icon={IconLayoutSidebarRightCollapse} label="정보 영역 숨기기"
