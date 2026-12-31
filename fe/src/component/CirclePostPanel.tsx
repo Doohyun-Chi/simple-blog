@@ -25,7 +25,7 @@ export function CirclePostPanel({ slug, circle }: CirclePostPanelProps) {
   return (
     <section className="circle-posts" aria-label="써클의 글">
       {showsWriteInCircle(circle) && (
-        <Button onClick={() => window.location.assign(writeInCirclePath(slug))}>이 써클에 글 쓰기</Button>
+        <Button className="circle-post-write" onClick={() => window.location.assign(writeInCirclePath(slug))}>이 써클에 글 쓰기</Button>
       )}
       {feed.posts.length === 0 && <StatusMessage>이 써클에 연결된 글이 없습니다.</StatusMessage>}
       <ol className="circle-post-rows">
