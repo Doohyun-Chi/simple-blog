@@ -934,7 +934,6 @@ paths:
                 modified: '2026-11-05T09:45:11'
                 hashTags: 경영,KPI,조직
                 canEdit: false
-                canLike: true
         '404':
           description: No row in tb_post has this slug, or the row is a draft or private one of another author. The response body is not part of the contract.
   /public/api/v1/post/{slug}/version:
@@ -1053,7 +1052,7 @@ paths:
         requester likes it. With issuedKey, also whether the request that got that key (see the POST and DELETE of this
         path) has been applied: the frontend polls this every 0.5 seconds, three times at most, after asking. Anyone may
         read it, of any post they may read (see `GET /public/api/v1/post/{slug}`); an anonymous visitor never likes a post.
-        This includes a member who holds VIEW of a circle the post is linked to, for that private post.
+        A private post may be read, and so liked, by its author and by a member who holds VIEW of a circle it is linked to.
       operationId: postLike
       tags:
         - Likes
@@ -1090,9 +1089,11 @@ paths:
     post:
       summary: Like a post
       description: >
-        Asks to like, as the signed-in user, a published post or template, or a private post linked to a circle where the user
-        holds VIEW. The right is checked when the request is made. A like stays when the member leaves the circle or the post is
-        unlinked, and it counts if the post is published later. The request is not applied at once: it is queued with a key
+        Asks to like, as the signed-in user, a post or template the user may read that is not a draft: a published one; a private
+        one linked to a circle, for a member who holds VIEW there and for its author, also after the author left the circle; a
+        private one in no circle, for its author. Pages cannot be liked. The right is checked when the request is made. A like
+        stays when the member leaves the circle or the post is unlinked, and it counts if the post is published later.
+        The request is not applied at once: it is queued with a key
         issued for it (a random UUID), and one consumer applies the queued requests one at a time, so that the count of a
         post is never changed by two at once. Liking a post the user already likes changes nothing. A request older than
         one already applied for the same user and post is ignored. Send the request with credentials (cookies) and the
@@ -1126,9 +1127,8 @@ paths:
             The response body is not part of the contract.
         '404':
           description: >
-            No post with this slug can be liked by the requester: only a published post or template, or a private post linked to a
-            circle where the requester holds VIEW. Drafts, pages and other private posts cannot. The response body is not part
-            of the contract.
+            No post with this slug can be liked by the requester: it is a draft or a page, or the requester may not read it. The
+            response body is not part of the contract.
     delete:
       summary: Cancel the like of a post
       description: >
@@ -1165,9 +1165,8 @@ paths:
             The response body is not part of the contract.
         '404':
           description: >
-            No post with this slug can be liked by the requester: only a published post or template, or a private post linked to a
-            circle where the requester holds VIEW. Drafts, pages and other private posts cannot. The response body is not part
-            of the contract.
+            No post with this slug can be liked by the requester: it is a draft or a page, or the requester may not read it. The
+            response body is not part of the contract.
   /public/api/v1/templates:
     get:
       summary: List the templates the signed-in user may write from
@@ -4082,7 +4081,6 @@ components:
         - canEdit
         - canEditBody
         - canManage
-        - canLike
         - author
         - bookmarkId
         - version
@@ -4185,15 +4183,6 @@ components:
             circle the post is linked to. false for an anonymous visitor. canEdit is unchanged and still means the author.
           examples:
             - false
-        canLike:
-          type: boolean
-          description: >
-            Whether the client shows the like button for this row. true for a published post or template, for every requester
-            including an anonymous visitor (who is sent to sign in when pressing it). true for a private post linked to a circle
-            where the requester holds VIEW. false otherwise: a draft, a page, any other private post, and so also the author of
-            a private post who left its circle.
-          examples:
-            - true
         allowCoedit:
           type: boolean
           description: >
