@@ -46,7 +46,7 @@ function SelectedThread({ slug, canResolve, threadId, fallback }: {
   }
   return (
     <section className="comment-aside" aria-label="선택한 댓글">
-      <Button size="sm" variant="ghost" onClick={() => selectThread(null)}>목록으로</Button>
+      <Button className="comment-aside-back" size="sm" variant="ghost" onClick={() => selectThread(null)}>목록으로</Button>
       <CommentThreadView slug={slug} thread={thread} canResolve={canResolve} onChanged={reload} />
     </section>
   )

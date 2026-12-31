@@ -1,3 +1,9 @@
+.circle-posts {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .circle-post-rows {
   margin: 0;
   padding: 0;

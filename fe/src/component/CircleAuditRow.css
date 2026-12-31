@@ -4,5 +4,10 @@
   gap: 12px;
   align-items: baseline;
   padding: 8px 0;
-  border-bottom: 1px solid var(--border-color, #ddd);
+  border-bottom: 1px solid var(--ds-color-border-default);
+}
+
+.circle-audit-head {
+  font-weight: 600;
+  color: var(--ds-color-text-tertiary);
 }

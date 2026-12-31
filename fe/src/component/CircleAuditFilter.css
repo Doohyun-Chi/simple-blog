@@ -10,3 +10,9 @@
   flex-direction: column;
   gap: 4px;
 }
+
+/* The date inputs and the select share one height, so their labels line up. */
+.circle-audit-filter .ds-control {
+  box-sizing: border-box;
+  height: 2.25rem;
+}

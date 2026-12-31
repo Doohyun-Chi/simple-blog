@@ -4,12 +4,38 @@
   gap: 1rem;
 }
 
+/* The circle's tabs, shaped like the front page's tabs: plain text on a hairline, the chosen one underlined in the accent colour. */
 .circle-tabs {
   display: flex;
-  gap: 1rem;
+  gap: 1.5em;
+  margin: 0 0 1em;
+  border-bottom: 1px solid var(--ds-color-border-default);
 }
 
-.circle-tabs a[aria-current='page'] {
+.circle-tabs > a {
+  margin-bottom: -1px;
+  padding: 0.4em 0.2em;
+  border-bottom: 2px solid transparent;
   font-weight: 600;
-  text-decoration: underline;
+  color: var(--ds-color-text-tertiary);
+  text-decoration: none;
+}
+
+.circle-tabs > a[aria-current='page'] {
+  color: var(--ds-color-accent-text);
+  border-bottom-color: var(--ds-color-accent-default);
+  box-shadow: 0 3px 5px -2px color-mix(in srgb, var(--ds-color-accent-default) 55%, transparent);
+}
+
+/* On a phone the tabs share the width, each at least 44px tall. */
+@media (max-width: 45em) {
+  .circle-tabs {
+    gap: 0;
+  }
+
+  .circle-tabs > a {
+    flex: 1 1 0;
+    min-height: 44px;
+    text-align: center;
+  }
 }

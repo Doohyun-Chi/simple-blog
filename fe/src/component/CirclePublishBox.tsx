@@ -60,7 +60,8 @@ export function CirclePublishBox({ postId, status, defaultSlug, onPublished }: C
   }
   return (
     <div className="circle-publish">
-      <Select name="circle" aria-label="게시할 써클" value={slug} onChange={(event) => updatePicked(event.target.value)}>
+      <Select className="circle-publish-select" name="circle" aria-label="게시할 써클" value={slug}
+        onChange={(event) => updatePicked(event.target.value)}>
         <option value="">써클 선택</option>
         {circles.circles.map((circle) => <option key={circle.slug} value={circle.slug}>{circle.name}</option>)}
       </Select>

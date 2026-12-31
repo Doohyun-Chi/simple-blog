@@ -1,4 +1,5 @@
-import { Button } from 'design-system'
+import { Button, IconButton, Text } from 'design-system'
+import { IconX } from '@tabler/icons-react'
 import type { FC } from 'react'
 import type { CommentThread } from '../model/Comment.ts'
 import { ModalDialog } from './ModalDialog.tsx'
@@ -14,6 +15,10 @@ interface CommentDiscussionProps {
 /** The layer that lists every thread of the post by the text it was made on, a click on one picks it. */
 export const CommentDiscussion: FC<CommentDiscussionProps> = ({ threads, onPick, onClose }) => (
   <ModalDialog label="토론 보기" onClose={onClose} wide>
+    <div className="comment-discussion-head">
+      <Text variant="heading">토론 보기</Text>
+      <IconButton icon={IconX} label="토론 보기 닫기" variant="ghost" size="sm" onClick={onClose} />
+    </div>
     {threads.length === 0 && <p>아직 댓글이 없습니다.</p>}
     <ul className="comment-discussion-list">
       {threads.map((thread) => (
