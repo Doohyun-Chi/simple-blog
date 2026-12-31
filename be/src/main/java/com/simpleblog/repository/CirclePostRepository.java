@@ -59,4 +59,18 @@ public interface CirclePostRepository extends JpaRepository<CirclePost, Long> {
 			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
 	List<PostSummary> listOfCircleCards(Long circleId, Pageable pageable);
 
+	/**
+	 * The posts listed in the circle that have at least one like, most liked first, then the shown date, then the id: the card data
+	 * of each, without the likes of the requester, which the service adds.
+	 */
+	@Query("""
+			select new com.simpleblog.dto.PostSummary(p.id, p.title, p.slug, p.status, p.createdAt, p.publishedAt, p.authorNick,
+			  p.thumbnailUrl, p.postSummary)
+			from CirclePost cp, Post p, PostSocialStat s
+			where cp.postId = p.id and s.postId = p.id and cp.circleId = :circleId
+			  and p.status in (com.simpleblog.entity.PostStatus.PUBLISH, com.simpleblog.entity.PostStatus.PRIVATE)
+			  and s.socialCount >= 1
+			order by s.socialCount desc, coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
+	List<PostSummary> listOfCircleHighlightCards(Long circleId, Pageable pageable);
+
 }

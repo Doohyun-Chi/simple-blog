@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.simpleblog.component.CirclePostViewers;
 import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.component.SocialQueue;
 import com.simpleblog.dto.LikeReceipt;
@@ -40,27 +41,34 @@ public class PostSocialService {
 
 	private final SlugEncoder slugEncoder;
 
+	private final CirclePostViewers viewers;
+
 	private final UserService userService;
 
 	private final Clock clock;
 
 	public PostSocialService(PostRepository postRepository, PostSocialRepository socialRepository,
-			PostSocialStatRepository statRepository, SocialQueue socialQueue, SlugEncoder slugEncoder, UserService userService,
-			Clock clock) {
+			PostSocialStatRepository statRepository, SocialQueue socialQueue, SlugEncoder slugEncoder, CirclePostViewers viewers,
+			UserService userService, Clock clock) {
 		this.postRepository = postRepository;
 		this.socialRepository = socialRepository;
 		this.statRepository = statRepository;
 		this.socialQueue = socialQueue;
 		this.slugEncoder = slugEncoder;
+		this.viewers = viewers;
 		this.userService = userService;
 		this.clock = clock;
 	}
 
-	/** Queues a like or its cancellation of a published post or template by the signed-in user, and answers the key issued for it. */
+	/**
+	 * Queues a like or its cancellation by the signed-in user of a post or template that is not a draft and that the user may read,
+	 * and answers the key issued for it. A page is never liked.
+	 */
 	@Transactional(readOnly = true)
 	public LikeReceipt request(String slug, SocialAction action) {
+		long viewerId = this.userService.currentViewerId();
 		Post post = this.postRepository.post(this.slugEncoder.encode(slug))
-			.filter((found) -> found.status() == PostStatus.PUBLISH && found.type().likable())
+			.filter((found) -> likableBy(found, viewerId))
 			.orElseThrow(() -> new PostNotFoundException(slug));
 		String issuedKey = UUID.randomUUID().toString();
 		this.socialQueue.send(new SocialRequest(post.id(), this.userService.currentWriterId(), issuedKey, action, this.clock.instant()));
@@ -72,7 +80,7 @@ public class PostSocialService {
 	public PostLike like(String slug, String issuedKey) {
 		long viewerId = this.userService.currentViewerId();
 		Post post = this.postRepository.post(this.slugEncoder.encode(slug))
-			.filter((found) -> found.status() == PostStatus.PUBLISH || found.editableBy(viewerId))
+			.filter((found) -> this.viewers.readableBy(found, viewerId))
 			.orElseThrow(() -> new PostNotFoundException(slug));
 		int count = this.statRepository.findByPostId(post.id()).map(PostSocialStat::socialCount).orElse(0);
 		Optional<PostSocial> mine = viewerId == UserService.ANONYMOUS ? Optional.empty()
@@ -102,6 +110,11 @@ public class PostSocialService {
 		if (stood != social.valid()) {
 			addToCount(request.postId(), social.valid() ? 1 : -1);
 		}
+	}
+
+	/** Whether the user may like the post: it is readable to them, is not a draft, and its type may be liked (a page may not). */
+	private boolean likableBy(Post post, long viewerId) {
+		return post.status() != PostStatus.DRAFT && post.type().likable() && this.viewers.readableBy(post, viewerId);
 	}
 
 	/** Removes the likes and the count of a post that is deleted. */

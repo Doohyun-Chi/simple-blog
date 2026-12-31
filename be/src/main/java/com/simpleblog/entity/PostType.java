@@ -30,7 +30,7 @@ public enum PostType {
 		return this.code;
 	}
 
-	/** Whether a published row of this type may be liked: a post or a template, never a page. */
+	/** Whether a row of this type may be liked, once it is not a draft: a post or a template, never a page. */
 	public boolean likable() {
 		return this.likable;
 	}
