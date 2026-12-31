@@ -11,7 +11,7 @@ import { StatusMessage } from '../component/StatusMessage.tsx'
 import { type SessionState, signedInOf } from '../model/Identity.ts'
 import type { Bookmark } from '../model/Bookmark.ts'
 import type { PostSummary } from '../model/Post.ts'
-import { currentContentSlug, currentQuery, hasAside, type Route, routeOf, selectedCircleOf, showsAsideAd, showsSideAd } from '../model/route.ts'
+import { currentContentSlug, currentQuery, hasAside, mainCircleSlugOf, type Route, routeOf, selectedCircleOf, showsAsideAd, showsSideAd } from '../model/route.ts'
 import { FEED_AD_MEDIA, SIDE_AD_MEDIA } from '../model/adsense.ts'
 import { useMatchesMedia } from '../model/useMatchesMedia.ts'
 import { useFirstVisitRedirect } from '../model/useFirstVisitRedirect.ts'
@@ -131,7 +131,7 @@ export function MainPage() {
         {showsSiteTitle(route) && <SiteTitle name={SITE_NAME} />}
         <Header
           menus={menus}
-          current={{ path: window.location.pathname, slug: currentContentSlug(route) }}
+          current={{ path: window.location.pathname, slug: currentContentSlug(route), mainCircle: mainCircleSlugOf(route) }}
           currentQuery={currentQuery(route)}
           loginFailure={session.status === 'anonymous' ? session.failure : null}
         />

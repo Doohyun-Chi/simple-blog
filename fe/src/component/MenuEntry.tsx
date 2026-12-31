@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { type MenuItem, MenuType } from '../model/Menu.ts'
-import { isCurrentItem, type CurrentPage } from '../model/menuCurrent.ts'
+import { isCurrentItem, type CurrentPage, menuHrefOf } from '../model/menuCurrent.ts'
 import { PostType } from '../model/Post.ts'
 import { contentPath } from '../model/route.ts'
 import { MenuCollection } from './MenuCollection.tsx'
@@ -20,7 +20,7 @@ export interface MenuEntryProps {
 /** How each kind of menu entry is drawn. The mapped type makes sure every kind has one. */
 const MENU_VIEWS: { [T in MenuType]: (props: MenuEntryProps) => ReactNode } = {
   [MenuType.URI]: ({ item, page, always = false, onChoose }) => (
-    <MenuLink icon={item.icon} label={item.label} href={item.uri ?? ''} current={isCurrentItem(item, page)} always={always}
+    <MenuLink icon={item.icon} label={item.label} href={menuHrefOf(item, page)} current={isCurrentItem(item, page)} always={always}
       onChoose={onChoose} />
   ),
   [MenuType.SLUG]: ({ item, page, always = false, onChoose }) => (

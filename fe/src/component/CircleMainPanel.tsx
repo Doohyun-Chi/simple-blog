@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react'
-import { Button, Text } from 'design-system'
+import { Button, buttonClassName, Icon, Text } from 'design-system'
+import { IconSettings } from '@tabler/icons-react'
 import { type Circle, CircleTab } from '../model/Circle.ts'
 import { HomeTab } from '../model/HomeTab.ts'
 import { type PostHighlight, offersHighlights } from '../model/Highlight.ts'
-import { showsWriteInCircle } from '../model/circleRules.ts'
 import { PostListView } from '../model/Post.ts'
 import { currentListPath, rememberedListPosition } from '../model/listPosition.ts'
-import { circleMainTabPath, circleTabPathOf, writeInCirclePath } from '../model/route.ts'
+import { circleMainTabPath, circleTabPathOf } from '../model/route.ts'
 import { useCircleHighlights } from '../model/useCircleHighlights.ts'
 import { useCirclePosts } from '../model/useCirclePosts.ts'
 import { useHomeTab } from '../model/useHomeTab.ts'
@@ -36,18 +36,18 @@ export function CircleMainPanel({ slug, circle, mainTab }: CircleMainPanelProps)
   )
 }
 
-/** The name of the circle, its description when it has one, and the links to write in it and to its settings. */
+/** The name of the circle with its settings icon beside it, and its description when it has one. */
 function CircleMainHead({ slug, circle }: Omit<CircleMainPanelProps, 'mainTab'>) {
   return (
     <header className="circle-main-head">
-      <div>
-        <Text variant="heading">{circle.name}</Text>
-        {circle.desc && <Text variant="small" tone="tertiary">{circle.desc}</Text>}
+      <div className="circle-main-title">
+        <Text variant="heading" className="circle-main-name">{circle.name}</Text>
+        <a className={buttonClassName({ variant: 'ghost', iconOnly: true })} href={circleTabPathOf(slug, CircleTab.GENERAL)}
+          aria-label="써클 설정" title="써클 설정">
+          <Icon icon={IconSettings} size="lg" />
+        </a>
       </div>
-      <nav className="circle-main-links" aria-label="써클 바로가기">
-        {showsWriteInCircle(circle) && <a href={writeInCirclePath(slug)}>이 써클에 글 쓰기</a>}
-        <a href={circleTabPathOf(slug, CircleTab.GENERAL)}>써클 설정</a>
-      </nav>
+      {circle.desc && <Text variant="small" tone="tertiary">{circle.desc}</Text>}
     </header>
   )
 }
