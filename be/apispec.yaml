@@ -2265,6 +2265,19 @@ paths:
             type: integer
             minimum: 0
             default: 0
+        - name: view
+          in: query
+          required: false
+          description: >
+            The same meaning as on GET /public/api/v1/posts. list: the summaries only, the answer without this parameter. card: each
+            summary also has thumbnail and excerpt, as kept with the post since it was last saved; a post not processed yet has
+            neither. Any other value is rejected with 400.
+          schema:
+            type: string
+            enum:
+              - list
+              - card
+            default: list
       responses:
         '200':
           description: The posts of the circle; an empty list when it has none
@@ -2273,7 +2286,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PostList'
         '400':
-          description: limit or offset is out of range or not an integer. The response body is not part of the contract.
+          description: limit or offset is out of range or not an integer, or view is not list or card. The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '404':
