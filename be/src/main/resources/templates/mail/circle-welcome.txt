@@ -1,0 +1,7 @@
+{{adderNick}}님이 회원님을 써클 "{{circleName}}"의 멤버로 추가했습니다.
+
+{{circleDescription}}
+
+써클 열기: {{circleUrl}}
+
+함께하고 싶지 않다면 써클 설정에서 언제든 탈퇴할 수 있습니다. 발신 전용 메일입니다.

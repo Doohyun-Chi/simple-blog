@@ -16,8 +16,10 @@ import com.simpleblog.dto.CircleMemberInfo;
 import com.simpleblog.dto.CircleMemberInput;
 import com.simpleblog.dto.CircleMemberList;
 import com.simpleblog.dto.CircleMemberUpdate;
+import com.simpleblog.dto.CircleWelcomeMail;
 import com.simpleblog.entity.AuditAction;
 import com.simpleblog.entity.BlogUser;
+import com.simpleblog.entity.Circle;
 import com.simpleblog.entity.CircleMember;
 import com.simpleblog.entity.CirclePermission;
 import com.simpleblog.entity.CirclePermissionGroup;
@@ -105,6 +107,7 @@ public class CircleMemberService {
 		CircleMember member = this.memberRepository.save(
 				CircleMember.of(circleId, newUserId, CircleRole.CREW, group, extra, siteNow()));
 		this.events.publishEvent(AuditEvent.ofCircle(userId, circleId, AuditAction.MEMBER_JOIN, newUserId));
+		this.events.publishEvent(welcomeOf(membership.circle(), newUserId, user.email(), userId));
 		return infoOf(member, membership.member().isCaptain() ? user.email() : null);
 	}
 
@@ -169,6 +172,12 @@ public class CircleMemberService {
 		List<UserSetting> found = this.memberRepository.listOfCandidates(membership.circle().id(), this.likePattern.containing(query),
 				PageRequest.of(0, CANDIDATE_MAX));
 		return new CircleMemberCandidateList(found.stream().map(CircleMemberCandidate::from).toList());
+	}
+
+	/** The welcome mail of the new member, which is sent once the adding is committed: the circle and who added the member. */
+	private CircleWelcomeMail welcomeOf(Circle circle, long newUserId, String email, long adderId) {
+		String adderNick = this.settingRepository.findById(adderId).map(UserSetting::nick).orElse(null);
+		return new CircleWelcomeMail(newUserId, email, circle.slug(), circle.name(), circle.description(), adderNick);
 	}
 
 	private CircleMember memberOf(long circleId, long userId) {
