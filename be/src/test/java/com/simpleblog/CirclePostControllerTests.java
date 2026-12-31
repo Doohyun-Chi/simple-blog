@@ -195,6 +195,35 @@ class CirclePostControllerTests {
 		this.mockMvc.perform(delete(POSTS + "/10").with(outsider()).with(csrf())).andExpect(status().isNotFound());
 	}
 
+	@Test
+	void returnsTheThumbnailAndTheExcerptOfTheCardsForTheCardView() throws Exception {
+		publish(POSTS, editor(), 10).andExpect(status().isCreated());
+		this.entityManager.flush();
+		this.jdbcTemplate.update("update tb_post set thumbnail_url = '/img/a.png', post_summary = 'the summary' where id = 10");
+		this.mockMvc.perform(get(POSTS + "?view=card").with(captain()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.posts[0].id").value(10))
+			.andExpect(jsonPath("$.posts[0].excerpt").value("the summary"))
+			.andExpect(jsonPath("$.posts[0].thumbnail").value(org.hamcrest.Matchers.endsWith("/img/a.png")));
+		this.mockMvc.perform(get(POSTS + "?view=card").with(outsider())).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void leavesTheCardDataOutOfTheDefaultView() throws Exception {
+		publish(POSTS, editor(), 10).andExpect(status().isCreated());
+		this.entityManager.flush();
+		this.jdbcTemplate.update("update tb_post set thumbnail_url = '/img/a.png', post_summary = 'the summary' where id = 10");
+		this.mockMvc.perform(get(POSTS).with(captain()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.posts[0].excerpt").doesNotExist())
+			.andExpect(jsonPath("$.posts[0].thumbnail").doesNotExist());
+	}
+
+	@Test
+	void answersAViewOtherThanListOrCardWith400() throws Exception {
+		this.mockMvc.perform(get(POSTS + "?view=grid").with(captain())).andExpect(status().isBadRequest());
+	}
+
 	private org.springframework.test.web.servlet.ResultActions publish(String uri, OidcLoginRequestPostProcessor user, long postId)
 			throws Exception {
 		return this.mockMvc.perform(post(uri).with(user).with(csrf()).contentType(MediaType.APPLICATION_JSON)

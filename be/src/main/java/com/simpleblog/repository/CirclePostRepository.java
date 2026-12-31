@@ -46,4 +46,17 @@ public interface CirclePostRepository extends JpaRepository<CirclePost, Long> {
 			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
 	List<PostSummary> listOfCirclePosts(Long circleId, Pageable pageable);
 
+	/**
+	 * The same posts as {@link #listOfCirclePosts} with the thumbnail and the excerpt the post processing kept, for the card view.
+	 * The thumbnail is the source as stored, not yet absolute.
+	 */
+	@Query("""
+			select new com.simpleblog.dto.PostSummary(p.id, p.title, p.slug, p.status, p.createdAt, p.publishedAt, p.authorNick,
+			  p.thumbnailUrl, p.postSummary)
+			from CirclePost cp, Post p
+			where cp.postId = p.id and cp.circleId = :circleId
+			  and p.status in (com.simpleblog.entity.PostStatus.PUBLISH, com.simpleblog.entity.PostStatus.PRIVATE)
+			order by coalesce(p.publishedAt, p.createdAt) desc, p.id desc""")
+	List<PostSummary> listOfCircleCards(Long circleId, Pageable pageable);
+
 }
