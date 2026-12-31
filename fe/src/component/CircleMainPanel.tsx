@@ -45,8 +45,9 @@ function CircleMainHead({ slug, circle }: Omit<CircleMainPanelProps, 'mainTab'>)
     <header className="circle-main-head">
       <h2 className="circle-main-name-hidden">{circle.name}</h2>
       <div className="circle-main-intro">
-        {circle.desc && <Text variant="small" tone="tertiary">{circle.desc}</Text>}
-        <a className={buttonClassName({ variant: 'ghost', iconOnly: true })} href={circleTabPathOf(slug, CircleTab.GENERAL)}
+        {circle.desc && <Text variant="small" tone="tertiary" className="circle-main-text">{circle.desc}</Text>}
+        <a className={`${buttonClassName({ variant: 'ghost', iconOnly: true })} circle-main-settings`}
+          href={circleTabPathOf(slug, CircleTab.GENERAL)}
           aria-label="써클 설정" title="써클 설정">
           <Icon icon={IconSettings} size="lg" />
         </a>

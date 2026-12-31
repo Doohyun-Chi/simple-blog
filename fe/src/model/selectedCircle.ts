@@ -11,6 +11,9 @@ const STORAGE_KEY = 'selected-circle'
 
 const listeners = new Set<() => void>()
 
+/** The slug of a circle this page found gone (its page answered 404, or it is not listed): it is no selection on this page. */
+let gone: string | null = null
+
 /** The selection kept in memory when sessionStorage cannot be used, so it still lasts this page. */
 let heldWithoutStorage: string | null = null
 
@@ -47,10 +50,16 @@ export function clearSelectedCircle() {
   writeStored(null)
 }
 
-/** Clears the selection when the error is the 404 of a circle's page; any other error keeps it. */
-export function clearSelectedCircleOnNotFound(error: unknown) {
+/** Forgets a circle the page found gone; its name must not stay on the header or lead 새글 there. */
+export function forgetCircle(slug: string) {
+  gone = slug
+  writeStored(null)
+}
+
+/** Forgets the circle when the error is the 404 of its page; any other error keeps it. */
+export function forgetCircleOnNotFound(slug: string, error: unknown) {
   if (error instanceof ApiError && error.status === 404) {
-    clearSelectedCircle()
+    forgetCircle(slug)
   }
 }
 
@@ -76,7 +85,7 @@ export function useListedSelection(circles: Remote<CircleList | null>, selected:
       return
     }
     if (found === undefined) {
-      clearSelectedCircle()
+      forgetCircle(selected)
     } else {
       rememberCircleName(found.slug, found.name)
     }
@@ -89,7 +98,9 @@ export function useListedSelection(circles: Remote<CircleList | null>, selected:
  */
 export function useSelectedCircle(route: Route, session: SessionState): string | null {
   const stored = useSyncExternalStore(subscribe, readStored, () => null)
-  const selected = selectionOf(route, session, stored)
+  const goneSlug = useSyncExternalStore(subscribe, () => gone, () => null)
+  const shown = selectionOf(route, session, stored)
+  const selected = shown !== null && shown === goneSlug ? null : shown
   const latest = useRef(selected)
   useEffect(() => {
     latest.current = selected
