@@ -462,9 +462,14 @@ API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `archite
 ### 써클 메인 (`/circle/{slug}`)
 - 맨 위에 써클 이름을 제목으로, 그 아래에 설명을 보인다. 설명이 없으면 생략한다.
 - 제목 줄 오른쪽에 `이 써클에 글 쓰기`(PUBLISH 권한)와 `써클 설정` 링크를 둔다. `써클 설정`은 `/circle/{slug}/settings`로 간다.
-- `최근 글`은 그 써클의 글을 최신순 카드(`view=card`)로 보이고 이어서 불러온다. 좋아요 표시는 방식이 정해질 때까지 두지 않는다.
+- 탭은 `주목할 글`(기본)과 `최근 글`이며 첫 화면 탭과 같은 모양이다. `최근 글` 탭은 URL(`?tab=recent`)로 정한다.
+  좋아요를 받은 글이 없으면 탭 없이 최근 글만 보인다.
+- `주목할 글`은 그 써클의 글 중 좋아요가 1 이상인 글을 좋아요 순으로 최대 30개 `TileCard`로 보인다.
+- `최근 글`은 그 써클의 글을 최신순 카드(`view=card`)로 보이고 이어서 불러온다.
+- 두 탭의 하트는 `liked`에 따라 글 목록의 색 규칙(빨강, 파랑, 빈 하트)을 따르고, 멤버가 눌러 좋아요하거나 취소한다(#132).
 - 글이 없으면 안내 문장을 보인다. 광고는 보이지 않는다. 비멤버에게는 없는 써클과 같다(404).
 - 연결 해제는 설정 화면의 글 탭에서 한다.
+- 써클에 연결된 비공개 글의 읽기 화면에도 멤버가 누를 수 있는 좋아요 버튼을 둔다(#132).
 
 ### 새 써클
 `새 써클` 입력은 slug(영문, 숫자, `-`만 쓰며 만든 뒤에는 바꿀 수 없다), 이름(1~128자), 설명(선택, 1024자 이내), 공동 편집 기본값(기본 꺼짐)을 받는다.
@@ -536,6 +541,7 @@ API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `archite
 | 초대 | `POST /public/api/v1/circles/{slug}/invitations` (createCircleInvitations) |
 | 초대 수락 | `POST /public/api/v1/circle-invitations/{token}/membership` (acceptCircleInvitation) |
 | 글 목록, 게시 | `GET`, `POST /public/api/v1/circles/{slug}/posts` (listOfCirclePosts, createCirclePost) |
+| 써클 메인의 주목할 글 | `GET /public/api/v1/circles/{slug}/highlights` (listOfCircleHighlights) |
 | 써클 메인의 최근 글 | `GET /public/api/v1/circles/{slug}/posts?view=card` (listOfCirclePosts) |
 | 공동 편집, 연결 해제 | `PUT`, `DELETE /public/api/v1/circles/{slug}/posts/{postId}` (setCircleCoedit, deleteCirclePost) |
 | 감사 로그 | `GET /public/api/v1/circles/{slug}/audit-logs` (listOfCircleAuditLogs) |
