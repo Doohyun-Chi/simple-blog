@@ -434,7 +434,7 @@ Revoke된 키는 서버에서 자동 업데이트하고 별도로 저장할 필�
 
 
 ## 써클 (Circle)
-써클은 팀 단위의 글 공간이다. 로그인한 사용자만 쓸 수 있고, 방문자에게는 로그인 화면을 보인다(`SignInGate`). 비멤버가 보는 써클은 없는 것과 같다(404).
+써클은 팀 단위의 글 공간이다. 로그인한 사용자만 쓸 수 있고, 방문자에게는 로그인 화면을 보인다(`SignInGate`). 초대 화면(`/circle/gate`)은 예외다. 비멤버가 보는 써클은 없는 것과 같다(404).
 API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `architecture-for-circle`(Decision Log)이 정본이다.
 
 ### 화면과 경로
@@ -491,7 +491,14 @@ API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `archite
   저장하고, 화면은 응답 값을 그대로 보인다.
 
 ### 초대 참여 (`/circle/gate`)
-로그인하지 않았으면 로그인한 뒤 돌아와 수락한다. 결과(만료 또는 사용됨, 초대받은 이메일과 다른 계정, 이미 멤버, 없는 초대)는 각각 문장으로 알린다.
+로그인하지 않아도 화면을 보이고, `참여하기`를 눌러야 참여한다(#135). 화면은 초대를 먼저 조회한 상태에 따라 그린다. 초대받은 이메일 주소는 보이지 않는다.
+기존 디자인 시스템 요소만 쓴다.
+- 참여 가능(open): 써클 이름, 소개(없으면 생략), 초대한 사람의 닉네임, 만료 일시, `참여하기`.
+  익명 사용자가 누르면 로그인한 뒤 이 화면으로 돌아오며, 돌아온 화면에서 다시 `참여하기`를 누른다.
+- 참여하면 써클 메인(`/circle/{slug}`)으로 이동한다.
+- 이미 멤버(member): `써클 열기`. 사용했거나 만료된 링크를 다시 열어도 써클로 갈 수 있다.
+- 다른 계정(wrongAccount): `다른 계정으로 로그인`. 로그아웃한 뒤 Google의 계정 선택 화면을 거쳐 이 화면으로 돌아온다.
+- 없는 초대(404), 만료되었거나 사용한 초대(410): 그 이유를 보이고, 초대한 사람에게 새 초대를 요청하라고 안내한다.
 
 ### 글 탭과 글 게시
 - 글 탭은 써클에 연결된 글(연결된 글은 항상 비공개)을 최신순으로 보이고, 더 보기로 잇는다. PUBLISH 권한이 있으면 `이 써클에 글 쓰기`를 둔다.
@@ -540,6 +547,7 @@ API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `archite
 | 추방 | `DELETE /public/api/v1/circles/{slug}/members/{userId}` (removeCircleMember) |
 | 탈퇴 | `DELETE /public/api/v1/circles/{slug}/members/me` (leaveCircle) |
 | 초대 | `POST /public/api/v1/circles/{slug}/invitations` (createCircleInvitations) |
+| 초대 조회 | `GET /public/api/v1/circle-invitations/{token}` (showCircleInvitation) |
 | 초대 수락 | `POST /public/api/v1/circle-invitations/{token}/membership` (acceptCircleInvitation) |
 | 글 목록, 게시 | `GET`, `POST /public/api/v1/circles/{slug}/posts` (listOfCirclePosts, createCirclePost) |
 | 써클 메인의 주목할 글 | `GET /public/api/v1/circles/{slug}/highlights` (listOfCircleHighlights) |
