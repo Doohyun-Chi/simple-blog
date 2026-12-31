@@ -17,11 +17,12 @@ const SAVE_FAILURE_TEXT: Record<SaveFailure, string> = {
   duplicate: '이미 사용 중인 Slug입니다.',
   status: '이 상태로는 저장하지 않았습니다. 여러 써클의 글은 초안으로 되돌릴 수 없고, '
     + '써클에 게시하려면 그 써클의 게시 권한이 필요합니다.',
-  publishForbidden: '이 써클에 게시할 권한이 없습니다. 써클 관리자에게 게시 권한을 요청하세요.',
+  publishForbidden: '이 써클에 게시할 권한이 없습니다. Captain에게 게시 권한을 요청하세요.',
   conflict: '다른 곳에서 글이 수정되어 저장하지 않았습니다.',
   expired: '로그인이 만료되어 저장하지 못했습니다.',
   forbidden: '저장할 권한이 없습니다.',
   missing: '저장된 글을 찾을 수 없습니다. 다시 저장하면 새 글로 저장합니다.',
+  circleMissing: '이 써클을 찾을 수 없거나 더 이상 멤버가 아닙니다. 써클을 바꾼 뒤 다시 저장해 주세요.',
   failed: '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
 }
 

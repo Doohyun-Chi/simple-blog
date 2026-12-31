@@ -165,7 +165,7 @@ export function usePostDraft({ initial, existing, circle: startCircle, saveState
       return false
     }
     const sent = replacedMedia.toSend
-    const saved = await onSave(inputToSend(input, status, sent, record.exists ? null : circle))
+    const saved = await onSave(inputToSend(input, status, sent, circle))
     if (saved) {
       record.markSaved(input, status)
       replacedMedia.forget(sent)

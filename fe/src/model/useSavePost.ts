@@ -6,7 +6,8 @@ import { createPost, deletePost, updatePost } from './postApi.ts'
 import type { PostVersionHandle } from './usePostVersion.ts'
 
 /** Why a save failed, in the terms the writer can act on. */
-export type SaveFailure = 'invalid' | 'duplicate' | 'status' | 'conflict' | 'expired' | 'forbidden' | 'publishForbidden' | 'missing' | 'failed'
+export type SaveFailure = 'invalid' | 'duplicate' | 'status' | 'conflict' | 'expired' | 'forbidden' | 'publishForbidden' | 'missing'
+  | 'circleMissing' | 'failed'
 
 /** How a removal ended: the post is gone, only its author may delete it, or it failed for another reason. */
 export type RemoveResult = 'removed' | 'forbidden' | 'failed'
@@ -17,28 +18,40 @@ export type SaveState =
   | { status: 'saved'; slug: string }
   | { status: 'failed'; failure: SaveFailure; conflict?: PostConflict }
 
-/** A 409 without a body is a duplicate slug, or, when the save carried a status, a status that does not fit the post's place. */
-function failureOf(error: unknown, withStatus: boolean): SaveFailure {
+/** The words of a refused save that has a status of its own, not a 403, 404 or 409 that depends on the save. */
+const FIXED_FAILURE: Partial<Record<number, SaveFailure>> = { 400: 'invalid', 401: 'expired' }
+
+/** A 409 without a body: a taken slug when the post is new or renamed, else a status that does not fit the post's place. */
+function conflictOf(input: PostInput, existing: string | null): SaveFailure {
+  return existing === null || input.slug !== existing || input.status === undefined ? 'duplicate' : 'status'
+}
+
+/** The words of a refused save: a 404 on a create that names a circle means the circle is gone or the writer is no longer a member. */
+function failureByStatus(status: number, input: PostInput, existing: string | null): SaveFailure {
+  const fixed = FIXED_FAILURE[status]
+  if (fixed !== undefined) {
+    return fixed
+  }
+  if (status === 403) {
+    return input.status !== undefined ? 'publishForbidden' : 'forbidden'
+  }
+  if (status === 404) {
+    return input.circleSlug !== undefined && existing === null ? 'circleMissing' : 'missing'
+  }
+  return status === 409 ? conflictOf(input, existing) : 'failed'
+}
+
+/** Maps the error of a refused save to the failure the writer is told. */
+function failureOf(error: unknown, input: PostInput, existing: string | null): SaveFailure {
   if (error instanceof ConflictError) {
     return 'conflict'
   }
-  if (!(error instanceof ApiError)) {
-    return 'failed'
-  }
-  switch (error.status) {
-    case 400:
-      return 'invalid'
-    case 401:
-      return 'expired'
-    case 403:
-      return withStatus ? 'publishForbidden' : 'forbidden'
-    case 404:
-      return 'missing'
-    case 409:
-      return withStatus ? 'status' : 'duplicate'
-    default:
-      return 'failed'
-  }
+  return error instanceof ApiError ? failureByStatus(error.status, input, existing) : 'failed'
+}
+
+/** An update never names a circle: the post stays in the one it was created in, and the backend refuses one. */
+function withoutCircle(input: PostInput): PostInput {
+  return { ...input, circleSlug: undefined }
 }
 
 function removeFailureOf(error: unknown): RemoveResult {
@@ -65,16 +78,16 @@ export function useSavePost(existingSlug: string | null, postVersion: PostVersio
 
   async function save(input: PostInput): Promise<boolean> {
     updateState({ status: 'saving' })
+    const existing = savedSlug.current
     try {
-      const existing = savedSlug.current
-      const body = await (existing === null ? createPost(input) : updatePost(existing, { ...input, version: postVersion.current() }))
+      const body = await (existing === null ? createPost(input) : updatePost(existing, { ...withoutCircle(input), version: postVersion.current() }))
       postVersion.adopt(body.version, { title: body.title, content: body.content, hashTags: body.hashTags })
       savedSlug.current = input.slug
       onSaved?.(body)
       updateState({ status: 'saved', slug: input.slug })
       return true
     } catch (error: unknown) {
-      const failure = failureOf(error, input.status !== undefined)
+      const failure = failureOf(error, input, existing)
       if (failure === 'missing') {
         savedSlug.current = null
       }
