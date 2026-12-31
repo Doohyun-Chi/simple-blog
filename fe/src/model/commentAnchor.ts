@@ -77,3 +77,24 @@ export function commentableOf(range: Range, content: Element): boolean {
   }
   return !Array.from(content.querySelectorAll(NO_COMMENT_SELECTOR)).some((element) => range.intersectsNode(element))
 }
+
+/**
+ * The selection's range without the blank at its ends: a triple click ends the selection at the start of the next block, so its
+ * end moves back to the last text the visitor picked. Null when the range holds no text.
+ */
+export function trimmedRangeOf(range: Range): Range | null {
+  const root = range.commonAncestorContainer
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  let last: Text | null = root.nodeType === Node.TEXT_NODE ? (root as Text) : null
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    if (range.intersectsNode(node) && (node as Text).data.trim() !== '') {
+      last = node as Text
+    }
+  }
+  if (last === null) {
+    return null
+  }
+  const trimmed = range.cloneRange()
+  trimmed.setEnd(last, last.data.trimEnd().length)
+  return trimmed
+}
