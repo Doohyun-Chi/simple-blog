@@ -48,6 +48,24 @@ jobs:
       - name: Upload jar
         run: aws s3 cp app.jar "s3://simple-blog-deploy/be/${GITHUB_SHA}/app.jar"
 
+      - name: Store mail settings in SSM Parameter Store
+        env:
+          MAIL_ENDPOINT: ${{ vars.MAIL_ENDPOINT }}
+          MAIL_USERNAME: ${{ vars.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+        run: |
+          put_parameter() {
+            test -n "$2" || { echo "$1 has no value: set the GitHub variable or secret first" >&2; exit 1; }
+            local file
+            file=$(mktemp)
+            printf '%s' "$2" > "$file"
+            aws ssm put-parameter --name "$1" --type SecureString --overwrite --value "file://$file" > /dev/null
+            rm -f "$file"
+          }
+          put_parameter /simple-blog/be/mail/endpoint "$MAIL_ENDPOINT"
+          put_parameter /simple-blog/be/mail/username "$MAIL_USERNAME"
+          put_parameter /simple-blog/be/mail/password "$MAIL_PASSWORD"
+
       - name: Deploy via SSM
         run: |
           IID="${{ vars.EC2_INSTANCE_ID }}"
