@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Button, Text } from 'design-system'
+import { type Ref, useEffect, useRef, useState } from 'react'
+import { buttonClassName, Text } from 'design-system'
 import type { Circle } from '../model/Circle.ts'
 import type { CoeditSetting } from '../model/circlePostApi.ts'
 import { PostType } from '../model/Post.ts'
@@ -33,6 +33,7 @@ interface CircleLineProps {
   published: boolean
   saved: boolean
   onChange: () => void
+  buttonRef: Ref<HTMLButtonElement>
 }
 
 /** The circles the writer may publish to, and every circle the writer is in, for the name of the circle the post is in. */
@@ -56,6 +57,23 @@ function stateOf(published: boolean, circle: string | null): string {
   return circle === null ? '공개됨' : '게시됨'
 }
 
+/**
+ * The line under the title. Before the first save it shows only the name, with 변경 beside it; once saved, the name and the state.
+ * A multi-circle post says so instead.
+ */
+function CircleLine({ name, circle, multiCircle, published, saved, onChange, buttonRef }: CircleLineProps) {
+  const state = saved && !multiCircle ? ` · ${stateOf(published, circle)}` : ''
+  const line = multiCircle ? '여러 써클 · 게시됨' : `${name}${state}`
+  return (
+    <div className="post-editor-circle">
+      <Text variant="small" tone="tertiary">{line}</Text>
+      {!saved && !multiCircle && (
+        <button ref={buttonRef} type="button" className={buttonClassName({ variant: 'link', size: 'sm' })} onClick={onChange}>변경</button>
+      )}
+    </div>
+  )
+}
+
 /** The co-editing toggle of a post linked to one circle, for its author. */
 function CoeditLine({ link, coedit }: { link: CircleLinkState; coedit?: CoeditSetting }) {
   if (link.postId === null || coedit?.isAuthor !== true) {
@@ -64,32 +82,39 @@ function CoeditLine({ link, coedit }: { link: CircleLinkState; coedit?: CoeditSe
   return <CoeditToggle circleSlug={coedit.circleSlug} postId={link.postId} initial={coedit.allowCoedit} />
 }
 
-/** The line under the title: the circle the post is in and its state, with the 변경 control before the first save. */
-function CircleLine({ name, circle, multiCircle, published, saved, onChange }: CircleLineProps) {
-  const line = multiCircle ? '여러 써클 · 게시됨' : `${name} · ${stateOf(published, circle)}`
-  return (
-    <div className="post-editor-circle">
-      <Text variant="small" tone="tertiary">{line}</Text>
-      {!saved && !multiCircle && <Button variant="link" onClick={onChange}>변경</Button>}
-    </div>
-  )
-}
-
 /**
- * The circle side of the editor, for a post: the line, the dialog that picks the circle of a new post, and the co-editing toggle.
- * Nothing shows for a new post with no circle to publish to.
+ * The circle side of the editor, for a post: the line, the popup that picks the circle of a new post, and the co-editing toggle.
+ * A new post with no circle to publish to shows nothing, and a circle the writer can no longer publish to falls back to 써클 없음.
  */
 export function PostEditorCircle({ contentType, link, coedit, circle, multiCircle, published, saved, onChoose }: PostEditorCircleProps) {
   const [choosing, updateChoosing] = useState(false)
-  const { publishable, joined } = listsOf(useCirclesToPublish())
-  if (contentType !== PostType.POST || (!saved && circle === null && publishable.length === 0)) {
+  const button = useRef<HTMLButtonElement>(null)
+  const wasChoosing = useRef(false)
+  const circles = useCirclesToPublish()
+  const { publishable, joined } = listsOf(circles)
+  const ready = circles.phase === 'ready'
+  const allowed = circle === null || publishable.some((found) => found.slug === circle)
+  useEffect(() => {
+    if (!saved && ready && !allowed) {
+      onChoose(null)
+    }
+  }, [saved, ready, allowed, onChoose])
+  useEffect(() => {
+    if (choosing) {
+      wasChoosing.current = true
+    } else if (wasChoosing.current) {
+      wasChoosing.current = false
+      button.current?.focus()
+    }
+  }, [choosing])
+  const hidden = contentType !== PostType.POST || (ready && circle === null && !multiCircle && publishable.length === 0)
+  if (hidden) {
     return null
   }
-  const name = nameOf(circle, joined)
   return (
     <>
-      <CircleLine name={name} circle={circle} multiCircle={multiCircle} published={published} saved={saved}
-        onChange={() => updateChoosing(true)} />
+      <CircleLine name={nameOf(circle, joined)} circle={circle} multiCircle={multiCircle} published={published} saved={saved}
+        onChange={() => updateChoosing(true)} buttonRef={button} />
       {choosing && (
         <CircleChoiceDialog current={circle} circles={publishable}
           onChoose={(slug) => {
