@@ -11,7 +11,9 @@ import { StatusMessage } from '../component/StatusMessage.tsx'
 import { type SessionState, signedInOf } from '../model/Identity.ts'
 import type { Bookmark } from '../model/Bookmark.ts'
 import type { PostSummary } from '../model/Post.ts'
-import { currentContentSlug, currentQuery, hasAside, mainCircleSlugOf, type Route, routeOf, selectedCircleOf, showsAsideAd, showsSideAd } from '../model/route.ts'
+import {
+  currentContentSlug, currentQuery, hasAside, mainCircleSlugOf, type Route, routeOf, selectedCircleOf, showsAsideAd, showsSideAd,
+} from '../model/route.ts'
 import { FEED_AD_MEDIA, SIDE_AD_MEDIA } from '../model/adsense.ts'
 import { useMatchesMedia } from '../model/useMatchesMedia.ts'
 import { useFirstVisitRedirect } from '../model/useFirstVisitRedirect.ts'
