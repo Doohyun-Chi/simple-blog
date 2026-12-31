@@ -19,6 +19,8 @@ interface CircleActionsProps {
   multiCircle: boolean
   /** The circle the post is in now, null for none. */
   circle: string | null
+  /** Whether the post is published; a public post in no circle can only be copied (#148). */
+  published: boolean
   /** The saved slug of the post. */
   slug: string
   /** Whether there are changes not saved yet; the buttons wait for the save. */
@@ -33,7 +35,7 @@ interface CircleActionsProps {
  * circle, so the editor reloads with the post as it now is; a copy opens the new draft. The popup returns the focus to the button that
  * opened it.
  */
-export function CircleActions({ author, multiCircle, circle, slug, unsaved, circles, readVersion }: CircleActionsProps) {
+export function CircleActions({ author, multiCircle, circle, published, slug, unsaved, circles, readVersion }: CircleActionsProps) {
   const [opened, updateOpened] = useState<OpenedDialog | null>(null)
   const opener = useRef<HTMLButtonElement | null>(null)
   const targets = circles.filter((found) => found.slug !== circle)
@@ -50,7 +52,7 @@ export function CircleActions({ author, multiCircle, circle, slug, unsaved, circ
   }
   return (
     <>
-      {circle !== null && <ActionButton action={CirclePostAction.MOVE} disabled={unsaved} onOpen={open} />}
+      {(circle !== null || !published) && <ActionButton action={CirclePostAction.MOVE} disabled={unsaved} onOpen={open} />}
       <ActionButton action={CirclePostAction.COPY} disabled={unsaved} onOpen={open} />
       {opened !== null && (
         <CirclePostDialog action={opened.action} postSlug={slug} circles={targets} version={opened.version}

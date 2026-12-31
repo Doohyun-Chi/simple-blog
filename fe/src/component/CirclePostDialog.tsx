@@ -27,15 +27,33 @@ const COPY_FAILURE_TEXT: Record<CopyFailure, string> = {
   failed: '글을 복사하지 못했습니다. 잠시 후 다시 시도해 주세요.',
 }
 
+/** The slug suggested for a copy: the post's slug, cut so that the suffix fits the slug's length limit. */
+function copySlugOf(postSlug: string): string {
+  const suffix = '-copy'
+  return `${postSlug.slice(0, POST_SLUG_MAX_LENGTH - suffix.length)}${suffix}`
+}
+
+/** What a move leaves behind (architecture-for-circle, movePost): a post in a circle leaves its members, a draft in no circle does not. */
+function moveNoteOf(comments: boolean, canTakeComments: boolean): string {
+  if (!canTakeComments) {
+    return '이동하면 이 글은 대상 써클의 초안이 됩니다.'
+  }
+  const warning = '이동하면 이 글은 지금 써클의 멤버에게 더 이상 보이지 않고 대상 써클의 초안이 됩니다.'
+  if (comments) {
+    return `${warning} 댓글도 포함하면 대상 써클의 멤버가 댓글과 작성자 이름을 보게 됩니다.`
+  }
+  return `${warning} 댓글을 빼면 그 댓글은 다시 보이지 않습니다.`
+}
+
 /** What the dialog says of the comments, and of what the action leaves behind (architecture-for-circle, movePost and createPostCopy). */
 function noteOf(action: CirclePostAction, comments: boolean, canTakeComments: boolean): string {
+  if (action === CirclePostAction.MOVE) {
+    return moveNoteOf(comments, canTakeComments)
+  }
   if (comments) {
     return '댓글도 포함하면 대상 써클의 멤버가 댓글과 작성자 이름을 보게 됩니다.'
   }
-  const commentsLeft = canTakeComments ? ' 댓글을 빼면 그 댓글은 다시 보이지 않습니다.' : ''
-  if (action === CirclePostAction.MOVE) {
-    return `이동하면 이 글은 지금 써클의 멤버에게 더 이상 보이지 않고 대상 써클의 초안이 됩니다.${commentsLeft}`
-  }
+  const commentsLeft = canTakeComments ? ' 댓글은 복사하지 않습니다.' : ''
   return `복사본은 대상 써클의 초안입니다. 작성자가 게시하기 전에는 다른 멤버에게 보이지 않습니다.${commentsLeft}`
 }
 
@@ -62,7 +80,7 @@ export function CirclePostDialog(props: CirclePostDialogProps) {
   const { action, postSlug, circles, version, canTakeComments, onMoved, onCopied, onClose } = props
   const [picked, updatePicked] = useState<string | null>(null)
   const [comments, updateComments] = useState(false)
-  const [copySlug, updateCopySlug] = useState(`${postSlug}-copy`)
+  const [copySlug, updateCopySlug] = useState(copySlugOf(postSlug))
   const [failure, updateFailure] = useState<string | null>(null)
   const [busy, updateBusy] = useState(false)
   const includeComments = canTakeComments && comments
