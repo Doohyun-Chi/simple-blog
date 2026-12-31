@@ -45,8 +45,6 @@ public class CirclePostMover {
 
 	private final UserService userService;
 
-	private final CircleAccess access;
-
 	private final InlineCommentKeeper commentKeeper;
 
 	private final PostAccess postAccess;
@@ -58,13 +56,12 @@ public class CirclePostMover {
 	private final ApplicationEventPublisher events;
 
 	public CirclePostMover(PostRepository postRepository, CirclePostRepository linkRepository, CirclePostOwnership ownership,
-			UserService userService, CircleAccess access, InlineCommentKeeper commentKeeper, PostAccess postAccess,
+			UserService userService, InlineCommentKeeper commentKeeper, PostAccess postAccess,
 			BookmarkService bookmarkService, CacheRefresh cacheRefresh, ApplicationEventPublisher events) {
 		this.postRepository = postRepository;
 		this.linkRepository = linkRepository;
 		this.ownership = ownership;
 		this.userService = userService;
-		this.access = access;
 		this.commentKeeper = commentKeeper;
 		this.postAccess = postAccess;
 		this.bookmarkService = bookmarkService;
@@ -78,9 +75,8 @@ public class CirclePostMover {
 		long userId = this.userService.currentWriterId();
 		requireInput(input);
 		Post found = this.ownership.authorOf(postSlug, userId);
-		Membership target = this.access.lockedMembershipOf(input.circleSlug(), userId);
+		Membership target = this.ownership.lockedTargetOf(input.circleSlug(), found, userId);
 		CircleAccess.requirePermission(target, CirclePermission.PUBLISH);
-		this.ownership.lockLinkedCircles(found);
 		Post post = this.postRepository.lockedById(found.id()).orElseThrow(() -> new PostNotFoundException(postSlug));
 		requireVersion(post, input.version());
 		List<CirclePost> links = this.linkRepository.findByPostId(post.id());
