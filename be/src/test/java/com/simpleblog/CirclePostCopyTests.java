@@ -65,6 +65,10 @@ class CirclePostCopyTests {
 				+ "(select ID from tb_post where SLUG = 'copy-one')", Long.class)).isEqualTo(2L);
 		assertThat(this.jdbcTemplate.queryForObject("select STATUS from tb_post where SLUG = 'free-published'", String.class))
 			.isEqualTo("publish");
+		assertThat(this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where CIRCLE_ID = 2 and ACTION = 'POST_COPY'"
+				+ " and POST_ID = (select ID from tb_post where SLUG = 'copy-one')", Integer.class)).isOne();
+		assertThat(this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where ACTION = 'POST_COPY'"
+				+ " and POST_ID = 31", Integer.class)).isZero();
 	}
 
 	@Test
@@ -91,8 +95,10 @@ class CirclePostCopyTests {
 			.andExpect(jsonPath("$.threads.length()").value(2));
 		assertThat(this.jdbcTemplate.queryForObject("select CIRCLE_ID from tb_circle_post where POST_ID = "
 				+ "(select ID from tb_post where SLUG = 'copy-shown')", Long.class)).isEqualTo(2L);
-		assertThat(this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where POST_ID = 30 and ACTION = 'POST_COPY'",
-				Integer.class)).isOne();
+		assertThat(this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where CIRCLE_ID = 1 and POST_ID = 30"
+				+ " and ACTION = 'POST_COPY'", Integer.class)).isOne();
+		assertThat(this.jdbcTemplate.queryForObject("select count(*) from tb_circle_audit_log where CIRCLE_ID = 2 and ACTION = 'POST_COPY'"
+				+ " and POST_ID = (select ID from tb_post where SLUG = 'copy-shown')", Integer.class)).isOne();
 	}
 
 	@Test
