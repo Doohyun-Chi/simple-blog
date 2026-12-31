@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react'
-import { Button, buttonClassName, Icon, Text } from 'design-system'
-import { IconSettings } from '@tabler/icons-react'
-import { type Circle, CircleTab } from '../model/Circle.ts'
+import { Button, Text } from 'design-system'
+import { type Circle } from '../model/Circle.ts'
 import { HomeTab } from '../model/HomeTab.ts'
 import { type PostHighlight, offersHighlights } from '../model/Highlight.ts'
 import { PostListView } from '../model/Post.ts'
 import { currentListPath, rememberedListPosition } from '../model/listPosition.ts'
-import { circleMainTabPath, circleTabPathOf } from '../model/route.ts'
+import { circleMainTabPath } from '../model/route.ts'
 import { useCircleHighlights } from '../model/useCircleHighlights.ts'
 import { useCirclePosts } from '../model/useCirclePosts.ts'
 import { useHomeTab } from '../model/useHomeTab.ts'
@@ -30,28 +29,21 @@ interface CircleMainPanelProps {
 export function CircleMainPanel({ slug, circle, mainTab }: CircleMainPanelProps) {
   return (
     <section className="circle-main" aria-label="써클 메인">
-      <CircleMainHead slug={slug} circle={circle} />
+      <CircleMainHead circle={circle} />
       <CircleMainLists slug={slug} mainTab={mainTab} />
     </section>
   )
 }
 
 /**
- * The head of the circle's main page: the name is in the header, so it is only a heading for screen readers (#150). The first line
- * is the description with the settings icon after it; without a description the icon stands alone on that line.
+ * The head of the circle's main page: the name is in the header and the settings icon beside it (#151), so the name is only a
+ * heading for screen readers, and the description is the first line when there is one.
  */
-function CircleMainHead({ slug, circle }: Omit<CircleMainPanelProps, 'mainTab'>) {
+function CircleMainHead({ circle }: { circle: Circle }) {
   return (
     <header className="circle-main-head">
       <h2 className="circle-main-name-hidden">{circle.name}</h2>
-      <div className="circle-main-intro">
-        {circle.desc && <Text variant="small" tone="tertiary" className="circle-main-text">{circle.desc}</Text>}
-        <a className={`${buttonClassName({ variant: 'ghost', iconOnly: true })} circle-main-settings`}
-          href={circleTabPathOf(slug, CircleTab.GENERAL)}
-          aria-label="써클 설정" title="써클 설정">
-          <Icon icon={IconSettings} size="lg" />
-        </a>
-      </div>
+      {circle.desc && <Text variant="small" tone="tertiary">{circle.desc}</Text>}
     </header>
   )
 }

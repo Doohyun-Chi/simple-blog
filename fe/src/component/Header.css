@@ -25,6 +25,15 @@
   white-space: nowrap;
 }
 
+/* The site name and the circle's settings icon: the icon sits on the name's line, half a row after it, and cannot shrink. */
+.header-brand {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
 /* A link with no link look: it keeps the text's colour and has no underline or hover effect. The pointer is the default link one. */
 .header-link {
   display: inline-flex;
@@ -54,8 +63,22 @@
   white-space: nowrap;
 }
 
+.header-circle-settings {
+  flex: none;
+  line-height: 1;
+}
+
+/* At a narrow width the gaps in the title tighten, so the search box keeps its room with a long name and the settings icon. */
 @media (max-width: 45em) {
   .header-circle-name {
     max-width: 5em;
+  }
+
+  .header-title {
+    gap: 0.5rem;
+  }
+
+  .header-brand {
+    gap: 0.25rem;
   }
 }

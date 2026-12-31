@@ -148,6 +148,7 @@ export function MainPage() {
           menus={menus}
           homeHref={homePathOf(selected)}
           circleName={circleName}
+          circleSlug={selected}
           current={{ path: window.location.pathname, slug: currentContentSlug(route), mainCircle: selected }}
           currentQuery={currentQuery(route)}
           loginFailure={session.status === 'anonymous' ? session.failure : null}
