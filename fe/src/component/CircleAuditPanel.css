@@ -3,3 +3,9 @@
   flex-direction: column;
   gap: 16px;
 }
+
+.circle-audit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, confirm, Text } from 'design-system'
+import { Button, Checkbox, confirm, Select, Text } from 'design-system'
 import {
   type CircleMember, type CircleMemberUpdate, type CirclePermission, CirclePermissionGroup, CircleRole,
 } from '../model/Circle.ts'
@@ -87,22 +87,19 @@ interface CaptainControlsProps {
 function CaptainControls({ draft, onDraft }: CaptainControlsProps) {
   return (
     <div className="circle-member-controls">
-      <select aria-label="역할" value={draft.role} onChange={(event) => onDraft(roleDraft(draft, event.target.value))}>
+      <Select aria-label="역할" value={draft.role} onChange={(event) => onDraft(roleDraft(draft, event.target.value))}>
         <option value={CircleRole.CREW}>Crew</option>
         <option value={CircleRole.CAPTAIN}>Captain</option>
-      </select>
-      <select aria-label="권한 그룹" value={draft.permissionGroup} disabled={isCaptainDraft(draft)}
+      </Select>
+      <Select aria-label="권한 그룹" value={draft.permissionGroup} disabled={isCaptainDraft(draft)}
         onChange={(event) => onDraft({ ...draft, permissionGroup: event.target.value as CirclePermissionGroup })}>
         {Object.values(CirclePermissionGroup).map((group) => <option key={group} value={group}>{group}</option>)}
-      </select>
+      </Select>
       <div className="circle-member-extras">
         {GRANTABLE_PERMISSIONS.map((permission) => (
-          <label key={permission}>
-            <input type="checkbox" checked={isCheckedFor(draft.permissionGroup, draft.permissions, permission)}
-              disabled={isHeldByGroup(draft.permissionGroup, permission)}
-              onChange={(event) => onDraft({ ...draft, permissions: extrasWith(draft.permissions, permission, event.target.checked) })} />
-            {permission}
-          </label>
+          <Checkbox key={permission} label={permission} checked={isCheckedFor(draft.permissionGroup, draft.permissions, permission)}
+            disabled={isHeldByGroup(draft.permissionGroup, permission)}
+            onChange={(event) => onDraft({ ...draft, permissions: extrasWith(draft.permissions, permission, event.target.checked) })} />
         ))}
       </div>
     </div>

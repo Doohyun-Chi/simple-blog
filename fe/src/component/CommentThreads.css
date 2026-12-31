@@ -5,7 +5,7 @@
   flex: 1 1 auto;
   min-height: 0;
   padding: 0.75rem 0;
-  border-top: 1px solid var(--line, #ddd);
+  border-top: 1px solid var(--ds-color-border-default);
 }
 
 .comment-thread-body {
@@ -28,8 +28,8 @@
 .comment-anchor {
   margin: 0;
   padding-left: 0.75rem;
-  border-left: 3px solid var(--line, #ddd);
-  color: var(--muted, #666);
+  border-left: 3px solid var(--ds-color-border-default);
+  color: var(--ds-color-text-secondary);
 }
 
 .comment-text p {
@@ -38,7 +38,7 @@
 
 .comment-meta {
   font-size: 0.85em;
-  color: var(--muted, #666);
+  color: var(--ds-color-text-secondary);
 }
 
 .comment-reply {
@@ -88,8 +88,8 @@
 .comment-quote {
   margin: 0.25rem 0;
   padding-left: 0.75rem;
-  border-left: 3px solid var(--line, #ddd);
-  color: var(--muted, #666);
+  border-left: 3px solid var(--ds-color-border-default);
+  color: var(--ds-color-text-secondary);
 }
 
 .comment-body {
@@ -98,7 +98,7 @@
 }
 
 .comment-failure {
-  color: var(--danger, #b00020);
+  color: var(--ds-color-danger-text);
   font-size: 0.9em;
 }
 
@@ -159,6 +159,18 @@
 
 .post-article-discussion + .like-button-meta {
   margin-left: 0;
+}
+
+.comment-discussion-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.comment-aside-back {
+  align-self: flex-start;
 }
 
 .comment-discussion-list {

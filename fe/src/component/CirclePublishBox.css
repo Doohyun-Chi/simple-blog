@@ -4,3 +4,8 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+.circle-publish .circle-publish-select {
+  width: auto;
+  min-width: 10rem;
+}

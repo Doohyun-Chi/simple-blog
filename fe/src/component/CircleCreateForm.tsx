@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Field, Text, TextInput } from 'design-system'
+import { Button, Checkbox, Field, Text, TextArea, TextInput } from 'design-system'
 import type { Circle } from '../model/Circle.ts'
 import { CIRCLE_DESC_MAX_LENGTH, CIRCLE_NAME_MAX_LENGTH } from '../model/Circle.ts'
 import { circleFailureOf, createCircle } from '../model/circleApi.ts'
@@ -62,13 +62,10 @@ export function CircleCreateForm({ onCreated }: CircleCreateFormProps) {
         <TextInput name="circle-name" value={name} maxLength={CIRCLE_NAME_MAX_LENGTH} onChange={(event) => setName(event.target.value)} />
       </Field>
       <Field label="소개와 목적">
-        <textarea className="circle-create-desc" name="circle-desc" value={desc} maxLength={CIRCLE_DESC_MAX_LENGTH}
+        <TextArea className="circle-create-desc" name="circle-desc" value={desc} maxLength={CIRCLE_DESC_MAX_LENGTH}
           onChange={(event) => setDesc(event.target.value)} />
       </Field>
-      <label className="circle-create-coedit">
-        <input type="checkbox" checked={allowCoedit} onChange={(event) => setAllowCoedit(event.target.checked)} />
-        공동 편집을 기본으로 허용
-      </label>
+      <Checkbox label="공동 편집을 기본으로 허용" checked={allowCoedit} onChange={(event) => setAllowCoedit(event.target.checked)} />
       {failure !== null && <Text variant="small" tone="danger" role="alert">{failure}</Text>}
       <div className="circle-create-actions">
         <Button variant="primary" disabled={busy} onClick={() => void submit()}>만들기</Button>

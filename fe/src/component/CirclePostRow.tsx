@@ -19,7 +19,9 @@ export function CirclePostRow({ post, canUnlink, onUnlink }: CirclePostRowProps)
       {tag !== null && <span className="circle-post-row-tag">{tag}</span>}
       {post.author !== null && <span className="circle-post-row-author" title={post.author}>{post.author}</span>}
       <time className="circle-post-row-date" dateTime={shownDateOf(post)}>{dayOf(shownDateOf(post))}</time>
-      {canUnlink && <CirclePostUnlinkButton onUnlink={() => onUnlink(post.id)} />}
+      <span className="circle-post-row-unlink">
+        {canUnlink && <CirclePostUnlinkButton onUnlink={() => onUnlink(post.id)} />}
+      </span>
     </li>
   )
 }
