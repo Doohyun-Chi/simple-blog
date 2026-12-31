@@ -36,14 +36,16 @@ class CircleHighlightControllerTests {
 	static final String SQL = """
 			insert into tb_circle (ID, SLUG, NAME, DESCRIPTION, ALLOW_COEDIT, CREATED_DATE) values
 			(2, 'team-beta', 'Team Beta', 'the second team', false, '2026-12-01 00:00:00');
-			insert into tb_post (ID, TITLE, CONTENT, SLUG, TYPE, STATUS, AUTHOR_ID, AUTHOR_NICK, CREATED_DATETIME, PUBLISHED_DATETIME, MODIFIED_DATETIME) values
+			insert into tb_post (ID, TITLE, CONTENT, SLUG, TYPE, STATUS, AUTHOR_ID, AUTHOR_NICK,
+				CREATED_DATETIME, PUBLISHED_DATETIME, MODIFIED_DATETIME) values
 			(30, 'Top', 'x', 'top', 'post', 'publish', 102, 'Editor Kim', '2026-12-02 00:00:00', '2026-12-05 00:00:00', '2026-12-02 00:00:00'),
 			(31, 'Tie older', 'x', 'tie-older', 'post', 'publish', 102, 'Editor Kim', '2026-12-02 00:00:00', '2026-12-03 00:00:00', '2026-12-02 00:00:00'),
 			(32, 'Tie newer', 'x', 'tie-newer', 'post', 'publish', 102, 'Editor Kim', '2026-12-02 00:00:00', '2026-12-04 00:00:00', '2026-12-02 00:00:00'),
 			(33, 'Private liked', 'x', 'private-liked', 'post', 'private', 101, 'Chi', '2026-12-01 00:00:00', null, '2026-12-01 00:00:00'),
 			(34, 'No like row', 'x', 'no-like-row', 'post', 'publish', 102, 'Editor Kim', '2026-12-02 00:00:00', '2026-12-06 00:00:00', '2026-12-02 00:00:00'),
 			(35, 'Zero', 'x', 'zero', 'post', 'publish', 102, 'Editor Kim', '2026-12-02 00:00:00', '2026-12-07 00:00:00', '2026-12-02 00:00:00'),
-			(36, 'Other circle', 'x', 'other-circle', 'post', 'publish', 102, 'Editor Kim', '2026-12-02 00:00:00', '2026-12-08 00:00:00', '2026-12-02 00:00:00'),
+			(36, 'Other circle', 'x', 'other-circle', 'post', 'publish', 102, 'Editor Kim',
+				'2026-12-02 00:00:00', '2026-12-08 00:00:00', '2026-12-02 00:00:00'),
 			(37, 'Draft liked', 'x', 'draft-liked', 'post', 'draft', 101, 'Chi', '2026-12-01 00:00:00', null, '2026-12-01 00:00:00'),
 			(38, 'Private in no circle', 'x', 'private-no-circle', 'post', 'private', 101, 'Chi', '2026-12-01 00:00:00', null, '2026-12-01 00:00:00');
 			insert into tb_post_social_stat (ID, POST_ID, SOCIAL_COUNT) values
