@@ -55,6 +55,11 @@ public class CirclePost {
 		return this.circleId;
 	}
 
+	/** When the post was listed in the circle; only the comments made after it are shown. */
+	public LocalDateTime listedDatetime() {
+		return this.listedDatetime;
+	}
+
 	/** Whether the members who hold EDIT in the circle may update the body of the post. */
 	public boolean allowCoedit() {
 		return this.allowCoedit;

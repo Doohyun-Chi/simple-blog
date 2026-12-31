@@ -1,5 +1,6 @@
 package com.simpleblog.repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +23,10 @@ public interface CirclePostRepository extends JpaRepository<CirclePost, Long> {
 
 	/** The links of a post to its circles, each with the co-editing setting of its circle at the time it was listed. */
 	List<CirclePost> findByPostId(Long postId);
+
+	/** The earliest time the post was listed in a circle: only comments made after it are shown (architecture-for-circle, comments). */
+	@Query("select min(l.listedDatetime) from CirclePost l where l.postId = :postId")
+	Optional<LocalDateTime> listedSinceOf(Long postId);
 
 	Optional<CirclePost> findByCircleIdAndPostId(Long circleId, Long postId);
 

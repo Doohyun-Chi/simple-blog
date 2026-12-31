@@ -1,5 +1,6 @@
 package com.simpleblog.component;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -46,6 +47,14 @@ public class InlineCommentAccess {
 		Post post = foundOf(slug);
 		requireCommentIn(post, slug, viewerId);
 		return post;
+	}
+
+	/**
+	 * The time after which the comments of the post are shown: the earliest time it was listed in a circle. A comment made at or before it
+	 * is treated as not there; null when the post is listed nowhere.
+	 */
+	public LocalDateTime shownSince(Post post) {
+		return this.linkRepository.listedSinceOf(post.id()).orElse(null);
 	}
 
 	/** The post, already read: the same rights as {@link #readable(String, long)}. */
