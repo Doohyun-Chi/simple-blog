@@ -1,27 +1,16 @@
 .circle-sidebar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-bottom: 1rem;
 }
 
-.circle-sidebar-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.circle-sidebar-icon {
+  flex: none;
+  color: var(--ds-color-text-secondary);
 }
 
-.circle-sidebar-link {
-  display: block;
-  padding: 0.25rem 0;
-  color: var(--ds-color-text-primary);
-  text-decoration: none;
-
-  &:hover,
-  &:focus-visible {
-    color: var(--ds-color-accent-default);
-    text-decoration: underline;
-  }
-}
-
-.circle-sidebar-link[aria-current='page'] {
-  font-weight: 700;
-  text-decoration: underline;
+.circle-sidebar-select {
+  flex: 1;
+  min-width: 0;
 }

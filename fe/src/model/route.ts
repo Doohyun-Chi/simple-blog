@@ -47,20 +47,21 @@ export const CIRCLE_GATE_PATH = '/circle/gate'
 const EDIT_PATH = /^\/edit\/([^/]+)\/?$/
 const COMMENT_LINK_PATH = /^\/comment\/([^/]+)\/?$/
 
-/** Matches /circle/{slug}, /circle/{slug}/members, /circle/{slug}/posts and /circle/{slug}/audit, with an optional trailing slash. */
-const CIRCLE_SLUG_PATH = /^\/circle\/([^/]+)(\/members|\/posts|\/audit)?\/?$/
+/** Matches /circle/{slug} (the main page), /circle/{slug}/settings, /members, /posts and /audit, with an optional trailing slash. */
+const CIRCLE_SLUG_PATH = /^\/circle\/([^/]+)(\/settings|\/members|\/posts|\/audit)?\/?$/
 
-/** The path suffix of each circle tab; the general tab has none. */
+/** The path suffix of each circle tab; the main page has none, and the general tab is the settings screen. */
 const CIRCLE_TAB_SUFFIX: Record<CircleTab, string> = {
-	[CircleTab.GENERAL]: '',
+	[CircleTab.MAIN]: '',
+	[CircleTab.GENERAL]: '/settings',
 	[CircleTab.MEMBERS]: '/members',
 	[CircleTab.POSTS]: '/posts',
 	[CircleTab.AUDIT]: '/audit',
 }
 
-/** The tab of a circle path by its suffix; no suffix is the general tab. */
+/** The tab of a circle path by its suffix; no suffix is the main page. */
 function circleTabOf(suffix: string | undefined): CircleTab {
-	return suffix === undefined ? CircleTab.GENERAL : TAB_BY_SUFFIX[suffix]
+	return suffix === undefined ? CircleTab.MAIN : TAB_BY_SUFFIX[suffix]
 }
 const TAB_BY_SUFFIX = Object.fromEntries(
 	Object.entries(CIRCLE_TAB_SUFFIX).map(([tab, suffix]) => [suffix, tab]),
@@ -168,12 +169,17 @@ export function isEditorRoute(route: Route): boolean {
 /** The routes that take the whole width: no info area beside them. */
 const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle', 'circleGate'])
 
+/** Whether the route is the main page of a circle, the one circle screen with the info area beside it. */
+export function isCircleMainRoute(route: Route): boolean {
+  return route.kind === 'circle' && route.tab === CircleTab.MAIN
+}
+
 /**
  * Whether the info area is shown beside the content: not for the editor, the bookshelf, the bookmark page and the personalization
- * page, which take the whole width.
+ * page, which take the whole width. A circle's main page has it; the circle's settings screens take the whole width.
  */
 export function hasAside(route: Route): boolean {
-  return !isEditorRoute(route) && !FULL_WIDTH_KINDS.has(route.kind)
+  return !isEditorRoute(route) && (isCircleMainRoute(route) || !FULL_WIDTH_KINDS.has(route.kind))
 }
 
 /** Builds the URL path for writing a new post, starting from a title and slug when given. */
@@ -181,9 +187,9 @@ export function writePath(starter?: PostStarter): string {
   return starter === undefined ? WRITE_PATH : `${WRITE_PATH}?${new URLSearchParams({ title: starter.title, slug: starter.slug })}`
 }
 
-/** The slug of the circle whose posts a route shows, which the sidebar marks; null on any other route. */
+/** The slug of the circle whose main page a route shows, which the sidebar combo selects; null on any other route. */
 export function selectedCircleOf(route: Route): string | null {
-  return route.kind === 'circle' ? route.slug : null
+  return isCircleMainRoute(route) && route.kind === 'circle' ? route.slug : null
 }
 
 /** Builds the URL path for writing a new post whose publish target starts as the circle with this slug. */

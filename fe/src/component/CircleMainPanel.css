@@ -1,0 +1,27 @@
+.circle-main {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.circle-main-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.circle-main-links {
+  display: flex;
+  gap: 1rem;
+
+  & a {
+    color: var(--ds-color-accent-default);
+  }
+}
+
+.circle-main-recent {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}

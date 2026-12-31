@@ -20,7 +20,7 @@ export const CirclePermission = {
 export type CirclePermission = (typeof CirclePermission)[keyof typeof CirclePermission]
 
 /** The tabs of one circle: the general information, the membership and the posts listed in it. */
-export const CircleTab = { GENERAL: 'general', MEMBERS: 'members', POSTS: 'posts', AUDIT: 'audit' } as const
+export const CircleTab = { MAIN: 'main', GENERAL: 'general', MEMBERS: 'members', POSTS: 'posts', AUDIT: 'audit' } as const
 export type CircleTab = (typeof CircleTab)[keyof typeof CircleTab]
 
 /** A circle with the requester's own membership, as be/apispec.yaml gives it. `createdDate` is KST. */
