@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { CircleGeneralForm } from '../component/CircleGeneralForm.tsx'
-import { CircleLeaveButton } from '../component/CircleLeaveButton.tsx'
+import { CircleGeneralPanel } from '../component/CircleGeneralPanel.tsx'
 import { CircleAuditPanel } from '../component/CircleAuditPanel.tsx'
 import { CircleMemberPanel } from '../component/CircleMemberPanel.tsx'
 import { CirclePostPanel } from '../component/CirclePostPanel.tsx'
@@ -58,7 +57,7 @@ function CircleTabBody({ slug, tab, circle, onSaved }: { slug: string; tab: Circ
     case CircleTab.AUDIT:
       return <CircleAuditPanel slug={slug} />
     case CircleTab.GENERAL:
-      return <CircleGeneralForm circle={circle} onSaved={onSaved} />
+      return <CircleGeneralPanel circle={circle} onSaved={onSaved} />
   }
 }
 
@@ -79,7 +78,6 @@ export function CirclePage({ slug, tab }: CirclePageProps) {
     <section className="circle-page" aria-label="써클">
       <CircleTabs slug={slug} tab={shown} tabs={tabsOf(circle)} />
       <CircleTabBody slug={slug} tab={shown} circle={circle} onSaved={setSaved} />
-      <CircleLeaveButton slug={slug} />
     </section>
   )
 }

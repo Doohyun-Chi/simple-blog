@@ -1,10 +1,8 @@
 import { Text } from 'design-system'
 import { type Circle, type CircleMember } from '../model/Circle.ts'
-import { showsAddBox, showsCaptainControls, showsInviteBox, showsRemoveControl } from '../model/circleRules.ts'
+import { showsCaptainControls, showsRemoveControl } from '../model/circleRules.ts'
 import { useCircleMembers } from '../model/useCircleMembers.ts'
-import { CircleMemberAddBox } from './CircleMemberAddBox.tsx'
 import { CircleMemberRow } from './CircleMemberRow.tsx'
-import { CircleInviteBox } from './CircleInviteBox.tsx'
 import { StatusMessage } from './StatusMessage.tsx'
 import './CircleMemberPanel.css'
 
@@ -19,7 +17,7 @@ function memberKeyOf(member: CircleMember): string {
 
 /** The members of a circle: each member's nick name, role, group and extra permissions, then the add box for ADD holders. */
 export function CircleMemberPanel({ circle }: CircleMemberPanelProps) {
-  const { members, add, change, remove } = useCircleMembers(circle.slug)
+  const { members, change, remove } = useCircleMembers(circle.slug)
   return (
     <section className="circle-member-panel" aria-label="멤버십">
       <Text variant="heading">멤버십</Text>
@@ -34,8 +32,6 @@ export function CircleMemberPanel({ circle }: CircleMemberPanelProps) {
           ))}
         </ul>
       )}
-      {showsAddBox(circle) && <CircleMemberAddBox slug={circle.slug} onAdd={(userId) => add({ userId })} />}
-      {showsInviteBox(circle) && <CircleInviteBox slug={circle.slug} />}
     </section>
   )
 }
