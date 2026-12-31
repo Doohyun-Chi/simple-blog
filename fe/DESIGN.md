@@ -72,6 +72,7 @@ BE는 `signedIn`이 true인 항목(예: 새글)을 로그인하지 않은 방문
 
 #### 메뉴 아이콘
 `icon`은 Tabler Icons의 이름(kebab-case)이며 FE는 이름을 컴포넌트에 대응시킨다. 아이콘만 보일 때는 `title`과 `aria-label`로 이름을 붙인다.
+로그인한 사용자에게만 보이는 `써클` 항목은 `users`를 써서 Profile의 `user`와 구분한다(#127).
 
 | icon | 컴포넌트 |
 | --- | --- |
@@ -83,6 +84,7 @@ BE는 `signedIn`이 true인 항목(예: 새글)을 로그인하지 않은 방문
 | `edit` | `IconEdit` |
 | `sitemap` | `IconSitemap` |
 | `user` | `IconUser` |
+| `users` | `IconUsers` |
 | `briefcase` | `IconBriefcase` |
 | `settings` | `IconSettings` |
 | `login` | `IconLogin` |
