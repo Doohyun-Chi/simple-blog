@@ -44,9 +44,9 @@ function CircleMainHead({ slug, circle }: CircleMainPanelProps) {
 
 /** The recent posts of the circle as cards, a page at a time. Coming back with the back button restores this circle's position. */
 function RecentCircleCards({ slug }: { slug: string }) {
-  const posts = useCirclePosts(slug, PostListView.CARD)
   const body = useRef<HTMLDivElement>(null)
   const [remembered] = useState(() => rememberedListPosition(currentListPath()))
+  const posts = useCirclePosts(slug, PostListView.CARD, remembered?.count ?? 0)
   useListPosition({ body, remembered, mine: false, count: posts.posts.length, ready: posts.phase === 'ready' })
   return (
     <div className="circle-main-recent" ref={body}>
@@ -56,7 +56,11 @@ function RecentCircleCards({ slug }: { slug: string }) {
       {posts.phase === 'ready' && posts.posts.length === 0 && <StatusMessage>아직 이 써클에 글이 없습니다.</StatusMessage>}
       {posts.phase === 'ready' && posts.posts.length > 0 && <PostSummaryCards posts={posts.posts} pressableLikes={false} />}
       {posts.more === 'failed' && <StatusMessage>글을 더 불러오지 못했습니다.</StatusMessage>}
-      {posts.hasNext && <Button disabled={posts.more === 'loading'} onClick={() => void posts.loadMore()}>더 보기</Button>}
+      {posts.hasNext && (
+        <div className="circle-main-more">
+          <Button disabled={posts.more === 'loading'} onClick={() => void posts.loadMore()}>더 보기</Button>
+        </div>
+      )}
     </div>
   )
 }
