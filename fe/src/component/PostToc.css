@@ -1,9 +1,18 @@
-/* In the date line, just left of the like box, which then gives up its own push to the right end. */
+/*
+ * In the date line, at its right end, with the discussion button and the like box after it. Only the first item of that
+ * right-hand group pushes to the right end; the rest sit right beside it.
+ */
 .post-toc-docked {
   margin-left: auto;
 
-  & + .like-button-meta {
+  & ~ .post-article-discussion,
+  & ~ .like-button-meta {
     margin-left: 0;
+  }
+
+  /* No discussion button yet (threads not loaded), so no extra gap before the like box. */
+  & ~ .post-article-discussion:empty {
+    display: none;
   }
 }
 
