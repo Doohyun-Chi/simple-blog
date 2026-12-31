@@ -36,7 +36,7 @@ function LoadedReviser({ post, slug }: { post: PostBody; slug: string }) {
   if (post.type === PostType.TEMPLATE) {
     return <TemplateReviser initial={initial} />
   }
-  const circle = post.type === PostType.POST ? { postId: post.id, status: post.status } : undefined
+  const circle = post.type === PostType.POST ? { postId: post.id, status: post.status, circleSlug: post.circleSlug } : undefined
   const rights = { canManage: post.canManage, canRemove: post.canEdit }
   return <PostWriter initial={initial} contentType={post.type} circle={circle} rights={rights} coedit={coeditOf(post)} />
 }

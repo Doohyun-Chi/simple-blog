@@ -3,7 +3,7 @@ import { Button, Select, Text } from 'design-system'
 import { PublishResult, publishToCircle } from '../model/circlePostApi.ts'
 import type { Circle } from '../model/Circle.ts'
 import { PostStatus } from '../model/Post.ts'
-import { useCirclesToPublish } from '../model/useCirclesToPublish.ts'
+import { type CirclesToPublish, useCirclesToPublish } from '../model/useCirclesToPublish.ts'
 import './CirclePublishBox.css'
 
 /** The words for a refused publish. A 409 is a published post, or a post already listed in the circle, told apart by the post's status. */
@@ -23,37 +23,70 @@ function failureTextOf(result: Exclude<PublishResult, typeof PublishResult.PUBLI
   return status === PostStatus.PUBLISH ? PUBLISH_FAILURE_TEXT.published : PUBLISH_FAILURE_TEXT.linked
 }
 
-interface CirclePublishBoxProps {
-  postId: number
-  status: PostStatus | null
-  /** The circle the box starts on, used only when the writer may publish to it. */
-  defaultSlug: string | null
-  /** Called once the post is listed in the circle, so the editor shows it as private. */
-  onPublished: () => void
+/** One entry of the select: the circle's slug and the name it shows. */
+interface CircleOption {
+  slug: string
+  label: string
 }
 
-/** The circle the box starts on: the default when it is one of the writer's publishing circles, else none. */
-function startingSlugOf(circles: Circle[], defaultSlug: string | null): string {
-  return circles.find((circle) => circle.slug === defaultSlug)?.slug ?? ''
+/** The circles the box can publish to (PUBLISH), and every circle the writer is in, for a linked circle's name. */
+function listsOf(circles: CirclesToPublish): { publishable: Circle[]; joined: Circle[] } {
+  return circles.phase === 'ready' ? { publishable: circles.circles, joined: circles.joined } : { publishable: [], joined: [] }
 }
 
 /**
- * Publishes the saved post to one of the circles the writer may publish to (PUBLISH). Shows nothing when there is no such circle
- * or the list did not load.
+ * The select's options: the writer's publishing circles, and the linked circle first even without PUBLISH there. Its name is taken
+ * from the writer's circles, and the slug when it is not among them.
  */
-export function CirclePublishBox({ postId, status, defaultSlug, onPublished }: CirclePublishBoxProps) {
+function optionsOf(publishable: Circle[], joined: Circle[], linkedSlug: string | null): CircleOption[] {
+  const options = publishable.map((circle) => ({ slug: circle.slug, label: circle.name }))
+  if (linkedSlug === null || options.some((option) => option.slug === linkedSlug)) {
+    return options
+  }
+  const label = joined.find((circle) => circle.slug === linkedSlug)?.name ?? linkedSlug
+  return [{ slug: linkedSlug, label }, ...options]
+}
+
+/** The circle the box starts on: the one the post is linked to; else the default when it is one of the writer's publishing circles. */
+function startingSlugOf(publishable: Circle[], linkedSlug: string | null, defaultSlug: string | null): string {
+  if (linkedSlug !== null) {
+    return linkedSlug
+  }
+  return publishable.find((circle) => circle.slug === defaultSlug)?.slug ?? ''
+}
+
+interface CirclePublishBoxProps {
+  postId: number
+  status: PostStatus | null
+  /** The circle the post is linked to, when it is linked to exactly one; null for none or for several. */
+  linkedSlug: string | null
+  /** The circle the box starts on when the post is not linked, used only when the writer may publish to it. */
+  defaultSlug: string | null
+  /** Called with the circle the post was listed in, so the editor shows that circle as linked and the post as private. */
+  onPublished: (slug: string) => void
+}
+
+/**
+ * Publishes the saved post to a circle the writer may publish to (PUBLISH). The circle the post is linked to shows as "게시됨" and
+ * cannot be published to again. Shows nothing when there is no such circle and the post is not linked to one.
+ */
+export function CirclePublishBox({ postId, status, linkedSlug, defaultSlug, onPublished }: CirclePublishBoxProps) {
   const circles = useCirclesToPublish()
   const [picked, updatePicked] = useState<string | null>(null)
   const [failure, updateFailure] = useState<string | null>(null)
-  if (circles.phase !== 'ready' || circles.circles.length === 0) {
+  const { publishable, joined } = listsOf(circles)
+  const options = optionsOf(publishable, joined, linkedSlug)
+  if (options.length === 0) {
     return null
   }
-  const slug = picked ?? startingSlugOf(circles.circles, defaultSlug)
+  const slug = picked ?? startingSlugOf(publishable, linkedSlug, defaultSlug)
+  const linkedHere = slug !== '' && slug === linkedSlug
   async function publish() {
     const result = await publishToCircle(slug, postId)
     if (result === PublishResult.PUBLISHED) {
       updateFailure(null)
-      onPublished()
+      updatePicked(null)
+      onPublished(slug)
       return
     }
     updateFailure(failureTextOf(result, status))
@@ -63,9 +96,9 @@ export function CirclePublishBox({ postId, status, defaultSlug, onPublished }: C
       <Select className="circle-publish-select" name="circle" aria-label="게시할 써클" value={slug}
         onChange={(event) => updatePicked(event.target.value)}>
         <option value="">써클 선택</option>
-        {circles.circles.map((circle) => <option key={circle.slug} value={circle.slug}>{circle.name}</option>)}
+        {options.map((option) => <option key={option.slug} value={option.slug}>{option.label}</option>)}
       </Select>
-      <Button disabled={slug === ''} onClick={() => void publish()}>써클에 게시</Button>
+      <Button disabled={slug === '' || linkedHere} onClick={() => void publish()}>{linkedHere ? '게시됨' : '써클에 게시'}</Button>
       {failure !== null && <Text variant="small" tone="danger" role="alert">{failure}</Text>}
     </div>
   )
