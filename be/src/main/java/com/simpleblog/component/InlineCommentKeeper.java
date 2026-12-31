@@ -24,6 +24,17 @@ public class InlineCommentKeeper {
 		this.commentLinks = commentLinks;
 	}
 
+	/**
+	 * The body of a post moved without its comments: every comment link is unwrapped to its text, and every root's anchor is detached,
+	 * so the comments are no longer reachable from the body (architecture-for-circle, movePost).
+	 */
+	public String withoutComments(Post post) {
+		this.commentRepository.listOfCommentsOf(post.id()).stream()
+			.filter((comment) -> comment.parentId() == null && comment.anchorKey() != null)
+			.forEach(PostInlineComment::detachAnchor);
+		return CommentAnchors.keep(post.content(), List.of(), this.commentLinks::urlOf).content();
+	}
+
 	/** The input with its content kept in step with the comments of the post. */
 	public PostInput keep(Post post, PostInput input) {
 		if (input.content() == null) {
