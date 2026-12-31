@@ -1,6 +1,7 @@
 .circle-audit-row {
   display: grid;
-  grid-template-columns: minmax(10em, 1.4fr) 5em 4em minmax(8em, 1.4fr) minmax(8em, 2fr);
+  grid-template-columns: minmax(10em, 1.2fr) minmax(10em, 1.6fr) 4em minmax(8em, 1.4fr) minmax(8em, 2fr);
+  min-width: 44rem;
   gap: 12px;
   align-items: baseline;
   padding: 8px 0;
