@@ -437,15 +437,16 @@ Revoke된 키는 서버에서 자동 업데이트하고 별도로 저장할 필�
 API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `architecture-for-circle`(Decision Log)이 정본이다.
 
 ### 화면과 경로
-- `/circle`: 내가 속한 써클 목록과 `새 써클` 입력. 목록은 이름 순이며, 각 항목은 써클 화면으로 이동한다.
-- `/circle/{slug}`: 일반(General). 이름, 설명, 공동 편집 기본값과 추가, 초대, 탈퇴.
+- `/circle`: 내가 속한 써클 목록과 `새 써클` 입력. 목록은 이름 순이며, 각 항목은 써클 메인 화면으로 이동한다.
+- `/circle/{slug}`: 써클 메인. 그 써클의 글을 보인다.
+- `/circle/{slug}/settings`: 일반(General). 이름, 설명, 공동 편집 기본값과 추가, 초대, 탈퇴.
 - `/circle/{slug}/members`: 멤버십(Membership). 멤버 목록만 둔다.
 - `/circle/{slug}/posts`: 글. 써클에 연결된 글 목록.
 - `/circle/{slug}/audit`: 감사 로그. Captain 전용이며, 다른 멤버가 이 주소를 열면 일반 탭을 보인다.
 - `/circle/gate?token=...`: 초대 메일의 참여 링크.
 
-써클 화면은 같은 상단 탭(일반, 멤버십, 글, 감사 로그)으로 오간다. `감사 로그` 탭은 Captain에게만 그린다. Crew는 설정을 조회만 한다.
-써클 화면에는 사이드바를 보이지 않는다.
+써클의 설정 화면은 같은 상단 탭(일반, 멤버십, 글, 감사 로그)으로 오간다. `감사 로그` 탭은 Captain에게만 그린다. Crew는 설정을 조회만 한다.
+사이드바는 써클 메인에만 보인다. 설정 화면은 전체 폭이다(#130).
 
 ### 화면 규칙
 - 입력 요소는 디자인 시스템의 `Select`, `TextArea`, `Checkbox`를 쓰고, 색과 선은 `--ds-*` 토큰만 쓴다.
@@ -453,13 +454,21 @@ API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `archite
 - 일반, 새 써클, 추가, 초대 폼은 왼쪽 정렬에 최대 폭 40rem이다. 글 목록과 감사 로그는 전체 폭이다.
 - 추가, 초대, 탈퇴는 일반 탭에만 둔다.
 
-### 사이드바의 써클 목록
-사이드바가 있는 화면에서 최근 글 탭 위에 내가 속한 써클을 보인다. 맨 위 `전체`는 메인 목록으로 가고, 각 써클은 `/circle/{slug}/posts`로 간다.
-선택 상태는 URL로만 정하며 강조해 보인다. 익명 사용자와 써클이 없는 사용자에게는 보이지 않는다.
+### 사이드바의 써클 콤보
+사이드바가 있는 화면(홈, 글 목록, 글 읽기, 검색, 태그, 써클 메인)에서 최근 글 탭 위에 디자인 시스템의 `Select`를 두고, 앞에 `users` 아이콘을 둔다(#129).
+항목은 맨 위 `전체`와 내가 속한 써클의 이름이다. 써클을 고르면 `/circle/{slug}`로, `전체`를 고르면 `/`로 바로 이동한다.
+현재 값은 URL로만 정하며, 써클 메인이 아니면 `전체`다. 익명 사용자와 써클이 없는 사용자에게는 보이지 않는다.
+
+### 써클 메인 (`/circle/{slug}`)
+- 맨 위에 써클 이름을 제목으로, 그 아래에 설명을 보인다. 설명이 없으면 생략한다.
+- 제목 줄 오른쪽에 `이 써클에 글 쓰기`(PUBLISH 권한)와 `써클 설정` 링크를 둔다. `써클 설정`은 `/circle/{slug}/settings`로 간다.
+- `최근 글`은 그 써클의 글을 최신순 카드(`view=card`)로 보이고 이어서 불러온다. 좋아요 표시는 방식이 정해질 때까지 두지 않는다.
+- 글이 없으면 안내 문장을 보인다. 광고는 보이지 않는다. 비멤버에게는 없는 써클과 같다(404).
+- 연결 해제는 설정 화면의 글 탭에서 한다.
 
 ### 새 써클
 `새 써클` 입력은 slug(영문, 숫자, `-`만 쓰며 만든 뒤에는 바꿀 수 없다), 이름(1~128자), 설명(선택, 1024자 이내), 공동 편집 기본값(기본 꺼짐)을 받는다.
-`만들기`를 누르면 써클을 만들고 그 써클의 일반 화면으로 이동한다. 만든 사람은 Captain이 된다.
+`만들기`를 누르면 써클을 만들고 그 써클의 일반 화면(`/circle/{slug}/settings`)으로 이동한다. 만든 사람은 Captain이 된다.
 
 ### 일반 탭
 - 이름, 설명, 공동 편집 기본값 편집 영역과 `저장`은 Captain에게만 보인다.
@@ -527,6 +536,7 @@ API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `archite
 | 초대 | `POST /public/api/v1/circles/{slug}/invitations` (createCircleInvitations) |
 | 초대 수락 | `POST /public/api/v1/circle-invitations/{token}/membership` (acceptCircleInvitation) |
 | 글 목록, 게시 | `GET`, `POST /public/api/v1/circles/{slug}/posts` (listOfCirclePosts, createCirclePost) |
+| 써클 메인의 최근 글 | `GET /public/api/v1/circles/{slug}/posts?view=card` (listOfCirclePosts) |
 | 공동 편집, 연결 해제 | `PUT`, `DELETE /public/api/v1/circles/{slug}/posts/{postId}` (setCircleCoedit, deleteCirclePost) |
 | 감사 로그 | `GET /public/api/v1/circles/{slug}/audit-logs` (listOfCircleAuditLogs) |
 | 댓글 목록, 등록 | `GET`, `POST /public/api/v1/post/{slug}/comments` (listOfPostComments, createPostComment) |
