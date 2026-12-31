@@ -2178,9 +2178,8 @@ paths:
       summary: Remove a member from a circle, or leave the circle
       description: >
         Removes the member from the circle. The member may remove themselves, which is leaving; another member may do so
-        only with the REMOVE permission. The circle's entries of the removed member in TB_POST_ACL are deleted, while the
-        posts, comments and history the member wrote are kept. The last Captain cannot leave or be removed; designate
-        another Captain first.
+        only with the REMOVE permission. The posts, comments and history the member wrote are kept. The last Captain cannot
+        leave or be removed; designate another Captain first.
       operationId: removeCircleMember
       tags:
         - Circles
@@ -2257,8 +2256,8 @@ paths:
       summary: Leave a circle
       description: >
         Removes the signed-in user from the circle, the same way as `DELETE /public/api/v1/circles/{slug}/members/{userId}` does
-        when the member leaves. No permission is needed to leave. The member's entries in TB_POST_ACL are deleted, while the
-        posts, comments and history the member wrote are kept. The last Captain cannot leave; designate another Captain first.
+        when the member leaves. No permission is needed to leave. The posts, comments and history the member wrote are kept.
+        The last Captain cannot leave; designate another Captain first.
         `me` is the requester, as in `GET /public/api/v1/me`.
       operationId: leaveCircle
       tags:
