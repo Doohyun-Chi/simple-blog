@@ -118,9 +118,8 @@ public class CirclePostService {
 	}
 
 	/**
-	 * The posts listed in the circle, published and private, and the requester's own drafts, to a member who holds VIEW. The card view
-	 * also has the thumbnail and
-	 * the excerpt of each post, with the thumbnail made absolute against the origin.
+	 * The posts listed in the circle, published and private, and the requester's own drafts, to a member who holds VIEW. The card
+	 * view also has the thumbnail and the excerpt of each post, with the thumbnail made absolute against the origin.
 	 */
 	@Transactional(readOnly = true)
 	public PostList listOfCirclePosts(String slug, long userId, Integer limit, int offset, PostListView view,
