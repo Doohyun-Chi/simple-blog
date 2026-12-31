@@ -67,7 +67,7 @@ const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
   circles: (_route, { session }) => <SignInGate session={session}><CircleListPage /></SignInGate>,
   circleGate: (_route, { session }) => <SignInGate session={session}><CircleGatePage /></SignInGate>,
   circle: (route, { session }) => (
-    <SignInGate session={session}><CirclePage key={route.slug} slug={route.slug} tab={route.tab} /></SignInGate>
+    <SignInGate session={session}><CirclePage key={route.slug} slug={route.slug} tab={route.tab} mainTab={route.mainTab} /></SignInGate>
   ),
   user: (_route, { session }) => <SignInGate session={session}><UserSettingPage /></SignInGate>,
   notFound: (route) => <StatusMessage>Not found: <code>{route.path}</code></StatusMessage>,

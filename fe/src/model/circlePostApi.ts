@@ -1,7 +1,7 @@
 import { apiUrl, requestJson } from './apiClient.ts'
 import { csrfHeaders } from './csrfToken.ts'
 import { circlePath } from './circleApi.ts'
-import { PostListView, type PostList } from './Post.ts'
+import { PostListView, type PostList, type PostSummary } from './Post.ts'
 
 /**
  * Calls `GET /public/api/v1/circles/{slug}/posts` (listOfCirclePosts): one page of the posts listed in the circle, published and private,
@@ -11,6 +11,15 @@ export function listOfCirclePosts(slug: string, offset: number, limit: number, s
   view: PostListView = PostListView.LIST): Promise<PostList> {
   const params = new URLSearchParams({ offset: String(offset), limit: String(limit), view })
   return requestJson<PostList>(`${circlePath(slug)}/posts?${params}`, { signal, credentials: 'include' })
+}
+
+/**
+ * Calls `GET /public/api/v1/circles/{slug}/highlights` (listOfCircleHighlights): the posts of the circle that readers like most,
+ * as summaries with the requester's own like. Not cached; a non-member is answered 404.
+ */
+export async function listOfCircleHighlights(slug: string, signal?: AbortSignal): Promise<PostSummary[]> {
+  const page = await requestJson<{ posts: PostSummary[] }>(`${circlePath(slug)}/highlights`, { signal, credentials: 'include' })
+  return page.posts
 }
 
 /** How an unlink ended: the link is gone, or the requester may not unlink, or there is no such link, or it failed otherwise. */

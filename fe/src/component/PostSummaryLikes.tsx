@@ -7,8 +7,10 @@ interface PostSummaryLikesProps {
   /** The slug of the post as readers see it. */
   slug: string
   likes: number
-  /** Whether the visitor likes the post; null where the list cannot say, as in the highlights. */
+  /** Whether the visitor likes the post; null where the list cannot say. */
   liked: boolean | null
+  /** Whether the heart can be pressed; a draft shows its count only. */
+  pressable?: boolean
 }
 
 /**
@@ -17,7 +19,11 @@ interface PostSummaryLikesProps {
  * The heart is a button that likes the post, or cancels the like, without opening the post; for a visitor who is not signed in
  * it asks them to sign in, and the like is done when they are back.
  */
-export function PostSummaryLikes({ slug, likes, liked }: PostSummaryLikesProps) {
+export function PostSummaryLikes({ slug, likes, liked, pressable = true }: PostSummaryLikesProps) {
+  return pressable ? <PressableLikes slug={slug} likes={likes} liked={liked} /> : <span className="post-summary-likes">좋아요 {likes}개</span>
+}
+
+function PressableLikes({ slug, likes, liked }: Omit<PostSummaryLikesProps, 'pressable'>) {
   const { like, busy, press } = useLikeSwitch(slug, { count: likes, liked })
   const own = like.liked === true
   const heart = heartOf({ count: like.count, liked: own })
