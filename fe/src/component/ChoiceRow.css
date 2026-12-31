@@ -1,0 +1,40 @@
+/* A choice is a line with its radio button; the chosen one is outlined. */
+.choice-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.choice-row-checked {
+  border-color: var(--ds-color-accent-default);
+  background: var(--ds-color-bg-surface);
+}
+
+.choice-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+/* A long name wraps inside the row, it never pushes the popup wider. */
+.choice-row-name {
+  color: var(--ds-color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* The author of someone else's choice, after its name and quieter than it. */
+.choice-row-author {
+  margin-left: 0.5em;
+  font-size: 0.85em;
+  color: var(--ds-color-text-secondary);
+}
+
+.choice-row-purpose {
+  font-size: 0.85em;
+  color: var(--ds-color-text-tertiary);
+}

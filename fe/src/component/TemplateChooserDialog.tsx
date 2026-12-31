@@ -3,6 +3,7 @@ import { POST_SLUG_MAX_LENGTH, POST_TITLE_MAX_LENGTH } from '../model/Post.ts'
 import type { TemplateSummary } from '../model/Template.ts'
 import { type TemplateChooserFailure, useTemplateChooser } from '../model/useTemplateChooser.ts'
 import type { PostStart } from '../model/useTemplatePost.ts'
+import { ChoiceRow } from './ChoiceRow.tsx'
 import { ModalDialog } from './ModalDialog.tsx'
 import './TemplateChooserDialog.css'
 
@@ -11,33 +12,6 @@ const FAILURE_TEXT: Record<TemplateChooserFailure, string> = {
   duplicate: '이미 사용 중인 Slug입니다.',
   missing: '템플릿을 찾을 수 없습니다.',
   failed: '템플릿을 복사하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-}
-
-interface ChoiceProps {
-  /** null for 빈 글. */
-  value: string | null
-  checked: boolean
-  onChoose: (value: string | null) => void
-  name: string
-  /** Who wrote it, for the published template of someone else. */
-  author?: string | null
-  purpose?: string | null
-}
-
-/** One choice of the list: its name, the author of someone else's template, and its purpose under them. */
-function Choice({ value, checked, onChoose, name, author, purpose }: ChoiceProps) {
-  return (
-    <label className={checked ? 'template-chooser-choice template-chooser-choice-checked' : 'template-chooser-choice'}>
-      <input type="radio" name="template" value={value ?? ''} checked={checked} onChange={() => onChoose(value)} />
-      <span className="template-chooser-text">
-        <span className="template-chooser-name">
-          {name}
-          {author !== undefined && <span className="template-chooser-author">{author ?? '작성자 미상'}</span>}
-        </span>
-        {purpose && <span className="template-chooser-purpose">{purpose}</span>}
-      </span>
-    </label>
-  )
 }
 
 interface TemplateChooserDialogProps {
@@ -62,10 +36,12 @@ export function TemplateChooserDialog({ templates, initialChoice, post, onStart,
       <form className="modal-dialog-form" onSubmit={(event) => { event.preventDefault(); void chooser.start() }}>
         <Text variant="label">새 글 시작하기</Text>
         <div className="template-chooser-choices" role="radiogroup" aria-label="템플릿">
-          <Choice value={null} checked={chooser.choice === null} onChoose={chooser.choose} name="빈 글" purpose="아무것도 없이 새로 씁니다." />
+          <ChoiceRow group="template" value={null} checked={chooser.choice === null} onChoose={chooser.choose} name="빈 글"
+            purpose="아무것도 없이 새로 씁니다." />
           {templates.map((template) => (
-            <Choice key={template.slug} value={template.slug} checked={chooser.choice === template.slug} onChoose={chooser.choose}
-              name={template.name} author={template.mine ? undefined : template.author} purpose={template.purpose} />
+            <ChoiceRow key={template.slug} group="template" value={template.slug} checked={chooser.choice === template.slug}
+              onChoose={chooser.choose} name={template.name} author={template.mine ? undefined : template.author}
+              purpose={template.purpose} />
           ))}
         </div>
         {chooser.asksPost && (
