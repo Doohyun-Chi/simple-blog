@@ -4,6 +4,10 @@
   gap: 1rem;
 }
 
+.circle-post-write {
+  align-self: flex-start;
+}
+
 .circle-post-rows {
   margin: 0;
   padding: 0;
