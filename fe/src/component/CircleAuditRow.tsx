@@ -1,19 +1,21 @@
 import type { AuditLog } from '../model/CircleAudit.ts'
-import { AUDIT_ACTOR_LABELS, AUDIT_ACTION_LABELS, AUDIT_CHANNEL_LABELS } from './circleAuditLabels.ts'
+import { AUDIT_ACTION_LABELS, AUDIT_CHANNEL_LABELS } from './circleAuditLabels.ts'
 import './CircleAuditRow.css'
 
 interface CircleAuditRowProps {
   log: AuditLog
   /** The target as a name, empty when it is not known. */
   target: string
+  /** Who acted, as the 누가 column shows it. */
+  actor: string
 }
 
 /** One row of the audit log: when, who, how, what, and the target. The time is KST, as the server gives it. */
-export function CircleAuditRow({ log, target }: CircleAuditRowProps) {
+export function CircleAuditRow({ log, target, actor }: CircleAuditRowProps) {
   return (
     <li className="circle-audit-row">
       <time dateTime={log.createdDate}>{log.createdDate.replace('T', ' ')}</time>
-      <span>{AUDIT_ACTOR_LABELS[log.actorKind]}</span>
+      <span>{actor}</span>
       <span>{AUDIT_CHANNEL_LABELS[log.channel]}</span>
       <span>{AUDIT_ACTION_LABELS[log.action]}</span>
       <span>{target}</span>
