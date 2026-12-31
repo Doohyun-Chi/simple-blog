@@ -762,8 +762,13 @@ paths:
     post:
       summary: Create a post
       description: >
-        Creates a post as a draft (tb_post.status 'draft') unless the body's status is 'publish', which creates it published.
-        The author (tb_post.author_id) is the signed-in user's id in tb_user. The created post is returned with its stored values.
+        Creates a post as a draft (tb_post.status 'draft') unless the body's status says otherwise. The author (tb_post.author_id)
+        is the signed-in user's id in tb_user. The created post is returned with its stored values.
+        A post belongs to one circle or to none, which is decided here. With circleSlug the post is linked to that circle (its
+        co-editing copied from the circle's default), and the author needs PUBLISH there: a non-member, or a slug no circle has,
+        is answered 404 and a member without PUBLISH 403. Its status is then draft (left out) or private, which publishes it in the
+        circle at once. Without circleSlug it is draft or publish. publish with circleSlug, and private without it, are 409.
+        A refused request creates nothing.
       operationId: createPost
       tags:
         - Posts
@@ -774,7 +779,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PostInput'
+              $ref: '#/components/schemas/PostCreate'
       responses:
         '201':
           description: Created
@@ -783,13 +788,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/PostBody'
         '400':
-          description: A required field is missing or blank, the title is longer than 130 characters, the slug is longer than 200 characters or has a character other than English letters, digits and '-', or the status is neither draft nor publish. The response body is not part of the contract.
+          description: A required field is missing or blank, the title is longer than 130 characters, the slug is longer than 200 characters or has a character other than English letters, digits and '-', or the status is not draft, publish or private. The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
-          description: Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie). The response body is not part of the contract.
+          description: >
+            Signed in, but the request has no valid CSRF token (the X-XSRF-TOKEN header must equal the XSRF-TOKEN cookie), or the
+            user lacks PUBLISH in the circle of circleSlug. The response body is not part of the contract.
+        '404':
+          description: circleSlug names no circle, or one the user is not a member of. The response body is not part of the contract.
         '409':
-          description: Another post already has this slug. The response body is not part of the contract.
+          description: >
+            Another post already has this slug, or the status does not fit the post's place (publish with circleSlug, private without
+            it). The response body is not part of the contract.
         '500':
           description: Failed to create. The response body is not part of the contract.
   /public/api/v1/post/{slug}:
@@ -800,10 +811,12 @@ paths:
         has a status ('publish' publishes the post, 'draft' makes it a draft again); otherwise it stays as it is. The first
         publish records the publish date (tb_post.published_datetime); it is kept when the post goes back to draft, so
         publishing it again does not change it.
-        A post linked to a circle (see /public/api/v1/circles/{slug}/posts) is private and stays private while it is linked: a body
-        that carries a status (draft, publish or private) is refused with 409, and the status changes only when the post is
-        unlinked from every circle. A body with a status of any other value is answered 400, as before. Its title, slug and
-        content are updated as before.
+        A post belongs to one circle or to none (decided at creation), so its status moves only between draft and private for a
+        circle post, and between draft and publish for a post in no circle: publish on a circle post, and a change to private on a
+        post in no circle, are 409. A status equal to the stored one passes. Only the author may change the status of a circle
+        post, and changing it to private needs PUBLISH now in every circle the post is linked to (403 otherwise). Changing it to
+        draft needs no permission and keeps the circle link and the comments. A circle post that is a draft is its author's only:
+        anyone else is answered 404. The body takes no circleSlug: one is answered 400.
         If the body slug differs from the path slug, the post is renamed; the old slug no longer resolves, and the new slug
         must follow the slug rule of PostInput; the post_slug of the bookmarks of the post follows it. A body slug equal to the path slug keeps the slug as it is, whatever
         characters it has, so rows migrated from WordPress can be updated.
@@ -817,7 +830,7 @@ paths:
         post (`PostConflict`). A save that races another one between its read and its write is answered the same way. A body
         without `version` is rejected with 400, there is no transition period. The checks run in this order: the version is
         present and well formed (400); the requester may update the body and the post exists (403, 404);
-        a field the requester may not change is refused (403); the version is compared (409); a status of a post linked to a circle
+        a field the requester may not change is refused (403); the version is compared (409); a status that does not fit the post's place
         is refused (409); the fields are checked (400); a slug used by another post is refused (409).
         A successful save adds 1 to the version and records
         `modifiedSource` `editor`.
@@ -853,7 +866,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PostBody'
         '400':
-          description: A required field, including `version`, is missing or blank, the title is longer than 130 characters, the slug is longer than 200 characters or has a character other than English letters, digits and '-', or the status is neither draft nor publish. The response body is not part of the contract.
+          description: A required field, including `version`, is missing or blank, the title is longer than 130 characters, the slug is longer than 200 characters or has a character other than English letters, digits and '-', or the status is not draft, publish or private, or the body has circleSlug. The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
@@ -866,7 +879,7 @@ paths:
         '409':
           description: >
             Three causes. The post changed since the client read it (the body `version` differs from tb_post.version): the body is
-            `PostConflict`, the latest post, and nothing was saved. Or the post is linked to a circle and the body carries a status:
+            `PostConflict`, the latest post, and nothing was saved. Or the body's status does not fit the post's place (see above):
             nothing is saved. Or another post already has the body slug. The last two have no response body, so a client cannot
             tell them apart by the body.
           content:
@@ -2301,10 +2314,11 @@ paths:
     get:
       summary: List the posts linked to a circle
       description: >
-        Returns the posts linked to the circle, which are always private, for a signed-in member who holds VIEW.
+        Returns the posts linked to the circle for a signed-in member who holds VIEW: the private (published) ones, and the
+        requester's own drafts. Another author's draft is never listed.
         Each post comes as a summary, without content. The order is the same as the main list: the publish date (or the creation
         date for a row never published) descending, then id descending. limit and offset work as on /public/api/v1/posts. The
-        answer is the same for every member who holds VIEW. A visitor who is not signed in is answered 401; a non-member, or a
+        A visitor who is not signed in is answered 401; a non-member, or a
         slug no circle has, is answered 404.
       operationId: listOfCirclePosts
       tags:
@@ -2360,8 +2374,8 @@ paths:
         checks run in this order: a non-member is answered 404; a member without PUBLISH is answered 403; a post that is not the
         requester's own, a page, a template or an unknown id is
         answered 404, so other authors' posts are not revealed; a published post (status 'publish') is answered 409, and it must
-        be made a draft first; a post already linked to this circle is answered 409. A post linked to other circles is accepted:
-        one post may be published to several circles. A refused request changes nothing.
+        be made a draft first; a post already linked to any circle is answered 409: a post
+        belongs to one circle, and a post already linked to several keeps its links. A refused request changes nothing.
       operationId: createCirclePost
       tags:
         - Circles
@@ -2393,7 +2407,7 @@ paths:
             No circle has this slug, the requester is not a member of it, or the post is not the requester's own, is a page or a
             template, or does not exist. The response body is not part of the contract.
         '409':
-          description: The post is published, or it is already linked to this circle. The response body is not part of the contract.
+          description: The post is published, or it is already linked to a circle. The response body is not part of the contract.
   /public/api/v1/circles/{slug}/highlights:
     parameters:
       - name: slug
@@ -2406,7 +2420,8 @@ paths:
       summary: List the posts of a circle its readers like most
       description: >
         Returns the posts linked to the circle that have at least one like (tb_post_social_stat.social_count >= 1), for a
-        signed-in member who holds VIEW. Order: likes descending, then the shown date (the publish date, or the creation date for
+        signed-in member who holds VIEW; a draft only to its author. Order: likes descending, then the shown date (the publish date, or the
+        creation date for
         a row never published) descending, then id descending. Each post is a summary with the card data (thumbnail and excerpt, as
         with view=card), likes and the requester's own liked; post content is not included. The answer differs per requester and
         is not cached (Cache-Control no-store). A visitor who is not signed in is answered 401; a non-member, or a slug no
@@ -2537,8 +2552,8 @@ paths:
       description: >
         Sets allow_coedit of the link row between the post named by postId and the circle. true lets the members who hold EDIT in
         the circle update the body of the post (see updatePost). Only the author of the post may set it; a PUBLISH holder who is
-        not the author is answered 403. The circle row is locked before the permission is read. A non-member is answered 404, and
-        so is a post with no link to this circle or an unknown id. A refused request changes nothing.
+        not the author is answered 403. The circle row is locked before the permission is read. A non-member is answered 404, as is
+        a non-author for a draft, and so is a post with no link to this circle or an unknown id. A refused request changes nothing.
       operationId: setCircleCoedit
       tags:
         - Circles
@@ -2573,8 +2588,9 @@ paths:
       summary: Unlink a post from a circle
       description: >
         Removes the link between the post and the circle; the post itself is not deleted. The requester must be the author of the
-        post or hold PUBLISH in the circle. The circle row is locked before the permission is read. When no circle link remains,
-        the post's status becomes 'draft'; when links to other circles remain, it stays 'private'. The members of the other
+        post or hold PUBLISH in the circle; a draft is its author's only, so anyone else is answered 404 for one. The circle row is
+        locked before the permission is read. When no circle link remains,
+        the post's status becomes 'draft'; when links to other circles remain, it keeps its status. The members of the other
         circles keep reading it. A non-member is answered 404; a member who is neither the author nor a PUBLISH holder is
         answered 403; a post with no link to this circle, or an unknown id, is answered 404.
       operationId: deleteCirclePost
@@ -2609,7 +2625,8 @@ paths:
         Lists the threads of the post, oldest first: each root comment with its replies in the order they were made. The post
         must be linked to a circle (see /public/api/v1/circles/{slug}/posts), and the requester must hold COMMENT in a circle it
         is linked to. A requester who is a member of none of the linked circles, and a post with no link, are answered 404; a
-        member without COMMENT is answered 403. The query `resolved` keeps only the threads whose root is resolved (true) or not
+        member without COMMENT is answered 403. The comments of a draft
+        are its author's only: anyone else is answered 404. The query `resolved` keeps only the threads whose root is resolved (true) or not
         resolved (false); left out, every thread is listed. A read does not change the post.
       operationId: listOfPostComments
       tags:
@@ -2805,7 +2822,8 @@ paths:
       description: >
         Answers the post and the root comment of the comment link, so a reader who opens the link can be taken to its thread. The
         rights are those of the GET operation of /public/api/v1/post/{slug}/comments: the requester must be a member with COMMENT in
-        a circle the post is linked to. A key no comment has, and a requester who is a member of none of the linked circles, are
+        a circle the post is linked to. A draft's comment is located for its author only (404 otherwise). A key no comment has, and a
+        requester who is a member of none of the linked circles, are
         answered 404; a member without COMMENT is answered 403. The answer holds only identifiers that are already public: the slug
         of the post and the id of the root comment.
       operationId: locateComment
@@ -3598,10 +3616,11 @@ components:
           enum:
             - draft
             - publish
+            - private
           description: >
-            Optional. publish makes the post public, draft keeps it to its author (and takes a published post back to its
-            author). Left out, a created post is a draft and an updated post keeps its status. Any other value is rejected
-            with 400. The first publish records the publish date; see PostBody.published.
+            Optional. publish makes a post of no circle public, private publishes a circle post to its circle, and draft keeps a
+            post to its author (and takes a published one back). Left out, a created post is a draft and an updated post keeps its
+            status. Any other value is rejected with 400. The first publish records the publish date; see PostBody.published.
         hashTags:
           type: string
           maxLength: 200
@@ -3640,13 +3659,14 @@ components:
         - POST_CREATE
         - POST_UPDATE
         - POST_PUBLISH
+        - POST_UNPUBLISH
         - POST_DELETE
         - POST_READ
         - COEDIT_CHANGE
         - COMMENT_CREATE
         - COMMENT_REPLY
         - COMMENT_RESOLVE
-      description: The action of an audit row (architecture-for-circle, #112). ROLE_CHANGE covers the Captain's appointment and removal. CIRCLE_UPDATE is a change of the name or the description (#117). CIRCLE_COEDIT_DEFAULT is a change of the circle's default co-editing, for the posts linked after it; the posts do not change (#120).
+      description: The action of an audit row (architecture-for-circle, #112). ROLE_CHANGE covers the Captain's appointment and removal. CIRCLE_UPDATE is a change of the name or the description (#117). CIRCLE_COEDIT_DEFAULT is a change of the circle's default co-editing, for the posts linked after it; the posts do not change (#120). POST_UNPUBLISH is a circle post taken back to draft. Creating, editing and reading a draft are not recorded for any circle (#141).
     AuditLog:
       type: object
       required:
@@ -4020,6 +4040,15 @@ components:
         - editor
         - mcp
       description: Where a save came from, tb_post.modified_source. The editor and the MCP server share one user, so the source tells them apart.
+    PostCreate:
+      description: The body of creating a post. It is `PostInput` with the circle the post belongs to.
+      allOf:
+        - $ref: '#/components/schemas/PostInput'
+        - type: object
+          properties:
+            circleSlug:
+              type: string
+              description: Optional. The slug of the circle the post is created in; left out for a post of no circle.
     PostUpdate:
       description: The body of updating a post. It is `PostInput` with the version the client read.
       allOf:
@@ -4259,14 +4288,15 @@ components:
           type: boolean
           description: >
             Whether the requester may update the body (content) of this row: canManage, or a member of a linked circle whose link
-            carries allow_coedit true and who holds EDIT in that circle. false for an anonymous visitor.
+            carries allow_coedit true and who holds EDIT in that circle. On a circle draft only the author. false for an anonymous visitor.
           examples:
             - false
         canManage:
           type: boolean
           description: >
             Whether the requester may change the title, slug, hashTags and status of this row: the author, or the Captain of a
-            circle the post is linked to. false for an anonymous visitor. canEdit is unchanged and still means the author.
+            circle the post is linked to (not for a draft). The status is the author's alone. false for an anonymous visitor.
+            canEdit is unchanged and still means the author.
           examples:
             - false
         allowCoedit:
