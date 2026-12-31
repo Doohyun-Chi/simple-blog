@@ -47,12 +47,24 @@ function optionsOf(publishable: Circle[], joined: Circle[], linkedSlug: string |
   return [{ slug: linkedSlug, label }, ...options]
 }
 
-/** The circle the box starts on: the one the post is linked to; else the default when it is one of the writer's publishing circles. */
-function startingSlugOf(publishable: Circle[], linkedSlug: string | null, defaultSlug: string | null): string {
-  if (linkedSlug !== null) {
-    return linkedSlug
+/**
+ * The circle the box starts on: the one the post is linked to; else the default when it is one of the writer's publishing circles and
+ * the post has not been published there in this session.
+ */
+function startingSlugOf(publishable: Circle[], linked: LinkState, defaultSlug: string | null): string {
+  if (linked.slug !== null) {
+    return linked.slug
+  }
+  if (defaultSlug === null || linked.published.includes(defaultSlug)) {
+    return ''
   }
   return publishable.find((circle) => circle.slug === defaultSlug)?.slug ?? ''
+}
+
+/** Where the post is linked: its one circle when it is known, and the circles it was published to in this editor session. */
+interface LinkState {
+  slug: string | null
+  published: string[]
 }
 
 interface CirclePublishBoxProps {
@@ -74,18 +86,21 @@ export function CirclePublishBox({ postId, status, linkedSlug, defaultSlug, onPu
   const circles = useCirclesToPublish()
   const [picked, updatePicked] = useState<string | null>(null)
   const [failure, updateFailure] = useState<string | null>(null)
+  const [published, updatePublished] = useState<string[]>([])
   const { publishable, joined } = listsOf(circles)
   const options = optionsOf(publishable, joined, linkedSlug)
   if (options.length === 0) {
     return null
   }
-  const slug = picked ?? startingSlugOf(publishable, linkedSlug, defaultSlug)
-  const linkedHere = slug !== '' && slug === linkedSlug
+  const linked: LinkState = { slug: linkedSlug, published }
+  const slug = picked ?? startingSlugOf(publishable, linked, defaultSlug)
+  const linkedHere = slug !== '' && (slug === linkedSlug || published.includes(slug))
   async function publish() {
     const result = await publishToCircle(slug, postId)
     if (result === PublishResult.PUBLISHED) {
       updateFailure(null)
       updatePicked(null)
+      updatePublished((now) => [...now, slug])
       onPublished(slug)
       return
     }
