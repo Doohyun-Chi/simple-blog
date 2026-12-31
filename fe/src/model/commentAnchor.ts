@@ -78,23 +78,46 @@ export function commentableOf(range: Range, content: Element): boolean {
   return !Array.from(content.querySelectorAll(NO_COMMENT_SELECTOR)).some((element) => range.intersectsNode(element))
 }
 
+/** The text nodes under a node; a text node is its own only text. */
+function textNodesOf(root: Node): Text[] {
+  if (root.nodeType === Node.TEXT_NODE) {
+    return [root as Text]
+  }
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const nodes: Text[] = []
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    nodes.push(node as Text)
+  }
+  return nodes
+}
+
+/** The part of a text node the range selects, cut to its non-blank text; null when the selected part is blank. */
+function selectedSpanOf(node: Text, range: Range): { node: Text; start: number; end: number } | null {
+  const low = node === range.startContainer ? range.startOffset : 0
+  const high = node === range.endContainer ? range.endOffset : node.length
+  const slice = node.data.slice(low, high)
+  if (slice.trim() === '') {
+    return null
+  }
+  return { node, start: low + slice.length - slice.trimStart().length, end: low + slice.trimEnd().length }
+}
+
 /**
- * The selection's range without the blank at its ends: a triple click ends the selection at the start of the next block, so its
- * end moves back to the last text the visitor picked. Null when the range holds no text.
+ * The selection's range from its first to its last non-blank text, so a triple click (which ends at the start of the next block) and
+ * a blank at either end leave no trace. Null when nothing non-blank is selected.
  */
 export function trimmedRangeOf(range: Range): Range | null {
-  const root = range.commonAncestorContainer
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
-  let last: Text | null = root.nodeType === Node.TEXT_NODE ? (root as Text) : null
-  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-    if (range.intersectsNode(node) && (node as Text).data.trim() !== '') {
-      last = node as Text
-    }
-  }
-  if (last === null) {
+  const spans = textNodesOf(range.commonAncestorContainer)
+    .filter((node) => range.intersectsNode(node))
+    .map((node) => selectedSpanOf(node, range))
+    .filter((span) => span !== null)
+  const first = spans[0]
+  const last = spans[spans.length - 1]
+  if (first === undefined || last === undefined) {
     return null
   }
   const trimmed = range.cloneRange()
-  trimmed.setEnd(last, last.data.trimEnd().length)
+  trimmed.setStart(first.node, first.start)
+  trimmed.setEnd(last.node, last.end)
   return trimmed
 }
