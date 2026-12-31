@@ -22,7 +22,7 @@ export const PostSource = { EDITOR: 'editor', MCP: 'mcp' } as const
 export type PostSource = (typeof PostSource)[keyof typeof PostSource]
 
 /** The statuses a writer may send in `PostInput.status`. */
-export type SettablePostStatus = typeof PostStatus.DRAFT | typeof PostStatus.PUBLISH
+export type SettablePostStatus = typeof PostStatus.DRAFT | typeof PostStatus.PUBLISH | typeof PostStatus.PRIVATE
 
 /** Mirrors `PostSummary` in be/apispec.yaml. `slug` is the stored form; see readerSlug. */
 export interface PostSummary {
@@ -206,6 +206,8 @@ export interface PostInput {
   hashTags?: string
   /** Optional: slugs of images the edit replaced; once the post is saved, the content ones nothing shows any more are deleted. */
   replacedMedia?: string[]
+  /** Optional, only for creating a post: the circle it is created in; left out for a post of no circle. */
+  circleSlug?: string
   /** The `PostBody.version` the editor read; required to update a post (`PostUpdate` in be/apispec.yaml), ignored to create one. */
   version?: number
 }

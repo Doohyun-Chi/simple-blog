@@ -18,6 +18,8 @@ const REMOVE_QUESTION = '이 글을 삭제할까요? 삭제한 글은 되돌릴 
 
 const UNPUBLISH_QUESTION = '공개를 취소하고 초안으로 되돌릴까요? 공유 링크와 피드에서 더 이상 보이지 않습니다.'
 
+const CIRCLE_UNPUBLISH_QUESTION = '게시를 취소하고 초안으로 되돌릴까요? 써클 멤버에게 더 이상 보이지 않습니다.'
+
 interface PostEditorTitleLineProps {
   draft: PostDraft
   saveState: SaveState
@@ -60,9 +62,11 @@ export function PostEditorTitleLine({ draft, saveState, contentType, isNew, init
         canRemove={draft.canRemove && rights.canRemove}
         publishLocked={publishLocked}
         published={draft.published}
+        inCircle={draft.inCircle}
         onSave={() => void draft.save()}
         onPublish={() => void draft.publish()}
-        onUnpublish={() => void draft.unpublish(() => confirm(UNPUBLISH_QUESTION, { danger: true, okLabel: '공개 취소' }))}
+        onUnpublish={() => void draft.unpublish(() => confirm(draft.inCircle ? CIRCLE_UNPUBLISH_QUESTION : UNPUBLISH_QUESTION,
+          { danger: true, okLabel: draft.inCircle ? '게시 취소' : '공개 취소' }))}
         onRemove={() => void draft.remove(() => confirm(REMOVE_QUESTION, { danger: true, okLabel: '삭제' }))}
         onMakeTemplate={makesTemplate(contentType, draft.exists) ? () => void making.start() : undefined}
         canMakeTemplate={draft.canSave}

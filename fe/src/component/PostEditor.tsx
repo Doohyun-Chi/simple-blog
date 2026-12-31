@@ -199,7 +199,9 @@ export function PostEditor(props: PostEditorProps) {
   const { postVersion, idleMinutes } = props
   const link = props.circle
   const rights = props.rights ?? FULL_EDIT_RIGHTS
-  const draft = usePostDraft({ initial: initial ?? { ...EMPTY_POST, ...starter }, existing: initial !== undefined, saveState, onSave, onRemove })
+  const circle = link.linkedSlug ?? (initial === undefined ? link.defaultSlug : null)
+  const draft = usePostDraft({ initial: initial ?? { ...EMPTY_POST, ...starter }, existing: initial !== undefined, circle, saveState,
+    onSave, onRemove })
   const [fullScreen, updateFullScreen] = useState(false)
   const [imageNote, updateImageNote] = useState<string | null>(null)
   const conflict = useEditConflict({ saveState, draft, postVersion, idleMinutes })
@@ -222,8 +224,9 @@ export function PostEditor(props: PostEditorProps) {
         <TemplateInfoFields info={templateInfo} />
         <PostEditorTitleLine draft={draft} saveState={saveState} contentType={contentType} isNew={initial === undefined}
           initialTemplate={initialTemplate} titleInput={titleInput} focusTitle={focusTitle} making={making}
-          publishLocked={link.linked || !rights.canManage} rights={rights} />
-        <PostEditorCircle contentType={contentType} link={link} coedit={props.coedit} />
+          publishLocked={draft.multiCircle || !rights.canManage} rights={rights} />
+        <PostEditorCircle contentType={contentType} link={link} coedit={props.coedit} circle={draft.circle}
+          multiCircle={draft.multiCircle} published={draft.published} saved={draft.exists} onChoose={draft.chooseCircle} />
         <TemplateMaking making={making} />
         <PostEditorSlugLine draft={draft} postVersion={postVersion} disabled={!rights.canManage} />
         <ReplacedMediaContext value={draft.replaceMedia}>

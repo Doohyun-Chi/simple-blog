@@ -6,7 +6,7 @@ import { createPost, deletePost, updatePost } from './postApi.ts'
 import type { PostVersionHandle } from './usePostVersion.ts'
 
 /** Why a save failed, in the terms the writer can act on. */
-export type SaveFailure = 'invalid' | 'duplicate' | 'linked' | 'conflict' | 'expired' | 'forbidden' | 'missing' | 'failed'
+export type SaveFailure = 'invalid' | 'duplicate' | 'status' | 'conflict' | 'expired' | 'forbidden' | 'publishForbidden' | 'missing' | 'failed'
 
 /** How a removal ended: the post is gone, only its author may delete it, or it failed for another reason. */
 export type RemoveResult = 'removed' | 'forbidden' | 'failed'
@@ -17,7 +17,7 @@ export type SaveState =
   | { status: 'saved'; slug: string }
   | { status: 'failed'; failure: SaveFailure; conflict?: PostConflict }
 
-/** A 409 without a body is a duplicate slug or, when the save carried a status, a post listed in a circle (linked). */
+/** A 409 without a body is a duplicate slug, or, when the save carried a status, a status that does not fit the post's place. */
 function failureOf(error: unknown, withStatus: boolean): SaveFailure {
   if (error instanceof ConflictError) {
     return 'conflict'
@@ -31,11 +31,11 @@ function failureOf(error: unknown, withStatus: boolean): SaveFailure {
     case 401:
       return 'expired'
     case 403:
-      return 'forbidden'
+      return withStatus ? 'publishForbidden' : 'forbidden'
     case 404:
       return 'missing'
     case 409:
-      return withStatus ? 'linked' : 'duplicate'
+      return withStatus ? 'status' : 'duplicate'
     default:
       return 'failed'
   }

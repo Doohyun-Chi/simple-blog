@@ -50,42 +50,6 @@ function unlinkResultOf(status: number): UnlinkResult {
   }
 }
 
-/** How publishing a post to a circle ended: listed, or refused for one of the reasons the spec gives. */
-export const PublishResult = { PUBLISHED: 'published', FORBIDDEN: 'forbidden', MISSING: 'missing', CONFLICT: 'conflict', FAILED: 'failed' } as const
-export type PublishResult = (typeof PublishResult)[keyof typeof PublishResult]
-
-/**
- * Calls `POST /public/api/v1/circles/{slug}/posts` (createCirclePost) with the post's id: 201 when the post is listed in the circle.
- * A 409 covers both a post that is published and a post already listed in the circle; the screen tells them apart by the post's status.
- */
-export async function publishToCircle(slug: string, postId: number): Promise<PublishResult> {
-  try {
-    const response = await fetch(apiUrl(`${circlePath(slug)}/posts`), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
-      body: JSON.stringify({ postId }),
-      credentials: 'include',
-    })
-    return response.ok ? PublishResult.PUBLISHED : publishResultOf(response.status)
-  } catch (error: unknown) {
-    console.error(error)
-    return PublishResult.FAILED
-  }
-}
-
-function publishResultOf(status: number): PublishResult {
-  switch (status) {
-    case 403:
-      return PublishResult.FORBIDDEN
-    case 404:
-      return PublishResult.MISSING
-    case 409:
-      return PublishResult.CONFLICT
-    default:
-      return PublishResult.FAILED
-  }
-}
-
 /** How the co-editing setting of a post in a circle was saved: stored, or refused for one of the reasons the spec gives. */
 export const CoeditResult = { SAVED: 'saved', FORBIDDEN: 'forbidden', MISSING: 'missing', FAILED: 'failed' } as const
 export type CoeditResult = (typeof CoeditResult)[keyof typeof CoeditResult]

@@ -1,25 +1,36 @@
-import { IconDeviceFloppy, IconTemplate, IconTrash, IconWorldCheck, IconWorldUpload } from '@tabler/icons-react'
+import { IconDeviceFloppy, IconTemplate, IconTrash, IconUsers, IconWorldCheck, IconWorldUpload } from '@tabler/icons-react'
 import { IconButton } from 'design-system'
 import { hintOf, Hotkeys } from '../model/hotkeys.ts'
 
 interface PublishButtonProps {
   published: boolean
   canSave: boolean
-  /** A post listed in a circle is private: its status cannot be changed until it is unlinked. */
+  /** A post listed in several circles cannot change its status here. */
   locked: boolean
+  /** A post in a circle publishes to its circle (users icon); a post in no circle to everyone (globe). */
+  inCircle: boolean
   onPublish: () => void
   onUnpublish: () => void
 }
 
-/** 공개 until the post is published; then the published icon, whose click (공개 취소) takes the post back to draft. */
-function PublishButton({ published, canSave, locked, onPublish, onUnpublish }: PublishButtonProps) {
+/**
+ * The one publish control: for a post in a circle 써클에 게시, then 게시 취소 once published there; otherwise 공개, then the
+ * published icon, whose click (공개 취소) takes the post back to draft.
+ */
+function PublishButton({ published, canSave, locked, inCircle, onPublish, onUnpublish }: PublishButtonProps) {
+  const disabled = !canSave || locked
+  const onClick = published ? onUnpublish : onPublish
+  if (inCircle) {
+    return <IconButton icon={IconUsers} label={published ? '게시 취소' : '써클에 게시'} variant="primary" disabled={disabled}
+      onClick={onClick} />
+  }
   return (
     <IconButton
       icon={published ? IconWorldCheck : IconWorldUpload}
       label={published ? '공개됨 (누르면 공개 취소)' : '공개'}
       variant="primary"
-      disabled={!canSave || locked}
-      onClick={published ? onUnpublish : onPublish}
+      disabled={disabled}
+      onClick={onClick}
     />
   )
 }
@@ -27,9 +38,10 @@ function PublishButton({ published, canSave, locked, onPublish, onUnpublish }: P
 interface PostEditorActionsProps {
   canSave: boolean
   canRemove: boolean
-  /** Whether the post is listed in a circle, which keeps 공개 from changing its status. */
+  /** Whether the post is listed in several circles, which keeps the publish control from changing its status. */
   publishLocked: boolean
   published: boolean
+  inCircle: boolean
   onSave: () => void
   onPublish: () => void
   onUnpublish: () => void
@@ -41,15 +53,17 @@ interface PostEditorActionsProps {
 }
 
 /**
- * The buttons beside the title: 저장, 공개 (or 공개 취소), 템플릿으로 만들기 for a post, and 삭제. Publishing is the main action,
+ * The buttons beside the title: 저장, the publish control, 템플릿으로 만들기 for a post, and 삭제. Publishing is the main action,
  * deleting cannot be undone.
  */
 export function PostEditorActions(props: PostEditorActionsProps) {
-  const { canSave, canRemove, published, publishLocked, onSave, onPublish, onUnpublish, onRemove, onMakeTemplate, canMakeTemplate } = props
+  const { canSave, canRemove, published, publishLocked, inCircle, onSave, onPublish, onUnpublish, onRemove, onMakeTemplate,
+    canMakeTemplate } = props
   return (
     <>
       <IconButton icon={IconDeviceFloppy} label="저장" title={hintOf('저장', Hotkeys.SAVE)} disabled={!canSave} onClick={onSave} />
-      <PublishButton published={published} canSave={canSave} locked={publishLocked} onPublish={onPublish} onUnpublish={onUnpublish} />
+      <PublishButton published={published} canSave={canSave} locked={publishLocked} inCircle={inCircle} onPublish={onPublish}
+        onUnpublish={onUnpublish} />
       {onMakeTemplate !== undefined && (
         <IconButton icon={IconTemplate} label="템플릿으로 만들기" disabled={!canMakeTemplate} onClick={onMakeTemplate} />
       )}
