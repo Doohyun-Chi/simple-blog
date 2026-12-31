@@ -934,6 +934,7 @@ paths:
                 modified: '2026-11-05T09:45:11'
                 hashTags: 경영,KPI,조직
                 canEdit: false
+                canLike: true
         '404':
           description: No row in tb_post has this slug, or the row is a draft or private one of another author. The response body is not part of the contract.
   /public/api/v1/post/{slug}/version:
@@ -4081,6 +4082,7 @@ components:
         - canEdit
         - canEditBody
         - canManage
+        - canLike
         - author
         - bookmarkId
         - version
@@ -4183,6 +4185,15 @@ components:
             circle the post is linked to. false for an anonymous visitor. canEdit is unchanged and still means the author.
           examples:
             - false
+        canLike:
+          type: boolean
+          description: >
+            Whether the client shows the like button for this row. true for a published post or template, for every requester
+            including an anonymous visitor (who is sent to sign in when pressing it). true for a private post linked to a circle
+            where the requester holds VIEW. false otherwise: a draft, a page, any other private post, and so also the author of
+            a private post who left its circle.
+          examples:
+            - true
         allowCoedit:
           type: boolean
           description: >
