@@ -4,6 +4,7 @@ import type { CoeditSetting } from '../model/circlePostApi.ts'
 import { PostType } from '../model/Post.ts'
 import type { CircleLinkState } from '../model/useCircleLink.ts'
 import { type CirclesToPublish, useCirclesToPublish } from '../model/useCirclesToPublish.ts'
+import { CircleActions } from './CircleActions.tsx'
 import { CircleChoiceDialog } from './CircleChoiceDialog.tsx'
 import { CoeditToggle } from './CoeditToggle.tsx'
 import './PostEditorCircle.css'
@@ -35,6 +36,13 @@ interface CircleNoteProps {
   /** Whether the post is saved; the circle of a new post is chosen only before its first save. */
   saved: boolean
   onChoose: (slug: string | null) => void
+  /** The visitor is the author of the saved post, who alone may move or copy it. */
+  author: boolean
+  /** The saved slug of the post. */
+  slug: string
+  /** Whether there are changes not saved yet. */
+  unsaved: boolean
+  readVersion: () => number
 }
 
 /**
@@ -43,7 +51,7 @@ interface CircleNoteProps {
  * where it was. A new post with no circle to publish to shows nothing, and a circle the writer can no longer publish to falls back to
  * 써클 없음 once the list has loaded.
  */
-export function CircleNote({ contentType, circle, multiCircle, saved, onChoose }: CircleNoteProps) {
+export function CircleNote({ contentType, circle, multiCircle, saved, onChoose, author, slug, unsaved, readVersion }: CircleNoteProps) {
   const [choosing, updateChoosing] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const wasChoosing = useRef(false)
@@ -74,6 +82,8 @@ export function CircleNote({ contentType, circle, multiCircle, saved, onChoose }
         {!saved && !multiCircle && (
           <button ref={button} type="button" tabIndex={-1} className="post-editor-circle-change" onClick={() => updateChoosing(true)}>변경</button>
         )}
+        {saved && <CircleActions author={author} multiCircle={multiCircle} circle={circle} slug={slug} unsaved={unsaved}
+          circles={publishable} readVersion={readVersion} />}
       </span>
       {choosing && (
         <CircleChoiceDialog current={circle} circles={publishable}
