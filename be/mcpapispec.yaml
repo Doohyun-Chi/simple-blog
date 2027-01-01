@@ -146,7 +146,8 @@ paths:
         the post. For any other post, issue or decision, existing or not, the tool answers `isError` true with one text, `No
         architecture document you may edit has this.`. The rights are read at each call. The records and their rules are those
         of the decision operations of apispec.yaml: an issue has at most one live decision (its latest row that is not an
-        OPINION, unless REVOKED). Only a person approves or revokes; these tools record that only as an answer the person gave
+        OPINION, unless REVOKED). An issue has an `id` and a `number`: `number` is what people see and say ("#1") and is unique
+        only within its post; the tools take `issueId`, the id. Only a person approves or revokes; these tools record that only as an answer the person gave
         in the console, with channel CONSOLE. Every writing tool takes `agentName`, the name of the
         calling agent. The question, content and rationale are plain text; line breaks are kept. A change is checked against the
         current state and saved in one transaction; a call that finds another state changes nothing and answers `isError` true
@@ -1913,6 +1914,7 @@ components:
             type: object
             required:
               - id
+              - number
               - question
               - decision
               - synced
@@ -1920,6 +1922,11 @@ components:
               id:
                 type: integer
                 format: int64
+                description: The `issueId` of the tools.
+              number:
+                type: integer
+                minimum: 1
+                description: The number people see ("#1"), unique only within the post.
               question:
                 type: string
               decision:
@@ -2028,6 +2035,7 @@ components:
       type: object
       required:
         - issueId
+        - number
         - decisionId
         - status
         - eventId
@@ -2036,6 +2044,10 @@ components:
         issueId:
           type: integer
           format: int64
+        number:
+          type: integer
+          minimum: 1
+          description: The number of that issue, the one people see ("#1"), unique only within its post.
         decisionId:
           type:
             - integer
