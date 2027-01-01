@@ -34,11 +34,11 @@ export function ArchitectureIssueSection({ issues, expanded, answeringIds, onTog
           전체 이슈 <span className="architecture-count">{issues.length}</span>
         </h2>
         <div className="architecture-list-tools">
+          <ArchitectureFormOpener draftKey="question" openLabel="이슈 올리기" issue={null} variant="link" icon={IconPlus} />
           <Select size="sm" aria-label="정렬" value={order} onChange={(event) => updateOrder(event.target.value as Order)}>
             <option value={ListOrder.NEWEST}>최신순</option>
             <option value={ListOrder.OLDEST}>오래된순</option>
           </Select>
-          <ArchitectureFormOpener draftKey="question" openLabel="이슈 올리기" issue={null} variant="link" icon={IconPlus} />
         </div>
       </div>
       <div className="architecture-raise">
