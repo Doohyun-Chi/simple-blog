@@ -1,7 +1,7 @@
 import { Button } from 'design-system'
 import type { Circle } from '../model/Circle.ts'
 import { showsUnlinkControl, showsWriteInCircle } from '../model/circleRules.ts'
-import { writeInCirclePath } from '../model/route.ts'
+import { writeInCirclePath } from '../model/routePath.ts'
 import { useCirclePosts } from '../model/useCirclePosts.ts'
 import { CirclePostRow } from './CirclePostRow.tsx'
 import { PostFeedEnd } from './PostFeedEnd.tsx'

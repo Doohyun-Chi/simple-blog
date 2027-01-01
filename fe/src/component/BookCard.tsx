@@ -2,7 +2,7 @@ import { IconArticle, IconCalendarCheck, IconPencil, IconPencilPlus } from '@tab
 import { Button, buttonClassName, Card, Icon, IconButton } from 'design-system'
 import { type Book, insightExcerptOf, isUnread, readingPeriodOf, todayText } from '../model/Book.ts'
 import { PostType } from '../model/Post.ts'
-import { contentPath } from '../model/route.ts'
+import { contentPath } from '../model/routePath.ts'
 import { BookThumbnail } from './BookThumbnail.tsx'
 import './BookCard.css'
 

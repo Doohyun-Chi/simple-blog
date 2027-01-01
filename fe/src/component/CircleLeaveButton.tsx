@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button, confirm, Text } from 'design-system'
 import { circleFailureOf, leaveCircle } from '../model/circleApi.ts'
-import { CIRCLE_PATH } from '../model/route.ts'
+import { CIRCLE_PATH } from '../model/routePath.ts'
 import { clearSelectedCircle } from '../model/selectedCircle.ts'
 
 const LEAVE_QUESTION =

@@ -2,7 +2,7 @@ import { IconSettings } from '@tabler/icons-react'
 import { Icon } from 'design-system'
 import { CircleTab } from '../model/Circle.ts'
 import { SITE_NAME } from '../model/siteName.ts'
-import { circleTabPathOf } from '../model/route.ts'
+import { circleTabPathOf } from '../model/routePath.ts'
 
 interface SiteNameProps {
   /** Where the text leads: the selected circle's main page, else home. */

@@ -1,7 +1,7 @@
 import { type CloudTag, TagCloud } from 'react-tagcloud'
 import type { Hashtag } from '../model/Hashtag.ts'
 import { PostQueryType } from '../model/Post.ts'
-import { searchPath } from '../model/route.ts'
+import { searchPath } from '../model/routePath.ts'
 import './HashTagCloud.css'
 
 interface HashTagCloudProps {

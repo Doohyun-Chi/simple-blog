@@ -1,5 +1,6 @@
 import { PostType, readerSlug } from './Post.ts'
-import { contentPath, routeOf } from './route.ts'
+import { routeOf } from './route.ts'
+import { contentPath } from './routePath.ts'
 
 /** Where a link of the editor points: a post of this blog, a heading of the same body, or a page elsewhere. */
 export const LinkTarget = { INTERNAL: 'internal', HEADING: 'heading', EXTERNAL: 'external' } as const

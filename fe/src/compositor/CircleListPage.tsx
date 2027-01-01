@@ -1,6 +1,6 @@
 import { CircleCreateForm } from '../component/CircleCreateForm.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
-import { circleTabPathOf } from '../model/route.ts'
+import { circleTabPathOf } from '../model/routePath.ts'
 import { listOfCircles } from '../model/circleApi.ts'
 import { useRemote } from '../model/useRemote.ts'
 import { type Circle, CircleTab } from '../model/Circle.ts'

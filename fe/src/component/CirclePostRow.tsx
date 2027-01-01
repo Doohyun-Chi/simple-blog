@@ -1,6 +1,6 @@
 import { dayOf, type PostSummary, PostType, readerSlug, shownDateOf, statusLabelOf } from '../model/Post.ts'
 import type { UnlinkResult } from '../model/circlePostApi.ts'
-import { contentPath } from '../model/route.ts'
+import { contentPath } from '../model/routePath.ts'
 import { CirclePostUnlinkButton } from './CirclePostUnlinkButton.tsx'
 import './CirclePostRow.css'
 

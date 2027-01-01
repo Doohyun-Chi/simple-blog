@@ -1,7 +1,7 @@
 import { IconCheck, IconCopy, IconLogout } from '@tabler/icons-react'
 import { Button, confirm, Field, FieldRow, SlugInput, Text, TextInput } from 'design-system'
 import { PostType } from '../model/Post.ts'
-import { contentPath } from '../model/route.ts'
+import { contentPath } from '../model/routePath.ts'
 import {
   IDLE_INTERVAL_MAX, IDLE_INTERVAL_MIN, LINK_NAME_MAX_LENGTH, NICK_MAX_LENGTH, SETTING_SLUG_MAX_LENGTH,
   THEME_MAX_LENGTH, type UserSetting,

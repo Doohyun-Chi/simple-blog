@@ -2,7 +2,7 @@ import { IconLayoutSidebarRightCollapse, IconList } from '@tabler/icons-react'
 import { IconButton } from 'design-system'
 import { useContext } from 'react'
 import { AsideHide } from '../model/asideShown.ts'
-import { LIST_PATH } from '../model/route.ts'
+import { LIST_PATH } from '../model/routePath.ts'
 import { FeedLink } from './FeedLink.tsx'
 import './RecentPostList.css'
 

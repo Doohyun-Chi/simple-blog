@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { dayOf, isLikableStatus, type PostSummary, PostType, readerSlug, shownDateOf, statusLabelOf } from '../model/Post.ts'
-import { contentPath } from '../model/route.ts'
+import { contentPath } from '../model/routePath.ts'
 import { PostSummaryAd } from './PostSummaryAd.tsx'
 import { PostSummaryLikes } from './PostSummaryLikes.tsx'
 import './PostSummaryRows.css'

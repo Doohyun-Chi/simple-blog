@@ -40,7 +40,7 @@ import {
 import { FullScreenContext } from '../model/FullScreen.ts'
 import { Hotkeys, useHotkeys } from '../model/hotkeys.ts'
 import { ReplacedMediaContext } from '../model/ReplacedMedia.ts'
-import { contentPath } from '../model/route.ts'
+import { contentPath } from '../model/routePath.ts'
 import { uploadFailureText } from '../model/Media.ts'
 import { mediaFileUrl, uploadImage } from '../model/mediaApi.ts'
 import { useBodyFocusOnOpen, useBodyFocusOnTab, useTitleFocus } from '../model/useEditorFocus.ts'

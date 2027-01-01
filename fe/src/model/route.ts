@@ -1,8 +1,10 @@
 import { HOME_TAB_PARAM, HomeTab, homeTabOf } from './HomeTab.ts'
-import { DEFAULT_POST_QUERY_TYPE, type PostQueryType, postQueryTypeOf, type PostStarter, PostType } from './Post.ts'
+import { type PostQueryType, postQueryTypeOf, type PostStarter, PostType } from './Post.ts'
 import { CircleTab } from './Circle.ts'
-import type { SessionState } from './Identity.ts'
 import { ArchitectureTab } from './Decision.ts'
+import {
+  BOOKMARK_PATH, BOOKS_PATH, CIRCLE_GATE_PATH, CIRCLE_PATH, CIRCLE_TAB_SUFFIX, LIST_PATH, TAGS_PATH, USER_PATH, WRITE_PATH,
+} from './routePath.ts'
 
 export type Route =
   | { kind: 'home'; tab: HomeTab }
@@ -22,30 +24,6 @@ export type Route =
   | { kind: 'search'; queryType: PostQueryType; query: string }
   | { kind: 'notFound'; path: string }
 
-/** The list of all posts, linked as `전체 목록` from the info area. */
-export const LIST_PATH = '/posts'
-
-/** The area for writing a new post, linked as `새로운 생각` from the info area. */
-export const WRITE_PATH = '/write'
-
-/** The bookshelf, linked as `서재` from the navigation. */
-export const BOOKS_PATH = '/books'
-
-/** The personalization page of the signed-in user, linked from the email in the navigation. */
-export const USER_PATH = '/user'
-
-/** The management page of the signed-in user's bookmarks, linked as `책갈피` from the navigation. */
-export const BOOKMARK_PATH = '/bookmark'
-
-/** The tag cloud, linked as `태그` from the navigation. */
-export const TAGS_PATH = '/tags'
-
-/** The circle list and the creation form, linked from the navigation. */
-export const CIRCLE_PATH = '/circle'
-
-/** The page a visitor reaches from an invitation mail: /circle/gate?token=...; it accepts the invitation. */
-export const CIRCLE_GATE_PATH = '/circle/gate'
-
 /** Matches /edit/{slug}: the area for revising an existing post, linked as `편집하기` from the post. */
 const EDIT_PATH = /^\/edit\/([^/]+)\/?$/
 const COMMENT_LINK_PATH = /^\/comment\/([^/]+)\/?$/
@@ -60,15 +38,6 @@ function architectureTabOf(search: string): ArchitectureTab {
 
 /** Matches /circle/{slug} (the main page), /circle/{slug}/settings, /members, /posts and /audit, with an optional trailing slash. */
 const CIRCLE_SLUG_PATH = /^\/circle\/([^/]+)(\/settings|\/members|\/posts|\/audit)?\/?$/
-
-/** The path suffix of each circle tab; the main page has none, and the general tab is the settings screen. */
-const CIRCLE_TAB_SUFFIX: Record<CircleTab, string> = {
-	[CircleTab.MAIN]: '',
-	[CircleTab.GENERAL]: '/settings',
-	[CircleTab.MEMBERS]: '/members',
-	[CircleTab.POSTS]: '/posts',
-	[CircleTab.AUDIT]: '/audit',
-}
 
 /** The tab of a circle path by its suffix; no suffix is the main page. */
 function circleTabOf(suffix: string | undefined): CircleTab {
@@ -178,74 +147,6 @@ export function routeOf(pathname: string, search: string = ''): Route {
   return { kind: 'notFound', path: pathname }
 }
 
-/** Whether the route is the editor, writing a new post or revising one: it takes the whole content area, with no info area. */
-export function isEditorRoute(route: Route): boolean {
-  return route.kind === 'write' || route.kind === 'edit'
-}
-
-/** The routes that take the whole width: no info area beside them. */
-const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle', 'circleGate', 'architecture'])
-
-/** Whether the route is the main page of a circle, the one circle screen with the info area beside it. */
-export function isCircleMainRoute(route: Route): boolean {
-  return route.kind === 'circle' && route.tab === CircleTab.MAIN
-}
-
-/**
- * Whether the info area is shown beside the content: not for the editor, the bookshelf, the bookmark page and the personalization
- * page, which take the whole width. A circle's main page has it; the circle's settings screens take the whole width.
- */
-export function hasAside(route: Route): boolean {
-  return !isEditorRoute(route) && (isCircleMainRoute(route) || !FULL_WIDTH_KINDS.has(route.kind))
-}
-
-/** Builds the URL path for writing a new post, starting from a title and slug when given. */
-export function writePath(starter?: PostStarter): string {
-  return starter === undefined ? WRITE_PATH : `${WRITE_PATH}?${new URLSearchParams({ title: starter.title, slug: starter.slug })}`
-}
-
-/**
- * The circle selected after a route (#149): a circle's screens select their circle, the front page clears the selection,
- * and every other route keeps the one it had.
- */
-export function selectionAfter(route: Route, current: string | null): string | null {
-  if (route.kind === 'circle') {
-    return route.slug
-  }
-  return route.kind === 'home' ? null : current
-}
-
-/**
- * The selection a screen shows. An anonymous visitor has none outside the editor, which keeps its draft and its circle through
- * a sign-in again.
- */
-export function selectionOf(route: Route, session: SessionState, stored: string | null): string | null {
-  if (session.status === 'anonymous' && !isEditorRoute(route)) {
-    return null
-  }
-  return selectionAfter(route, stored)
-}
-
-/** Builds the URL path for writing a new post whose publish target starts as the circle with this slug. */
-export function writeInCirclePath(circleSlug: string): string {
-  return `${WRITE_PATH}?${new URLSearchParams({ circle: circleSlug })}`
-}
-
-/** Builds the URL path for writing a new post that starts from the template with this slug. */
-export function writeFromTemplatePath(templateSlug: string): string {
-  return `${WRITE_PATH}?${new URLSearchParams({ template: templateSlug })}`
-}
-
-/** Whether the info area shows its ad: only beside the home post and a post or page being read. */
-export function showsAsideAd(route: Route): boolean {
-  return route.kind === 'home' || route.kind === 'content'
-}
-
-/** Whether the side column left of the reading area shows its ad: on home and the list of posts, never where a post is read. */
-export function showsSideAd(route: Route): boolean {
-  return route.kind === 'home' || route.kind === 'list'
-}
-
 /** The slug of the post or page being shown, or null when the route is not one (home, a list, or not found). */
 export function currentContentSlug(route: Route): string | null {
   return route.kind === 'content' ? route.slug : null
@@ -258,40 +159,6 @@ export function returnPathOf(referrer: string, origin: string): string {
   }
   const path = referrer.slice(origin.length)
   return routeOf(path.split(/[?#]/)[0]).kind === 'user' ? '/' : path
-}
-
-/** Builds the URL path for a piece of content, encoding the slug so non-ASCII slugs stay valid. */
-export function contentPath(type: PostType, slug: string): string {
-  return `/${type}/${encodeURIComponent(slug)}`
-}
-
-/** Builds the URL path of a circle, encoding its slug. */
-export function circlePathOf(slug: string): string {
-  return `${CIRCLE_PATH}/${encodeURIComponent(slug)}`
-}
-
-/** Builds the URL path of one tab of a circle: its general screen, or its membership. */
-export function circleTabPathOf(slug: string, tab: CircleTab): string {
-  return `${circlePathOf(slug)}${CIRCLE_TAB_SUFFIX[tab]}`
-}
-
-/** Builds the URL path of a circle's main page showing this tab: the highlights, the default, are left out, the recent posts are `?tab=recent`. */
-export function circleMainTabPath(slug: string, tab: HomeTab): string {
-  return tab === HomeTab.RECENT ? `${circlePathOf(slug)}?${HOME_TAB_PARAM}=${HomeTab.RECENT}` : circlePathOf(slug)
-}
-
-/** Builds the URL path for revising a post, encoding the slug like contentPath. */
-export function editPath(slug: string): string {
-  return `/edit/${encodeURIComponent(slug)}`
-}
-
-/** Builds the URL path for a post search. The default query type is left out to keep the URL short. */
-export function searchPath(query: string, queryType: PostQueryType = DEFAULT_POST_QUERY_TYPE): string {
-  const params = new URLSearchParams({ query })
-  if (queryType !== DEFAULT_POST_QUERY_TYPE) {
-    params.set('queryType', queryType)
-  }
-  return `/search?${params}`
 }
 
 /** The query being searched, or an empty string when the route is not a search. */

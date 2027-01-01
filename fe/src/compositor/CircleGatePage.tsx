@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CircleInvitationFailure, CircleInvitationPanel } from '../component/CircleInvitationPanel.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import { googleLoginUrl, logout, returnPathOf } from '../model/identityApi.ts'
-import { circlePathOf } from '../model/route.ts'
+import { circlePathOf } from '../model/routePath.ts'
 import { useCircleInvitation } from '../model/useCircleInvitation.ts'
 import './CircleGatePage.css'
 

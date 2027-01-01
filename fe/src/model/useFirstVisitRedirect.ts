@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import type { SessionState } from './Identity.ts'
-import { USER_PATH } from './route.ts'
+import { USER_PATH } from './routePath.ts'
 import { isFirstVisit, type UserSetting } from './UserSetting.ts'
 import { userSetting } from './userApi.ts'
 import { useRemote } from './useRemote.ts'

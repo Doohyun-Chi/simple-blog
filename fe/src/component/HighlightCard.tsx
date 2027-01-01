@@ -2,7 +2,7 @@ import { IconArticle } from '@tabler/icons-react'
 import { Icon, TileCard } from 'design-system'
 import type { PostHighlight } from '../model/Highlight.ts'
 import { dayOf, PostType, readerSlug } from '../model/Post.ts'
-import { contentPath } from '../model/route.ts'
+import { contentPath } from '../model/routePath.ts'
 import { PostSummaryLikes } from './PostSummaryLikes.tsx'
 import './HighlightCard.css'
 

@@ -2,7 +2,7 @@ import { type FC, useEffect } from 'react'
 import type { CommentLocation } from '../model/Comment.ts'
 import { locateComment } from '../model/commentApi.ts'
 import { PostType } from '../model/Post.ts'
-import { contentPath } from '../model/route.ts'
+import { contentPath } from '../model/routePath.ts'
 import { useRemote } from '../model/useRemote.ts'
 import { StatusMessage } from './StatusMessage.tsx'
 
