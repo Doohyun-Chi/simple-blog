@@ -100,6 +100,24 @@ indexes
 - author_id and modified_datetime for a user's own templates, newest first
 - status and modified_datetime for the published templates of others
 
+## Post integration scheme
+See the blog post `architecture-for-decision-records`. An integration connects an extra feature to a post or a template; the
+rows of tb_post keep their columns.
+
+table name: tb_post_integration, one row per integration connected to a tb_post row (a post or a template)
+columns
+- post_id: ID of the post or template from tb_post
+- integration_type: VARCHAR(20), the kind of the integration, `ARCHITECTURE` only for now (IntegrationType). No CHECK constraint
+- created_datetime: datetime in KST when it was connected; a save that keeps the integration keeps it
+
+A row is added when an integration is connected and removed when it is disconnected, in the same transaction as the save of the
+post or template. A post with no row is a plain post, so existing posts need no data.
+
+indexes
+- primary key composite with post_id and integration_type: one row per post and integration, and a post's integrations are read by it
+
+No foreign key holds post_id. Deleting a post removes its rows. The DDL is applied to production by hand.
+
 ## Bookmark schema
 table name: tb_bookmark
 columns
