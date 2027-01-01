@@ -105,7 +105,7 @@ public class McpDecisionTools {
 
 	private Object listIssues(McpArguments args) {
 		long postId = this.access.postIdOfSlug(args.requiredText(PostKeyArgument.SLUG));
-		return this.query.summariesOf(postId, viewer(), args.optionalText(FILTER));
+		return this.query.summariesOf(postId, viewer(), DecisionFilter.of(args.optionalText(FILTER)));
 	}
 
 	private Object createDecision(McpArguments args) {
@@ -132,9 +132,17 @@ public class McpDecisionTools {
 		DecisionActor actor = consoleOf(args);
 		Long decisionId = args.optionalLong(DECISION_ID);
 		JsonNode replacement = args.optionalObject(REPLACEMENT);
-		if (decisionId != null) {
-			StatusChange change = StatusChange.of(args.requiredText(CURRENT_STATUS), args.requiredText(STATUS), replacementOf(replacement));
-			return this.write.changeStatus(postId, issueId, decisionId, change, actor);
+		if (decisionId == null) {
+			return firstDecision(args, postId, issueId, replacement, actor);
+		}
+		StatusChange change = StatusChange.of(args.requiredText(CURRENT_STATUS), args.requiredText(STATUS), replacementOf(replacement));
+		return this.write.changeStatus(postId, issueId, decisionId, change, actor);
+	}
+
+	/** The person's first decision on an issue with no live one: its text is the replacement; currentStatus and status need a decisionId. */
+	private Object firstDecision(McpArguments args, long postId, long issueId, JsonNode replacement, DecisionActor actor) {
+		if (args.optionalText(CURRENT_STATUS) != null || args.optionalText(STATUS) != null) {
+			throw new InvalidDecisionException("currentStatus and status go with decisionId");
 		}
 		if (replacement == null) {
 			throw new InvalidDecisionException("replacement is required without decisionId");
@@ -175,11 +183,15 @@ public class McpDecisionTools {
 	}
 
 	private DecisionActor agentOf(McpArguments args) {
-		return DecisionActor.agent(this.users.currentWriterId(), args.requiredText(AGENT_NAME));
+		return DecisionActor.agent(this.users.currentWriterId(), agentNameOf(args));
 	}
 
 	private DecisionActor consoleOf(McpArguments args) {
-		return DecisionActor.console(this.users.currentWriterId(), args.requiredText(AGENT_NAME));
+		return DecisionActor.console(this.users.currentWriterId(), agentNameOf(args));
+	}
+
+	private static String agentNameOf(McpArguments args) {
+		return DecisionDrafts.requiredText(args.requiredText(AGENT_NAME), "agentName", DecisionDrafts.AGENT_MAX);
 	}
 
 	private ObjectNode resultOf(Object data) {

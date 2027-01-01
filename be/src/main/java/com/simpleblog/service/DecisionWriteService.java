@@ -123,20 +123,24 @@ public class DecisionWriteService {
 		if (input.allAbsent()) {
 			return clear(issue, rows, actor);
 		}
+		return recordSync(post, issue, rows, input, actor);
+	}
+
+	private DecisionWriteView recordSync(Post post, DecisionIssue issue, List<Decision> rows, SyncInput input, DecisionActor actor) {
 		if (input.decisionId() == null || input.anchor() == null || input.version() == null) {
 			throw new InvalidDecisionException("decisionId, anchor and version are given together or not at all");
 		}
-		Decision row = rows.stream().filter((decision) -> decision.id().equals(input.decisionId())).findFirst()
-			.orElseThrow(DecisionNotFoundException::new);
+		Decision row = rowOf(rows, input.decisionId());
 		if (row.status() != DecisionStatus.APPLIED) {
 			throw new InvalidDecisionException("only an APPLIED decision is written into the document");
 		}
-		String anchor = DecisionDrafts.requiredText(input.anchor(), "anchor", DecisionDrafts.ANCHOR_MAX);
 		if (input.version() < 0 || input.version() > post.version()) {
 			throw new InvalidDecisionException("version must be a version of the post that is not above its current one");
 		}
+		String anchor = DecisionDrafts.requiredText(input.anchor(), "anchor", DecisionDrafts.ANCHOR_MAX);
 		issue.sync(row.id(), anchor, input.version(), now());
-		return syncEvent(issue, row, actor);
+		long eventId = syncEvent(issue, row.id(), actor);
+		return new DecisionWriteView(issue.id(), row.id(), row.status(), eventId);
 	}
 
 	/** Moves a row to the status of the change, and writes its event and, for a replacement, the new DECIDED decision. */
@@ -147,23 +151,26 @@ public class DecisionWriteService {
 		row.moveTo(next);
 		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), row.id(), DecisionAction.movingTo(next), actor, now()));
 		if (change.replacement() != null) {
-			addReplacement(post, issue, change.replacement(), actor);
+			return addReplacement(post, issue, change.replacement(), actor);
 		}
 		return new DecisionWriteView(issue.id(), row.id(), next, event.id());
 	}
 
-	private void addReplacement(Post post, DecisionIssue issue, Function<Post, DecisionDraft> replacement, DecisionActor actor) {
+	/** The replacement answers with the new decision and the CREATE event that follows the revocation, as the contract says. */
+	private DecisionWriteView addReplacement(Post post, DecisionIssue issue, Function<Post, DecisionDraft> replacement,
+			DecisionActor actor) {
 		requireNoLive(issue, this.decisions.findByIssueIdInOrderByIdAsc(List.of(issue.id())));
 		Decision fresh = this.decisions.save(Decision.of(issue.id(), replacement.apply(post), actor, now()));
-		this.events.save(DecisionEvent.of(issue.id(), fresh.id(), DecisionAction.CREATE, actor, now()));
+		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), fresh.id(), DecisionAction.CREATE, actor, now()));
+		return new DecisionWriteView(issue.id(), fresh.id(), fresh.status(), event.id());
 	}
 
+	/** Clears the record of a revoked decision; the answer has no decision and no status, the event keeps the revoked decision's id. */
 	private DecisionWriteView clear(DecisionIssue issue, List<Decision> rows, DecisionActor actor) {
 		if (issue.syncedDecisionId() == null) {
 			throw new InvalidDecisionException("nothing is recorded as written into the document");
 		}
-		Decision synced = rows.stream().filter((row) -> row.id().equals(issue.syncedDecisionId())).findFirst()
-			.orElseThrow(DecisionNotFoundException::new);
+		Decision synced = rowOf(rows, issue.syncedDecisionId());
 		if (synced.status() != DecisionStatus.REVOKED) {
 			throw new InvalidDecisionException("only the record of a revoked decision is cleared");
 		}
@@ -171,12 +178,15 @@ public class DecisionWriteService {
 			throw new InvalidDecisionException("an APPLIED decision of the issue is still in the document");
 		}
 		issue.clearSync();
-		return syncEvent(issue, synced, actor);
+		return new DecisionWriteView(issue.id(), null, null, syncEvent(issue, synced.id(), actor));
 	}
 
-	private DecisionWriteView syncEvent(DecisionIssue issue, Decision row, DecisionActor actor) {
-		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), row.id(), DecisionAction.SYNC, actor, now()));
-		return new DecisionWriteView(issue.id(), row.id(), row.status(), event.id());
+	private long syncEvent(DecisionIssue issue, long decisionId, DecisionActor actor) {
+		return this.events.save(DecisionEvent.of(issue.id(), decisionId, DecisionAction.SYNC, actor, now())).id();
+	}
+
+	private static Decision rowOf(List<Decision> rows, long decisionId) {
+		return rows.stream().filter((row) -> row.id().equals(decisionId)).findFirst().orElseThrow(DecisionNotFoundException::new);
 	}
 
 	/** The rules of a change, checked before the status: a 400 for a request that breaks a rule, a 409 for a state that differs. */

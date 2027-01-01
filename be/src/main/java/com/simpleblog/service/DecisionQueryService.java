@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Predicate;
 
 import com.simpleblog.component.DecisionAccess;
 import com.simpleblog.component.DecisionViews;
@@ -25,7 +24,6 @@ import com.simpleblog.entity.DecisionIssue;
 import com.simpleblog.entity.DecisionStatus;
 import com.simpleblog.entity.Post;
 import com.simpleblog.exception.DecisionNotFoundException;
-import com.simpleblog.exception.InvalidDecisionException;
 import com.simpleblog.repository.DecisionEventRepository;
 import com.simpleblog.repository.DecisionIssueRepository;
 import com.simpleblog.repository.DecisionRepository;
@@ -66,6 +64,9 @@ public class DecisionQueryService {
 	public DecisionIssueListView listOf(long postId, long viewerId, long after) {
 		Post post = this.access.readablePost(postId, viewerId);
 		long lastEventId = this.events.lastIdOfPost(post.id());
+		if (lastEventId <= after) {
+			return new DecisionIssueListView(List.of(), lastEventId);
+		}
 		List<DecisionIssueView> ordered = this.views.viewsOf(this.issues.findByPostIdOrderByIdAsc(post.id())).stream()
 			.filter((issue) -> hasEventAfter(issue, after))
 			.sorted(Comparator.comparingInt(DecisionQueryService::groupOf))
@@ -92,11 +93,11 @@ public class DecisionQueryService {
 
 	/** The MCP list: one summary per issue, with its live decision; {@code filter} is all, pending or unsynced. */
 	@Transactional(readOnly = true)
-	public DecisionIssueSummaryListView summariesOf(long postId, long viewerId, String filter) {
+	public DecisionIssueSummaryListView summariesOf(long postId, long viewerId, DecisionFilter filter) {
 		Post post = this.access.readablePost(postId, viewerId);
 		List<DecisionIssueSummaryView> summaries = this.views.viewsOf(this.issues.findByPostIdOrderByIdAsc(post.id())).stream()
+			.filter(filter::matches)
 			.map(DecisionQueryService::summaryOf)
-			.filter(matcherOf(filter))
 			.toList();
 		return new DecisionIssueSummaryListView(summaries);
 	}
@@ -142,16 +143,6 @@ public class DecisionQueryService {
 			.map((row) -> new DecisionSummaryView(row.id(), row.content(), row.status()))
 			.orElse(null);
 		return new DecisionIssueSummaryView(issue.id(), issue.question(), live, issue.synced());
-	}
-
-	private static Predicate<DecisionIssueSummaryView> matcherOf(String filter) {
-		String name = filter == null ? "all" : filter;
-		return switch (name) {
-			case "all" -> (summary) -> true;
-			case "pending" -> (summary) -> summary.decision() != null && summary.decision().status() == DecisionStatus.PENDING;
-			case "unsynced" -> (summary) -> summary.synced() == null;
-			default -> throw new InvalidDecisionException("filter must be all, pending or unsynced");
-		};
 	}
 
 }

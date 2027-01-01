@@ -103,7 +103,8 @@ class McpDecisionToolsTests {
 			.andExpect(jsonPath("$.result.isError").value(false));
 		this.owner.call("sync_decision_issue", "{\"issueId\": 9001, \"agentName\": \"architect\"}")
 			.andExpect(jsonPath("$.result.isError").value(false))
-			.andExpect(jsonPath("$.result.structuredContent.decisionId").value(9001));
+			.andExpect(jsonPath("$.result.structuredContent.decisionId").value(org.hamcrest.Matchers.nullValue()))
+			.andExpect(jsonPath("$.result.structuredContent.status").value(org.hamcrest.Matchers.nullValue()));
 	}
 
 	@Test
@@ -119,6 +120,55 @@ class McpDecisionToolsTests {
 		this.owner.call("list_decision_events", "{" + ARGS_PLAN + ", \"after\": 9001}")
 			.andExpect(jsonPath("$.result.structuredContent.events.length()").value(0))
 			.andExpect(jsonPath("$.result.structuredContent.lastEventId").value(9001));
+	}
+
+	@Test
+	void aReplacementAnswersTheNewDecisionAndTheCreateEvent() throws Exception {
+		this.owner.call("record_decision_answer", "{" + ARGS_PLAN + ", \"issueId\": 9001, \"decisionId\": 9001,"
+				+ " \"currentStatus\": \"PENDING\", \"status\": \"REVOKED\", \"replacement\": {\"content\": \"Use Postgres\"},"
+				+ " \"agentName\": \"architect\"}")
+			.andExpect(jsonPath("$.result.isError").value(false))
+			.andExpect(jsonPath("$.result.structuredContent.decisionId").value(org.hamcrest.Matchers.not(9001)))
+			.andExpect(jsonPath("$.result.structuredContent.status").value("DECIDED"));
+	}
+
+	@Test
+	void theUnsyncedFilterFollowsWhatIsWrittenBack() throws Exception {
+		this.owner.call("record_decision_answer", "{\"issueId\": 9001, \"decisionId\": 9001, \"currentStatus\": \"PENDING\","
+				+ " \"status\": \"DECIDED\", \"agentName\": \"architect\"}");
+		this.owner.call("apply_decision", "{\"decisionId\": 9001, \"agentName\": \"architect\"}");
+		unsyncedCount(1);
+		this.owner.call("sync_decision_issue", "{\"issueId\": 9001, \"decisionId\": 9001, \"anchor\": \"## Store\","
+				+ " \"version\": 0, \"agentName\": \"architect\"}");
+		unsyncedCount(0);
+		this.owner.call("record_decision_answer", "{\"issueId\": 9001, \"decisionId\": 9001, \"currentStatus\": \"APPLIED\","
+				+ " \"status\": \"REVOKED\", \"agentName\": \"architect\"}");
+		unsyncedCount(1);
+		this.owner.call("sync_decision_issue", "{\"issueId\": 9001, \"agentName\": \"architect\"}");
+		unsyncedCount(0);
+	}
+
+	@Test
+	void aLongAgentNameAndAStatusWithoutDecisionAreRefused() throws Exception {
+		String longName = "a".repeat(51);
+		this.owner.call("create_decision_issue", "{" + ARGS_PLAN + ", \"question\": \"q\", \"agentName\": \"" + longName + "\"}")
+			.andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("agentName")));
+		this.owner.call("record_decision_answer", "{\"issueId\": 9001, \"currentStatus\": \"PENDING\", \"status\": \"DECIDED\","
+				+ " \"replacement\": {\"content\": \"x\"}, \"agentName\": \"architect\"}")
+			.andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value(org.hamcrest.Matchers.containsString("decisionId")));
+	}
+
+	@Test
+	void anUnknownFilterIsRefused() throws Exception {
+		this.owner.call("list_decision_issues", "{" + ARGS_PLAN + ", \"filter\": \"bogus\"}")
+			.andExpect(jsonPath("$.result.isError").value(true));
+	}
+
+	private void unsyncedCount(int expected) throws Exception {
+		this.owner.call("list_decision_issues", "{" + ARGS_PLAN + ", \"filter\": \"unsynced\"}")
+			.andExpect(jsonPath("$.result.structuredContent.issues.length()").value(expected));
 	}
 
 }

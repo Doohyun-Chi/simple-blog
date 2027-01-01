@@ -17,6 +17,8 @@ public final class DecisionDrafts {
 
 	public static final int ANCHOR_MAX = 255;
 
+	public static final int AGENT_MAX = 50;
+
 	private DecisionDrafts() {
 	}
 
