@@ -71,6 +71,22 @@ class WorklogRightsTests {
 	}
 
 	@Test
+	void aCoEditorMayRecordWorkOverMcpAndAMemberWithoutEditMayNot() throws Exception {
+		this.jdbcTemplate.update("insert into tb_circle_post (POST_ID, CIRCLE_ID, LISTED_DATETIME, ALLOW_COEDIT) values (1101, 1,"
+				+ " '2026-06-01 00:00:00', true)");
+		String args = "{\"worklogId\": 9101, \"kind\": \"AGENT\", \"stage\": \"BE\", \"summary\": \"did it\","
+				+ " \"startedDate\": \"2026-06-01T09:00:00+09:00\", \"endedDate\": \"2026-06-01T09:10:00+09:00\","
+				+ " \"agentName\": \"architect\", \"sessionId\": \"s1\", \"activeSeconds\": 300, \"usage\": [{\"model\": \"m\","
+				+ " \"callCount\": 1, \"outputTokens\": 1, \"cacheReadTokens\": 0, \"cacheWriteTokens\": 0,"
+				+ " \"uncachedInputTokens\": 1}]}";
+		new McpTestClient(this.mockMvc, this.settings.renewAccessKey(102L).mcpAccessKey()).call("record_work", args)
+			.andExpect(jsonPath("$.result.isError").value(false));
+		new McpTestClient(this.mockMvc, this.settings.renewAccessKey(103L).mcpAccessKey()).call("record_work", args)
+			.andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value(NO_DOCUMENT));
+	}
+
+	@Test
 	void aRemovedIntegrationIsNotFoundOnTheWebAndOverMcp() throws Exception {
 		this.jdbcTemplate.update("delete from tb_post_integration where post_id = 1101");
 		this.mockMvc.perform(get(WORKLOGS + "/9101").with(TestUsers.signedIn())).andExpect(status().isNotFound());
