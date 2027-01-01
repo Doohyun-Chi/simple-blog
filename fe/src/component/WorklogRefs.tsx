@@ -4,15 +4,17 @@ import { commitShortOf, issueHrefOf, prHrefOf, prLabelOf } from '../model/worklo
 interface WorklogRefsProps {
   slug: string
   refs: WorklogRef[]
+  /** Whether the references sit on the line of their entry, as a stalled entry's do. */
+  inline?: boolean
 }
 
 /** The references of an entry or a gap, in one line. */
-export function WorklogRefs({ slug, refs }: WorklogRefsProps) {
+export function WorklogRefs({ slug, refs, inline = false }: WorklogRefsProps) {
   if (refs.length === 0) {
     return null
   }
   return (
-    <ul className="worklog-refs">
+    <ul className={inline ? 'worklog-refs worklog-refs-inline' : 'worklog-refs'}>
       {refs.map((ref, index) => (
         <li key={`${ref.kind}-${index}`}>
           <RefLink slug={slug} item={ref} />
@@ -35,11 +37,11 @@ function RefLink({ slug, item }: RefLinkProps) {
   if (item.kind === WorklogRefKind.PR) {
     const href = prHrefOf(item.value)
     return href === null ? <span>{prLabelOf(item.value)}</span> : (
-      <a href={href} target="_blank" rel="noopener noreferrer">{prLabelOf(item.value)}</a>
+      <a className="worklog-link" href={href} target="_blank" rel="noopener noreferrer">{prLabelOf(item.value)}</a>
     )
   }
   if (item.issueId === null) {
     return <span>{item.question}</span>
   }
-  return <a href={issueHrefOf(slug, item.issueId)}>#{item.issueId} {item.question}</a>
+  return <a className="worklog-link" href={issueHrefOf(slug, item.issueId)}>#{item.issueId} {item.question}</a>
 }

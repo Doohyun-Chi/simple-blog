@@ -93,6 +93,32 @@
   font-size: 0.85rem;
 }
 
+.worklog-link {
+  color: var(--ds-color-accent-text);
+  text-decoration: underline;
+}
+
+.worklog-refs-inline {
+  margin: 0;
+}
+
+/* A stalled entry: its icon, reason and references on one line, the reason in bold. */
+.worklog-stalled-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25em 0.9em;
+}
+
+.worklog-entry-stalled .worklog-stalled {
+  font-weight: 700;
+}
+
+.worklog-entry-stalled .worklog-entry-duration {
+  font-weight: 700;
+  color: var(--ds-color-warning-text);
+}
+
 .worklog-commit {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }

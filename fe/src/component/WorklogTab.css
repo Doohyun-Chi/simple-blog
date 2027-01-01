@@ -52,8 +52,9 @@
 }
 
 .worklog-row-panel {
-  margin-top: 0.75em;
-  padding-left: 1.4em;
+  margin: 0.75em 0 0 0.4em;
+  padding-left: 1.2em;
+  border-left: 1px solid var(--ds-color-border-strong);
 }
 
 .worklog-detail {

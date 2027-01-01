@@ -21,7 +21,7 @@ export function WorklogAgents({ agents }: WorklogAgentsProps) {
       <table className="worklog-agents">
         <thead>
           <tr>
-            <th scope="col">에이전트</th>
+            <th scope="col" className="worklog-sr-only">에이전트</th>
             <th scope="col">활동 시간</th>
             <th scope="col">호출</th>
             <th scope="col">출력</th>

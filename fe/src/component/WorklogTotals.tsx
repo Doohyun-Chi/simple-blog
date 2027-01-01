@@ -32,9 +32,9 @@ export function WorklogTotals({ worklog }: WorklogTotalsProps) {
         <div className="worklog-total">
           <dt>멈춘 시간</dt>
           <dd>{durationTextOf(worklog.totals.stalledSeconds)}</dd>
+          {parts.length > 0 && <p className="worklog-stall-parts">{parts.map(stallPartTextOf).join(' · ')}</p>}
         </div>
       </dl>
-      {parts.length > 0 && <p className="worklog-stall-parts">{parts.map(stallPartTextOf).join(' · ')}</p>}
     </section>
   )
 }
