@@ -9,9 +9,12 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.simpleblog.entity.DecisionActor;
 import com.simpleblog.entity.DecisionStatus;
+import com.simpleblog.dto.DecisionWriteView;
 import com.simpleblog.exception.DecisionConflictException;
 import com.simpleblog.service.DecisionWriteService;
 import com.simpleblog.service.DecisionWriteService.StatusChange;
@@ -38,6 +41,34 @@ class DecisionConcurrencyTests {
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
+
+	@Test
+	void twoIssuesRaisedAtOnceInOnePostGetTwoNumbers() throws Exception {
+		ExecutorService pool = Executors.newFixedThreadPool(2);
+		CountDownLatch start = new CountDownLatch(1);
+		List<Future<DecisionWriteView>> results = new ArrayList<>();
+		for (int index = 0; index < 2; index++) {
+			Callable<DecisionWriteView> raise = () -> {
+				start.await();
+				return this.write.raise(1101L, "Raised at once?", DecisionActor.person(1L));
+			};
+			results.add(pool.submit(raise));
+		}
+		start.countDown();
+		Set<Integer> numbers = results.stream().map(DecisionConcurrencyTests::await).map(DecisionWriteView::issueNumber)
+			.collect(Collectors.toSet());
+		pool.shutdown();
+		assertThat(numbers).containsExactlyInAnyOrder(2, 3);
+	}
+
+	private static DecisionWriteView await(Future<DecisionWriteView> result) {
+		try {
+			return result.get();
+		}
+		catch (InterruptedException | java.util.concurrent.ExecutionException ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
 
 	@Test
 	void twoApprovalsAtOnceLetOneThroughAndRefuseTheOther() throws Exception {

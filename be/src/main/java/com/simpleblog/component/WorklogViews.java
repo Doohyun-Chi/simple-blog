@@ -177,7 +177,10 @@ public class WorklogViews {
 		Map<Long, DecisionIssue> issueById = this.issues.findAllById(issueOf.values()).stream()
 			.collect(Collectors.toMap(DecisionIssue::id, (issue) -> issue));
 		Map<Long, DecisionInfo> infos = new HashMap<>();
-		issueOf.forEach((decisionId, issueId) -> infos.put(decisionId, new DecisionInfo(issueId, issueById.get(issueId).question())));
+		issueOf.forEach((decisionId, issueId) -> {
+			DecisionIssue issue = issueById.get(issueId);
+			infos.put(decisionId, new DecisionInfo(issueId, issue.number(), issue.question()));
+		});
 		return infos;
 	}
 
@@ -196,14 +199,14 @@ public class WorklogViews {
 
 	private static WorklogRefView refView(WorklogRef ref, Map<Long, DecisionInfo> infos) {
 		if (ref.kind() != WorklogRefKind.DECISION) {
-			return new WorklogRefView(ref.kind(), ref.refValue(), null, null, null);
+			return new WorklogRefView(ref.kind(), ref.refValue(), null, null, null, null);
 		}
 		return decisionRef(ref.decisionId(), infos);
 	}
 
 	private static WorklogRefView decisionRef(long decisionId, Map<Long, DecisionInfo> infos) {
 		DecisionInfo info = infos.get(decisionId);
-		return new WorklogRefView(WorklogRefKind.DECISION, null, decisionId, info.issueId(), info.question());
+		return new WorklogRefView(WorklogRefKind.DECISION, null, decisionId, info.issueId(), info.issueNumber(), info.question());
 	}
 
 	private static WorklogGapView gapView(WorklogGapPlan plan, Map<Long, DecisionInfo> infos) {
@@ -214,8 +217,8 @@ public class WorklogViews {
 		return new WorklogGapView(plan.span().start(), plan.span().end(), reason, refViews);
 	}
 
-	/** The issue and the question of a decision, as a reference shows them. */
-	record DecisionInfo(long issueId, String question) {
+	/** The issue, its number and the question of a decision, as a reference shows them. */
+	record DecisionInfo(long issueId, int issueNumber, String question) {
 	}
 
 }

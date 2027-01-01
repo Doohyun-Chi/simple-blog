@@ -229,7 +229,7 @@
   {
     "name": "create_decision_issue",
     "title": "Create a decision issue",
-    "description": "Raises a question about an architecture post (post type, ARCHITECTURE integration, body right of the key's user). Records a CREATE event with channel MCP and no decision.",
+    "description": "Raises a question about an architecture post (post type, ARCHITECTURE integration, body right of the key's user). Records a CREATE event with channel MCP and no decision. An issue has an issueId, the id the tools take, and a number: the number people see (\"#1\"), unique only within its post. The answer gives the issue's number as issueNumber, next to its issueId.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -260,7 +260,7 @@
   {
     "name": "read_decision_issue",
     "title": "Read a decision issue",
-    "description": "Reads one issue with its decisions, opinions and history. Refused the same way for a post the key's user may not change.",
+    "description": "Reads one issue with its decisions, opinions and history. Refused the same way for a post the key's user may not change. An issue has an issueId, the id the tools take, and a number: the number people see (\"#1\"), unique only within its post.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -281,7 +281,7 @@
   {
     "name": "list_decision_issues",
     "title": "List decision issues",
-    "description": "Lists the issues of an architecture post in the order they were raised, without their threads. filter all, pending (a PENDING decision) or unsynced.",
+    "description": "Lists the issues of an architecture post in the order they were raised, without their threads. filter all, pending (a PENDING decision) or unsynced. An issue has an issueId, the id the tools take, and a number: the number people see (\"#1\"), unique only within its post.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -310,7 +310,7 @@
   {
     "name": "create_decision",
     "title": "Create an agent decision",
-    "description": "The agent's decision on an issue: DECIDED when it judged alone, PENDING when a person must approve. rationale, contextAnchor and contextVersion are required. Refused while the issue has a live decision, and for a contextVersion above the post's version.",
+    "description": "The agent's decision on an issue: DECIDED when it judged alone, PENDING when a person must approve. rationale, contextAnchor and contextVersion are required. Refused while the issue has a live decision, and for a contextVersion above the post's version. The answer gives the issue's number as issueNumber, next to its issueId.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -398,7 +398,7 @@
   {
     "name": "record_decision_answer",
     "title": "Record the person's answer",
-    "description": "Records what the person answered in the console. With decisionId: status DECIDED approves a PENDING decision, REVOKED revokes a PENDING, DECIDED or APPLIED one, and replacement adds the person's new DECIDED decision. Without decisionId, replacement is the person's decision on an issue with no live decision. Events have channel CONSOLE.",
+    "description": "Records what the person answered in the console. With decisionId: status DECIDED approves a PENDING decision, REVOKED revokes a PENDING, DECIDED or APPLIED one, and replacement adds the person's new DECIDED decision. Without decisionId, replacement is the person's decision on an issue with no live decision. Events have channel CONSOLE. The answer gives the issue's number as issueNumber, next to its issueId.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -467,7 +467,7 @@
   {
     "name": "apply_decision",
     "title": "Mark a decision applied",
-    "description": "The decision has been carried out: a DECIDED one becomes APPLIED (APPLY event, channel MCP). Any other status is refused.",
+    "description": "The decision has been carried out: a DECIDED one becomes APPLIED (APPLY event, channel MCP). Any other status is refused. The answer gives the issue's number as issueNumber, next to its issueId.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -519,7 +519,7 @@
   {
     "name": "sync_decision_issue",
     "title": "Record a document update",
-    "description": "Records where the document was updated with the issue's decision, after the post was saved: decisionId must be APPLIED, with anchor and version (not above the post's current one). Without decisionId, anchor and version, a revoked record is cleared when no decision is APPLIED. A SYNC event is recorded.",
+    "description": "Records where the document was updated with the issue's decision, after the post was saved: decisionId must be APPLIED, with anchor and version (not above the post's current one). Without decisionId, anchor and version, a revoked record is cleared when no decision is APPLIED. A SYNC event is recorded. The answer gives the issue's number as issueNumber, next to its issueId.",
     "inputSchema": {
       "type": "object",
       "properties": {

@@ -148,7 +148,7 @@ public class DecisionQueryService {
 		DecisionSummaryView live = LiveDecisions.of(issue.decisions(), DecisionView::status)
 			.map((row) -> new DecisionSummaryView(row.id(), row.content(), row.status()))
 			.orElse(null);
-		return new DecisionIssueSummaryView(issue.id(), issue.question(), live, issue.synced());
+		return new DecisionIssueSummaryView(issue.id(), issue.number(), issue.question(), live, issue.synced());
 	}
 
 }

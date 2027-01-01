@@ -64,8 +64,8 @@ public class DecisionViews {
 			.filter((event) -> issue.id().equals(event.issueId()))
 			.map((event) -> eventView(event, nicks))
 			.toList();
-		return new DecisionIssueView(issue.id(), issue.question(), issue.authorKind(), nickOf(issue.authorId(), nicks), issue.agentName(),
-				issue.createdDatetime(), decisions, events, syncOf(issue));
+		return new DecisionIssueView(issue.id(), issue.number(), issue.question(), issue.authorKind(),
+				nickOf(issue.authorId(), nicks), issue.agentName(), issue.createdDatetime(), decisions, events, syncOf(issue));
 	}
 
 	private static DecisionView decisionView(Decision row, Map<Long, String> nicks) {

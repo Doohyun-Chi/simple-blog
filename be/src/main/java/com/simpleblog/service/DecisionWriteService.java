@@ -70,9 +70,10 @@ public class DecisionWriteService {
 	public DecisionWriteView raise(long postId, String question, DecisionActor actor) {
 		Post post = this.access.lockedWritablePost(postId, actor.userId());
 		String text = DecisionDrafts.requiredText(question, "question", QUESTION_MAX);
-		DecisionIssue issue = this.issues.save(DecisionIssue.raise(post.id(), post.title(), text, actor, now()));
+		int number = this.issues.highestNumberOf(post.id()) + 1;
+		DecisionIssue issue = this.issues.save(DecisionIssue.raise(post.id(), number, post.title(), text, actor, now()));
 		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), null, DecisionAction.CREATE, null, actor, now()));
-		return new DecisionWriteView(issue.id(), null, null, event.id());
+		return new DecisionWriteView(issue.id(), issue.number(), null, null, event.id());
 	}
 
 	/**
@@ -90,7 +91,7 @@ public class DecisionWriteService {
 		}
 		Decision saved = this.decisions.save(Decision.of(issueId, row, actor, now()));
 		DecisionEvent event = this.events.save(DecisionEvent.of(issueId, saved.id(), DecisionAction.CREATE, saved.status(), actor, now()));
-		return new DecisionWriteView(issueId, saved.id(), saved.status(), event.id());
+		return new DecisionWriteView(issueId, issue.number(), saved.id(), saved.status(), event.id());
 	}
 
 	/** Changes the status of a decision of the issue, checked against the status the requester saw. */
@@ -140,7 +141,7 @@ public class DecisionWriteService {
 		String anchor = DecisionDrafts.requiredText(input.anchor(), "anchor", DecisionDrafts.ANCHOR_MAX);
 		issue.sync(row.id(), anchor, input.version(), now());
 		long eventId = syncEvent(issue, row, actor);
-		return new DecisionWriteView(issue.id(), row.id(), row.status(), eventId);
+		return new DecisionWriteView(issue.id(), issue.number(), row.id(), row.status(), eventId);
 	}
 
 	/** Moves a row to the status of the change, and writes its event and, for a replacement, the new DECIDED decision. */
@@ -153,7 +154,7 @@ public class DecisionWriteService {
 		if (change.replacement() != null) {
 			return addReplacement(post, issue, change.replacement(), actor);
 		}
-		return new DecisionWriteView(issue.id(), row.id(), next, event.id());
+		return new DecisionWriteView(issue.id(), issue.number(), row.id(), next, event.id());
 	}
 
 	/** The replacement answers with the new decision and the CREATE event that follows the revocation, as the contract says. */
@@ -162,7 +163,7 @@ public class DecisionWriteService {
 		requireNoLive(issue, this.decisions.findByIssueIdInOrderByIdAsc(List.of(issue.id())));
 		Decision fresh = this.decisions.save(Decision.of(issue.id(), replacement.apply(post), actor, now()));
 		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), fresh.id(), DecisionAction.CREATE, fresh.status(), actor, now()));
-		return new DecisionWriteView(issue.id(), fresh.id(), fresh.status(), event.id());
+		return new DecisionWriteView(issue.id(), issue.number(), fresh.id(), fresh.status(), event.id());
 	}
 
 	/** Clears the record of a revoked decision; the answer has no decision and no status, the event keeps the revoked decision's id. */
@@ -178,7 +179,7 @@ public class DecisionWriteService {
 			throw new InvalidDecisionException("an APPLIED decision of the issue is still in the document");
 		}
 		issue.clearSync();
-		return new DecisionWriteView(issue.id(), null, null, syncEvent(issue, synced, actor));
+		return new DecisionWriteView(issue.id(), issue.number(), null, null, syncEvent(issue, synced, actor));
 	}
 
 	/** The SYNC event, about the written decision, which keeps its status: a SYNC changes no status. */

@@ -126,6 +126,15 @@ class McpWorklogToolsTests {
 	}
 
 	@Test
+	void aWorklogReferenceCarriesTheNumberOfItsIssue() throws Exception {
+		long worklog = openedId("Design");
+		recordWithRefs(worklog, "[{\"kind\": \"DECISION\", \"decisionId\": 9001}]")
+			.andExpect(jsonPath("$.result.isError").value(false));
+		this.owner.call("read_worklog", "{" + String.format(WORKLOG, worklog) + "}")
+			.andExpect(jsonPath("$.result.content[0].text").value(containsString("\"issueNumber\":1")));
+	}
+
+	@Test
 	void theGapAfterAPendingDecisionIsAboutTheDecision() throws Exception {
 		long worklog = openedId("Design");
 		record(worklog, "AGENT", "s1", "2026-06-01T09:00:00+09:00", "2026-06-01T09:10:00+09:00");

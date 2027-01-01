@@ -26,6 +26,9 @@ public class DecisionIssue {
 	@Column(name = "POST_ID")
 	private Long postId;
 
+	@Column(name = "ISSUE_NUMBER", nullable = false)
+	private Integer number;
+
 	@Column(name = "POST_TITLE", length = 130, nullable = false)
 	private String postTitle;
 
@@ -59,10 +62,11 @@ public class DecisionIssue {
 	protected DecisionIssue() {
 	}
 
-	/** A question raised on the post at {@code now}, by the actor; it starts with no decision. */
-	public static DecisionIssue raise(long postId, String postTitle, String question, DecisionActor actor, LocalDateTime now) {
+	/** A question raised on the post at {@code now}, by the actor, with its number in the post; it starts with no decision. */
+	public static DecisionIssue raise(long postId, int number, String postTitle, String question, DecisionActor actor, LocalDateTime now) {
 		DecisionIssue issue = new DecisionIssue();
 		issue.postId = postId;
+		issue.number = number;
 		issue.postTitle = postTitle;
 		issue.question = question;
 		issue.authorKind = actor.kind();
@@ -94,6 +98,11 @@ public class DecisionIssue {
 
 	public Long postId() {
 		return this.postId;
+	}
+
+	/** The number of the issue in its post, the one people see; it starts at 1 in each post. */
+	public Integer number() {
+		return this.number;
 	}
 
 	public String postTitle() {
