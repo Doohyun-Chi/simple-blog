@@ -138,9 +138,39 @@ public class PostAccess {
 
 	/** Locks the circles the post is linked to, in ascending id order, before any right is read: the project's lock order. */
 	private void lockLinkedCircles(Post post) {
-		this.linkRepository.listOfCircleIdsOf(post.id()).stream()
+		lockCirclesOf(post.id());
+	}
+
+	private void lockCirclesOf(long postId) {
+		this.linkRepository.listOfCircleIdsOf(postId).stream()
 			.sorted()
 			.forEach(this.circleRepository::lockedById);
+	}
+
+	/**
+	 * The id of the post with this slug, read as a plain id: an entity read before the locks would keep the state it had then, and a
+	 * decision write reads its state again only after it holds the locks.
+	 */
+	public long idOfSlug(String slug) {
+		return this.postRepository.idOfSlug(this.slugEncoder.encode(slug)).orElseThrow(() -> new PostNotFoundException(slug));
+	}
+
+	/**
+	 * Locks the circles of the post with this id in ascending order, then the post row, and returns the post as it is after the locks.
+	 * Every writer of a post takes the locks in this order, so a decision write waits for a post save and the other way round.
+	 */
+	public Post lockedPostOfId(long postId) {
+		lockCirclesOf(postId);
+		return this.postRepository.lockedById(postId).orElseThrow(() -> new PostNotFoundException(String.valueOf(postId)));
+	}
+
+	/** The post with this id as the requester may see it, with the same rule as {@link #visibleOf}: a draft is its author's only. */
+	public Post visibleOfId(long postId, long viewerId) {
+		Post post = this.postRepository.findById(postId).orElseThrow(() -> new PostNotFoundException(String.valueOf(postId)));
+		if (post.status() == PostStatus.DRAFT && !post.editableBy(viewerId)) {
+			throw new PostNotFoundException(String.valueOf(postId));
+		}
+		return post;
 	}
 
 	/** The post with this slug as the requester may see it: a draft of a circle is its author's only, to anyone else it is not found. */

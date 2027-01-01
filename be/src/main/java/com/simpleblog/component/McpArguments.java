@@ -48,6 +48,18 @@ public class McpArguments {
 		return value.asString();
 	}
 
+	/** The object of the argument, or null when it is left out; a value that is not an object is invalid params. */
+	public JsonNode optionalObject(McpArgument name) {
+		JsonNode value = valueOf(name);
+		if (value == null) {
+			return null;
+		}
+		if (!value.isObject()) {
+			throw McpException.invalidParams(name.code() + " must be an object");
+		}
+		return value;
+	}
+
 	/** The integer of the argument, which must be given and not negative. */
 	public long requiredLong(McpArgument name) {
 		JsonNode value = valueOf(name);

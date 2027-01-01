@@ -23,6 +23,11 @@ public enum IntegrationType {
 		return this.code;
 	}
 
+	/** Whether the integration supports architecture decisions: the decision records of a post with it, and their tools. */
+	public boolean supportsDecisions() {
+		return this == ARCHITECTURE;
+	}
+
 	/** The integration with exactly this stored code; any other value means a row this application does not know. */
 	public static IntegrationType of(String code) {
 		return Arrays.stream(values())

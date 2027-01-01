@@ -24,12 +24,15 @@ public class McpService {
 
 	private final McpPostTools postTools;
 
+	private final McpDecisionTools decisionTools;
+
 	private final ObjectMapper mapper;
 
 	private final JsonNode tools;
 
-	public McpService(McpPostTools postTools, ObjectMapper mapper) {
+	public McpService(McpPostTools postTools, McpDecisionTools decisionTools, ObjectMapper mapper) {
 		this.postTools = postTools;
+		this.decisionTools = decisionTools;
 		this.mapper = mapper;
 		this.tools = toolsOf(mapper);
 	}
@@ -50,7 +53,10 @@ public class McpService {
 		if (name == null || !name.isString()) {
 			throw McpException.invalidParams("params.name must be the name of a tool");
 		}
-		return this.postTools.call(name.asString(), params.get("arguments"));
+		JsonNode arguments = params.get("arguments");
+		return this.decisionTools.handles(name.asString())
+				? this.decisionTools.call(name.asString(), arguments)
+				: this.postTools.call(name.asString(), arguments);
 	}
 
 	private ObjectNode initialization() {

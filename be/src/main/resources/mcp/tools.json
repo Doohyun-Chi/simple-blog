@@ -225,5 +225,336 @@
       "readOnlyHint": false,
       "destructiveHint": false
     }
+  },
+  {
+    "name": "create_decision_issue",
+    "title": "Create a decision issue",
+    "description": "Raises a question about an architecture post (post type, ARCHITECTURE integration, body right of the key's user). Records a CREATE event with channel MCP and no decision.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug of the architecture post, as its URL names it."
+        },
+        "question": {
+          "type": "string",
+          "description": "The question, plain text, at most 1000 characters."
+        },
+        "agentName": {
+          "type": "string",
+          "description": "The name of the calling agent, at most 50 characters."
+        }
+      },
+      "required": [
+        "slug",
+        "question",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "read_decision_issue",
+    "title": "Read a decision issue",
+    "description": "Reads one issue with its decisions, opinions and history. Refused the same way for a post the key's user may not change.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "issueId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the issue, as read_decision_issue or list_decision_issues gives it."
+        }
+      },
+      "required": [
+        "issueId"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "list_decision_issues",
+    "title": "List decision issues",
+    "description": "Lists the issues of an architecture post in the order they were raised, without their threads. filter all, pending (a PENDING decision) or unsynced.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug of the architecture post, as its URL names it."
+        },
+        "filter": {
+          "type": "string",
+          "enum": [
+            "all",
+            "pending",
+            "unsynced"
+          ],
+          "default": "all"
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "create_decision",
+    "title": "Create an agent decision",
+    "description": "The agent's decision on an issue: DECIDED when it judged alone, PENDING when a person must approve. rationale, contextAnchor and contextVersion are required. Refused while the issue has a live decision, and for a contextVersion above the post's version.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "issueId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the issue, as read_decision_issue or list_decision_issues gives it."
+        },
+        "content": {
+          "type": "string",
+          "description": "The text, plain; line breaks are kept. At most 4000 characters."
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Why, plain text. At most 4000 characters."
+        },
+        "contextAnchor": {
+          "type": "string",
+          "description": "The heading line of the section decided from, as read_post_section_structure gives it. At most 255 characters."
+        },
+        "contextVersion": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The version of the post the agent read."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "DECIDED"
+          ]
+        },
+        "agentName": {
+          "type": "string",
+          "description": "The name of the calling agent, at most 50 characters."
+        }
+      },
+      "required": [
+        "issueId",
+        "content",
+        "rationale",
+        "contextAnchor",
+        "contextVersion",
+        "status",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "create_opinion",
+    "title": "Create an opinion",
+    "description": "A comment on an issue. It changes no decision. Records a CREATE event with channel MCP.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "issueId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the issue, as read_decision_issue or list_decision_issues gives it."
+        },
+        "content": {
+          "type": "string",
+          "description": "The text, plain; line breaks are kept. At most 4000 characters."
+        },
+        "agentName": {
+          "type": "string",
+          "description": "The name of the calling agent, at most 50 characters."
+        }
+      },
+      "required": [
+        "issueId",
+        "content",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "record_decision_answer",
+    "title": "Record the person's answer",
+    "description": "Records what the person answered in the console. With decisionId: status DECIDED approves a PENDING decision, REVOKED revokes a PENDING, DECIDED or APPLIED one, and replacement adds the person's new DECIDED decision. Without decisionId, replacement is the person's decision on an issue with no live decision. Events have channel CONSOLE.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "issueId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the issue, as read_decision_issue or list_decision_issues gives it."
+        },
+        "decisionId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the decision, as an issue's decisions list gives it."
+        },
+        "currentStatus": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "DECIDED",
+            "APPLIED"
+          ],
+          "description": "The status the person answered about."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "DECIDED",
+            "REVOKED"
+          ]
+        },
+        "replacement": {
+          "type": "object",
+          "description": "The person's replacement decision, DECIDED.",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "The text, plain; line breaks are kept. At most 4000 characters."
+            },
+            "rationale": {
+              "type": "string",
+              "description": "Why, plain text. At most 4000 characters."
+            },
+            "contextAnchor": {
+              "type": "string",
+              "description": "The heading line of the section decided from, as read_post_section_structure gives it. At most 255 characters."
+            }
+          },
+          "required": [
+            "content"
+          ]
+        },
+        "agentName": {
+          "type": "string",
+          "description": "The name of the calling agent, at most 50 characters."
+        }
+      },
+      "required": [
+        "issueId",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    }
+  },
+  {
+    "name": "apply_decision",
+    "title": "Mark a decision applied",
+    "description": "The decision has been carried out: a DECIDED one becomes APPLIED (APPLY event, channel MCP). Any other status is refused.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "decisionId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the decision, as an issue's decisions list gives it."
+        },
+        "agentName": {
+          "type": "string",
+          "description": "The name of the calling agent, at most 50 characters."
+        }
+      },
+      "required": [
+        "decisionId",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "list_decision_events",
+    "title": "List decision events",
+    "description": "Lists the events of an architecture post with an id above after, in id order, without content. The same answer as GET /mcp/v1/post/{slug}/decision-events.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug of the architecture post, as its URL names it."
+        },
+        "after": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Only events with a larger id are listed; 0 lists all."
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "sync_decision_issue",
+    "title": "Record a document update",
+    "description": "Records where the document was updated with the issue's decision, after the post was saved: decisionId must be APPLIED, with anchor and version (not above the post's current one). Without decisionId, anchor and version, a revoked record is cleared when no decision is APPLIED. A SYNC event is recorded.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "issueId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the issue, as read_decision_issue or list_decision_issues gives it."
+        },
+        "decisionId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the decision, as an issue's decisions list gives it."
+        },
+        "anchor": {
+          "type": "string",
+          "description": "The heading line of the section decided from, as read_post_section_structure gives it. At most 255 characters."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The version of the post that holds the text."
+        },
+        "agentName": {
+          "type": "string",
+          "description": "The name of the calling agent, at most 50 characters."
+        }
+      },
+      "required": [
+        "issueId",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
   }
 ]

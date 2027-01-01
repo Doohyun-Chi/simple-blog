@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
+import com.simpleblog.service.McpDecisionTools;
 import com.simpleblog.service.McpPostTools;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,11 +25,16 @@ class McpToolListTests {
 	private McpPostTools postTools;
 
 	@Autowired
+	private McpDecisionTools decisionTools;
+
+	@Autowired
 	private ObjectMapper mapper;
 
 	@Test
 	void everyListedToolCanBeCalledAndEveryCallableToolIsListed() throws IOException {
-		assertThat(this.postTools.toolNames()).containsExactlyInAnyOrderElementsOf(listedNames());
+		Set<String> callable = new HashSet<>(this.postTools.toolNames());
+		callable.addAll(this.decisionTools.toolNames());
+		assertThat(callable).containsExactlyInAnyOrderElementsOf(listedNames());
 	}
 
 	/** The schema of create_post lists the optional integrations argument as an array of the IntegrationType codes, not required. */
