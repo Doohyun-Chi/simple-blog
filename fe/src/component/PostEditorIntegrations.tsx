@@ -1,4 +1,5 @@
-import { IconCaretRight, IconExternalLink } from '@tabler/icons-react'
+import { Button } from 'design-system'
+import { IconCaretRightFilled, IconExternalLink } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
 import { INTEGRATION_INFO, type IntegrationType } from '../model/integration.ts'
 import { PostType } from '../model/Post.ts'
@@ -61,12 +62,13 @@ export function PostEditorIntegrations(props: PostEditorIntegrationsProps) {
   const linkable = contentType === PostType.POST && exists && savedSlug !== null
   return (
     <div className="post-editor-integrations">
-      <span className="post-editor-integrations-label">Integrations</span>
-      {canEdit && (
-        <button ref={buttonRef} type="button" className="post-editor-integrations-settings" aria-label="Integration 설정"
-          title="Integration 설정" onClick={show}>
-          <IconCaretRight size="1em" aria-hidden="true" />
-        </button>
+      {canEdit ? (
+        <Button ref={buttonRef} size="sm" className="post-editor-integrations-settings" aria-label="Integrations 설정" onClick={show}>
+          Integrations
+          <IconCaretRightFilled className="post-editor-integrations-caret" aria-hidden="true" />
+        </Button>
+      ) : (
+        <span className="post-editor-integrations-label">Integrations</span>
       )}
       <span className="post-editor-integrations-names">
         {connected.length === 0 && <span className="post-editor-integrations-empty">연결 없음</span>}
