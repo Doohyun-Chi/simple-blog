@@ -1,8 +1,8 @@
 import { IconEdit, IconListDetails, IconX } from '@tabler/icons-react'
 import { IconButton, Text } from 'design-system'
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
 import { hintOf, Hotkeys } from '../model/hotkeys.ts'
-import type { TocFocus } from '../model/useTocPanel.ts'
+import type { TocFocus, TocFocusWish } from '../model/useTocPanel.ts'
 import { scrollToEntry, type TocEntry } from '../model/useTableOfContents.ts'
 import './PostToc.css'
 
@@ -86,8 +86,9 @@ function navigate(event: KeyboardEvent<HTMLElement>, onClose: () => void) {
 }
 
 /**
- * Keeps the current heading in view of the list as the body moves. The panel takes the focus on its own opening only, so a panel
- * that is only moved (docked to floating) does not take it again.
+ * Keeps the current heading in view of the list as the body moves. The focus goes to the current heading when it is wanted and the
+ * heading is marked; until then it waits, as the first open has no current heading yet. A panel that is only moved (docked to
+ * floating) takes the focus only when the focus was in it.
  */
 function useCurrentInList(current: HTMLElement | null, focus: TocFocus) {
   const panel = useRef<HTMLElement>(null)
@@ -99,11 +100,38 @@ function useCurrentInList(current: HTMLElement | null, focus: TocFocus) {
     }
   }, [current])
   useEffect(() => {
-    if (focus.takeWanted()) {
-      panel.current?.querySelector<HTMLElement>('[aria-current]')?.focus({ preventScroll: true })
+    const target = targetOf(panel.current, focus.wanted())
+    if (target !== undefined) {
+      target.focus({ preventScroll: true })
+      focus.taken()
     }
+  }, [current, focus])
+  useLayoutEffect(() => {
+    const node = panel.current
+    return () => focus.leaving(node === null ? null : wishOf(node))
   }, [focus])
   return panel
+}
+
+/** The element the focus is wanted on, if it is in the panel yet: the entry of the index, or the heading the body is at. */
+function targetOf(panel: HTMLElement | null, wish: TocFocusWish): HTMLElement | undefined {
+  if (panel === null || wish === null) {
+    return undefined
+  }
+  if (typeof wish === 'number') {
+    return panel.querySelectorAll<HTMLElement>('.post-toc-link')[wish] ?? undefined
+  }
+  return panel.querySelector<HTMLElement>('[aria-current]') ?? undefined
+}
+
+/** Where the focus goes on the next panel, when it is inside this one now: the entry it is on, else the heading the body is at. */
+function wishOf(panel: HTMLElement): TocFocusWish {
+  if (!panel.contains(document.activeElement)) {
+    return null
+  }
+  const links = Array.from(panel.querySelectorAll<HTMLElement>('.post-toc-link'))
+  const index = links.indexOf(document.activeElement as HTMLElement)
+  return index === -1 ? 'current' : index
 }
 
 /** The open table of contents: each heading, indented by its level, scrolls the body to it. */
