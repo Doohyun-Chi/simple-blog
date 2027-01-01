@@ -127,6 +127,8 @@ table name: tb_decision_issue, one row per question; the start of a thread of de
 columns
 - id: unique identifier
 - post_id: ID of the architecture document from tb_post
+- issue_number: INT UNSIGNED, not null, the number people see: starts at 1 in each post and never changes. Given under the post
+  lock as the highest number of the post plus 1. Issues are never removed, so no number is used again
 - post_title: VARCHAR(130), the title of the post when the issue was raised
 - question: VARCHAR(1000), plain text, what has to be decided
 - author_kind: VARCHAR(10), USER or AGENT (AuthorKind)
@@ -140,7 +142,20 @@ columns
 
 indexes
 - unique index for id as the primary key
-- index for post_id: lists the issues of a post
+- unique composite index with post_id and issue_number: lists the issues of a post and keeps the number unique in it
+
+A table made before issue_number is changed once, by hand, with no BE writing to it. The numbers follow the id order of each post:
+
+```sql
+ALTER TABLE TB_DECISION_ISSUE ADD COLUMN ISSUE_NUMBER INT UNSIGNED NULL AFTER POST_ID;
+UPDATE TB_DECISION_ISSUE i
+  JOIN (SELECT ID, ROW_NUMBER() OVER (PARTITION BY POST_ID ORDER BY ID) AS N FROM TB_DECISION_ISSUE) n ON n.ID = i.ID
+  SET i.ISSUE_NUMBER = n.N;
+ALTER TABLE TB_DECISION_ISSUE
+  MODIFY COLUMN ISSUE_NUMBER INT UNSIGNED NOT NULL COMMENT 'the number of the issue in its post, from 1',
+  ADD UNIQUE INDEX IDX_TB_DECISION_ISSUE_POST_NUMBER (POST_ID, ISSUE_NUMBER);
+ALTER TABLE TB_DECISION_ISSUE DROP INDEX IDX_TB_DECISION_ISSUE_POST;
+```
 
 table name: tb_decision, one row per decision or opinion of an issue, read in id order. Only status ever changes
 columns
