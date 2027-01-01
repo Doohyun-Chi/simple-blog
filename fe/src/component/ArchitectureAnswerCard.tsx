@@ -26,7 +26,7 @@ export function ArchitectureAnswerCard({ issue }: ArchitectureAnswerCardProps) {
       <p className="architecture-raised">
         <ArchitectureAuthor kind={issue.authorKind} name={authorNameOf(issue.authorKind, issue.author, issue.agentName)} />
       </p>
-      <ArchitectureThread issue={issue} />
+      <ArchitectureThread issue={issue} inAnswers />
     </article>
   )
 }

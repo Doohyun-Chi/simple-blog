@@ -1,4 +1,5 @@
 import { Button, Field, TextArea } from 'design-system'
+import type { TablerIcon } from '@tabler/icons-react'
 import type { DecisionIssue } from '../model/Decision.ts'
 import type { DecisionWrite } from '../model/decisionApi.ts'
 import { useDecisionScreen } from '../model/decisionScreen.ts'
@@ -27,16 +28,23 @@ interface OpenerProps {
   openLabel: string
   /** The issue the form is on; null for a new question. */
   issue: DecisionIssue | null
+  /** Defaults to the secondary button; a thread's actions are links, except the one primary action. */
+  variant?: 'primary' | 'link'
+  icon?: TablerIcon
 }
 
 /** The button that opens a form. It shows only while the form is closed. */
-export function ArchitectureFormOpener({ draftKey, openLabel, issue }: OpenerProps) {
+export function ArchitectureFormOpener({ draftKey, openLabel, issue, variant, icon }: OpenerProps) {
   const { drafts } = useDecisionScreen()
   if (drafts.draftOf(draftKey) !== null) {
     return null
   }
   const draft: Draft = { text: '', basis: issue === null ? '' : basisOf(issue), issueId: issue?.id ?? null }
-  return <Button size="sm" onClick={() => drafts.setDraft(draftKey, draft)}>{openLabel}</Button>
+  return (
+    <Button size="sm" variant={variant} icon={icon} onClick={() => drafts.setDraft(draftKey, draft)}>
+      {openLabel}
+    </Button>
+  )
 }
 
 interface ArchitectureFormSlotProps {

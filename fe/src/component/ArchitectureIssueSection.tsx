@@ -1,4 +1,5 @@
 import { Select } from 'design-system'
+import { IconPlus } from '@tabler/icons-react'
 import { useState } from 'react'
 import type { DecisionIssue } from '../model/Decision.ts'
 import { ListOrder, orderedIssuesOf, QUESTION_MAX, type ListOrder as Order } from '../model/decisionRules.ts'
@@ -37,7 +38,7 @@ export function ArchitectureIssueSection({ issues, expanded, answeringIds, onTog
             <option value={ListOrder.NEWEST}>최신순</option>
             <option value={ListOrder.OLDEST}>오래된순</option>
           </Select>
-          <ArchitectureFormOpener draftKey="question" openLabel="이슈 올리기" issue={null} />
+          <ArchitectureFormOpener draftKey="question" openLabel="이슈 올리기" issue={null} variant="link" icon={IconPlus} />
         </div>
       </div>
       <div className="architecture-raise">

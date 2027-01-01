@@ -270,12 +270,3 @@ export function handoffIdsOf(left: number[], handled: ReadonlySet<number>): numb
   return left.filter((issueId) => handled.has(issueId))
 }
 
-/** The decide form is offered while no decision is in force, and stays on the thread while it is open. */
-export function decideFormShownOf(live: boolean, open: boolean): boolean {
-  return !live || open
-}
-
-/** The revoke form is on a decision in force, and stays while it is open, as the decision may have been revoked meanwhile. */
-export function revokeFormShownOf(live: boolean, open: boolean): boolean {
-  return live || open
-}

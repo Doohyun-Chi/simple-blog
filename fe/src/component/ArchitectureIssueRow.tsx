@@ -1,4 +1,5 @@
 import { Button } from 'design-system'
+import { IconArrowUp } from '@tabler/icons-react'
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
 import type { DecisionIssue } from '../model/Decision.ts'
 import { kstDateTimeOf, rowStatusOf, summaryOf } from '../model/decisionRules.ts'
@@ -41,12 +42,16 @@ export function ArchitectureIssueRow({ issue, expanded, answering, onToggle }: A
       </div>
       <div className="architecture-row-summary">
         {answering ? (
-          <Button size="sm" onClick={() => showAnswerCard(issue.id)}>위에서 답하기</Button>
+          <Button variant="link" size="sm" icon={IconArrowUp} onClick={() => showAnswerCard(issue.id)}>위에서 답하기</Button>
         ) : (
           summary !== null && <span>{summary}</span>
         )}
       </div>
-      {open && <div id={`thread-${issue.id}`}><ArchitectureThread issue={issue} /></div>}
+      {open && (
+        <div id={`thread-${issue.id}`} className="architecture-row-thread">
+          <ArchitectureThread issue={issue} inAnswers={false} />
+        </div>
+      )}
     </li>
   )
 }
