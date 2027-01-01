@@ -1,0 +1,126 @@
+.worklog-agents {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.worklog-agents th,
+.worklog-agents td {
+  padding: 0.4em 0.6em;
+  border-bottom: 1px solid var(--ds-color-border-default);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.worklog-agents thead th {
+  font-weight: 500;
+  color: var(--ds-color-text-tertiary);
+}
+
+.worklog-agents th[scope="row"] {
+  text-align: left;
+  font-weight: 500;
+}
+
+.worklog-agents .worklog-total-row th,
+.worklog-agents .worklog-total-row td {
+  font-weight: 700;
+}
+
+.worklog-agent-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--ds-font-weight-bold);
+  cursor: pointer;
+}
+
+.worklog-model-row th {
+  padding-left: 1.6em;
+  font-weight: 400;
+  color: var(--ds-color-text-tertiary);
+}
+
+/* The agent column's header is for screen readers only; the mockup shows none there. */
+.worklog-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 45em) {
+  .worklog-agent-toggle {
+    min-height: 44px;
+  }
+
+  .worklog-agents thead {
+    display: none;
+  }
+
+  .worklog-agents,
+  .worklog-agents tbody,
+  .worklog-agents tr,
+  .worklog-agents th,
+  .worklog-agents td {
+    display: block;
+  }
+
+  .worklog-agents tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.2em 1em;
+    padding: 0.5em 0;
+    border-bottom: 1px solid var(--ds-color-border-default);
+  }
+
+  /* Opened model rows take one column, so that their full values fit the width. */
+  .worklog-agents .worklog-model-row {
+    grid-template-columns: 1fr;
+  }
+
+  .worklog-agents th[scope="row"] {
+    grid-column: 1 / -1;
+  }
+
+  .worklog-agents th,
+  .worklog-agents td {
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  /* On a phone each value sits at the right of its own label. */
+  .worklog-agents td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1em;
+    text-align: right;
+  }
+
+  .worklog-agents .worklog-model-row th {
+    padding-left: 1em;
+  }
+
+  /* An empty cell has no value to label, so its label is hidden with it. */
+  .worklog-agents td:empty {
+    display: none;
+  }
+
+  .worklog-agents td::before {
+    content: attr(data-label) " ";
+    color: var(--ds-color-text-tertiary);
+  }
+}

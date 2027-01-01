@@ -1,0 +1,30 @@
+.architecture-refresh {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5em 0.75em;
+  font-size: 0.9em;
+  color: var(--ds-color-text-tertiary);
+}
+
+.architecture-refresh > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.architecture-refresh-interval {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.architecture-login {
+  color: var(--ds-color-accent-text);
+}
+
+@media (max-width: 45em) {
+  .architecture-refresh {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+}

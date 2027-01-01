@@ -28,7 +28,7 @@
   {
     "name": "read_post",
     "title": "Read a post",
-    "description": "Reads one post or page by its slug, with its Markdown content and a simplified XML of each draw.io diagram it shows.",
+    "description": "Reads one post or page by its slug, with its Markdown content and a simplified XML of each draw.io diagram it shows. It also carries integrations, which tells whether the post is an architecture document, only when the key's user may update its body.",
     "inputSchema": {
       "type": "object",
       "required": ["slug"],
@@ -62,7 +62,8 @@
         "title": { "type": "string", "minLength": 1, "maxLength": 130, "description": "The title." },
         "slug": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[A-Za-z0-9-]+$", "description": "The unique URL name." },
         "content": { "type": "string", "description": "The Markdown of the post." },
-        "hashTags": { "type": "string", "maxLength": 200, "description": "The hash tags separated by commas, without #." }
+        "hashTags": { "type": "string", "maxLength": 200, "description": "The hash tags separated by commas, without #." },
+        "integrations": { "type": "array", "items": { "type": "string", "enum": ["ARCHITECTURE"] }, "description": "The integrations of the post; ARCHITECTURE for an architecture document. Left out or empty, the post has none." }
       }
     },
     "annotations": { "readOnlyHint": false, "destructiveHint": false }
@@ -88,7 +89,7 @@
   {
     "name": "list_templates",
     "title": "List templates",
-    "description": "Lists the templates the key's user may write from: their own, then the published ones of others. Each has its title and slug patterns and the title and slug a post started from it today would get (startTitle, startSlug; null without a pattern). Read one with read_post by its slug.",
+    "description": "Lists the templates the key's user may write from: their own, then the published ones of others. Each has its title and slug patterns and the title and slug a post started from it today would get (startTitle, startSlug; null without a pattern), and its integrations, which a post started from it gets. Read one with read_post by its slug.",
     "inputSchema": { "type": "object", "properties": {} },
     "annotations": { "readOnlyHint": true }
   },
@@ -219,6 +220,604 @@
           "description": "The reply, in Markdown, at most 4000 characters."
         }
       }
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "create_decision_issue",
+    "title": "Create a decision issue",
+    "description": "Raises a question about an architecture post (post type, ARCHITECTURE integration, body right of the key's user). Records a CREATE event with channel MCP and no decision. An issue has an issueId, the id the tools take, and a number: the number people see (\"#1\"), unique only within its post. The answer gives the issue's number as issueNumber, next to its issueId.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug of the architecture post, as its URL names it."
+        },
+        "question": {
+          "type": "string",
+          "description": "The question, plain text, at most 1000 characters."
+        },
+        "agentName": {
+          "type": "string",
+          "description": "The name of the calling agent, at most 50 characters."
+        }
+      },
+      "required": [
+        "slug",
+        "question",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "read_decision_issue",
+    "title": "Read a decision issue",
+    "description": "Reads one issue with its decisions, opinions and history. Refused the same way for a post the key's user may not change. An issue has an issueId, the id the tools take, and a number: the number people see (\"#1\"), unique only within its post.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "issueId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the issue, as read_decision_issue or list_decision_issues gives it."
+        }
+      },
+      "required": [
+        "issueId"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "list_decision_issues",
+    "title": "List decision issues",
+    "description": "Lists the issues of an architecture post in the order they were raised, without their threads. filter all, pending (a PENDING decision) or unsynced. An issue has an issueId, the id the tools take, and a number: the number people see (\"#1\"), unique only within its post.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug of the architecture post, as its URL names it."
+        },
+        "filter": {
+          "type": "string",
+          "enum": [
+            "all",
+            "pending",
+            "unsynced"
+          ],
+          "default": "all"
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "create_decision",
+    "title": "Create an agent decision",
+    "description": "The agent's decision on an issue: DECIDED when it judged alone, PENDING when a person must approve. rationale, contextAnchor and contextVersion are required. Refused while the issue has a live decision, and for a contextVersion above the post's version. The answer gives the issue's number as issueNumber, next to its issueId.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "issueId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the issue, as read_decision_issue or list_decision_issues gives it."
+        },
+        "content": {
+          "type": "string",
+          "description": "The text, plain; line breaks are kept. At most 4000 characters."
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Why, plain text. At most 4000 characters."
+        },
+        "contextAnchor": {
+          "type": "string",
+          "description": "The heading line of the section decided from, as read_post_section_structure gives it. At most 255 characters."
+        },
+        "contextVersion": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The version of the post the agent read."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "DECIDED"
+          ]
+        },
+        "agentName": {
+          "type": "string",
+          "description": "The name of the calling agent, at most 50 characters."
+        }
+      },
+      "required": [
+        "issueId",
+        "content",
+        "rationale",
+        "contextAnchor",
+        "contextVersion",
+        "status",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "create_opinion",
+    "title": "Create an opinion",
+    "description": "A comment on an issue. It changes no decision. Records a CREATE event with channel MCP.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "issueId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the issue, as read_decision_issue or list_decision_issues gives it."
+        },
+        "content": {
+          "type": "string",
+          "description": "The text, plain; line breaks are kept. At most 4000 characters."
+        },
+        "agentName": {
+          "type": "string",
+          "description": "The name of the calling agent, at most 50 characters."
+        }
+      },
+      "required": [
+        "issueId",
+        "content",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "record_decision_answer",
+    "title": "Record the person's answer",
+    "description": "Records what the person answered in the console. With decisionId: status DECIDED approves a PENDING decision, REVOKED revokes a PENDING, DECIDED or APPLIED one, and replacement adds the person's new DECIDED decision. Without decisionId, replacement is the person's decision on an issue with no live decision. Events have channel CONSOLE. The answer gives the issue's number as issueNumber, next to its issueId.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "issueId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the issue, as read_decision_issue or list_decision_issues gives it."
+        },
+        "decisionId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the decision, as an issue's decisions list gives it."
+        },
+        "currentStatus": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "DECIDED",
+            "APPLIED"
+          ],
+          "description": "The status the person answered about."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "DECIDED",
+            "REVOKED"
+          ]
+        },
+        "replacement": {
+          "type": "object",
+          "description": "The person's replacement decision, DECIDED.",
+          "properties": {
+            "content": {
+              "type": "string",
+              "description": "The text, plain; line breaks are kept. At most 4000 characters."
+            },
+            "rationale": {
+              "type": "string",
+              "description": "Why, plain text. At most 4000 characters."
+            },
+            "contextAnchor": {
+              "type": "string",
+              "description": "The heading line of the section decided from, as read_post_section_structure gives it. At most 255 characters."
+            }
+          },
+          "required": [
+            "content"
+          ]
+        },
+        "agentName": {
+          "type": "string",
+          "description": "The name of the calling agent, at most 50 characters."
+        }
+      },
+      "required": [
+        "issueId",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    }
+  },
+  {
+    "name": "apply_decision",
+    "title": "Mark a decision applied",
+    "description": "The decision has been carried out: a DECIDED one becomes APPLIED (APPLY event, channel MCP). Any other status is refused. The answer gives the issue's number as issueNumber, next to its issueId.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "decisionId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the decision, as an issue's decisions list gives it."
+        },
+        "agentName": {
+          "type": "string",
+          "description": "The name of the calling agent, at most 50 characters."
+        }
+      },
+      "required": [
+        "decisionId",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "list_decision_events",
+    "title": "List decision events",
+    "description": "Lists the events of an architecture post with an id above after, in id order, without content. The same answer as GET /mcp/v1/post/{slug}/decision-events.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug of the architecture post, as its URL names it."
+        },
+        "after": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Only events with a larger id are listed; 0 lists all."
+        }
+      },
+      "required": [
+        "slug"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "sync_decision_issue",
+    "title": "Record a document update",
+    "description": "Records where the document was updated with the issue's decision, after the post was saved: decisionId must be APPLIED, with anchor and version (not above the post's current one). Without decisionId, anchor and version, a revoked record is cleared when no decision is APPLIED. A SYNC event is recorded. The answer gives the issue's number as issueNumber, next to its issueId.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "issueId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the issue, as read_decision_issue or list_decision_issues gives it."
+        },
+        "decisionId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the decision, as an issue's decisions list gives it."
+        },
+        "anchor": {
+          "type": "string",
+          "description": "The heading line of the section decided from, as read_post_section_structure gives it. At most 255 characters."
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The version of the post that holds the text."
+        },
+        "agentName": {
+          "type": "string",
+          "description": "The name of the calling agent, at most 50 characters."
+        }
+      },
+      "required": [
+        "issueId",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "open_worklog",
+    "title": "Open a worklog",
+    "description": "Returns the OPEN worklog of an architecture post, or opens one with the given title when it has none. An existing one keeps its own title; created tells which.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug of the architecture post, as its URL names it."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The name of the work."
+        }
+      },
+      "required": [
+        "slug",
+        "title"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "record_work",
+    "title": "Record work",
+    "description": "Records one interval of work that has ended into an OPEN worklog: of an agent (AGENT) or of a person who told the agent (HUMAN). Refused for a worklog that is not OPEN, and for an AGENT interval that overlaps another interval of its session.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "worklogId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the worklog, as `open_worklog` answered it."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "AGENT",
+            "HUMAN"
+          ],
+          "description": "Who worked."
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "DESIGN",
+            "SPEC",
+            "BE",
+            "FE",
+            "REVIEW",
+            "FIX",
+            "USER_CHECK",
+            "RELEASE",
+            "RETRO"
+          ],
+          "description": "The stage of the work."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "What was done, in plain text."
+        },
+        "startedDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The start, with an offset."
+        },
+        "endedDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The end, with an offset."
+        },
+        "agentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "The agent that worked, or that records the work of a person."
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "AGENT only, required there. The id of the session."
+        },
+        "activeSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "AGENT only, required there. The time the agent was active, without waiting for a decision."
+        },
+        "usage": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "description": "AGENT only, required there. One item per model; a model twice is invalid params.",
+          "items": {
+            "type": "object",
+            "required": [
+              "model",
+              "callCount",
+              "outputTokens",
+              "cacheReadTokens",
+              "cacheWriteTokens",
+              "uncachedInputTokens"
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "description": "The model; the agent's name when it is not known."
+              },
+              "callCount": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Model calls."
+              },
+              "outputTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Output tokens."
+              },
+              "cacheReadTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Cache read tokens."
+              },
+              "cacheWriteTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Cache write tokens."
+              },
+              "uncachedInputTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Input tokens not cached."
+              }
+            }
+          }
+        },
+        "refs": {
+          "type": "array",
+          "maxItems": 50,
+          "description": "What the work rests on.",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "COMMIT",
+                  "PR",
+                  "DECISION"
+                ],
+                "description": "What it is."
+              },
+              "value": {
+                "type": "string",
+                "description": "For COMMIT and PR only, required there. A hex hash of 7 to 64 characters, or an https:// URL."
+              },
+              "decisionId": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "A decision of the post; for DECISION only, and required there."
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "worklogId",
+        "kind",
+        "stage",
+        "summary",
+        "startedDate",
+        "endedDate",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "read_worklog",
+    "title": "Read a worklog",
+    "description": "Returns one worklog with its timeline, its totals, the per-agent times and tokens and, while it is OPEN, the gaps in which nobody worked.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "worklogId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the worklog, as `open_worklog` answered it."
+        }
+      },
+      "required": [
+        "worklogId"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "complete_worklog",
+    "title": "Complete a worklog",
+    "description": "Completes a worklog. Call it only when a person has decided it in the console: completion is the decision of a person, recorded with channel CONSOLE. The gaps become STALLED entries; gapReasons gives the reason the agent knows for a gap. A gap in which a decision was PENDING is DECISION whatever is given. An already completed worklog is refused.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "worklogId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the worklog, as `open_worklog` answered it."
+        },
+        "gapReasons": {
+          "type": "array",
+          "maxItems": 200,
+          "description": "The reasons the agent knows.",
+          "items": {
+            "type": "object",
+            "required": [
+              "startedDate",
+              "endedDate",
+              "reason"
+            ],
+            "properties": {
+              "startedDate": {
+                "type": "string",
+                "description": "The start of the gap, as read_worklog answered it. A value without an offset is KST."
+              },
+              "endedDate": {
+                "type": "string",
+                "description": "The end of the gap, as read_worklog answered it. A value without an offset is KST."
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "DECISION",
+                  "APPROVAL",
+                  "CHECK",
+                  "REVIEW"
+                ],
+                "description": "Why nobody worked."
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "worklogId"
+      ]
     },
     "annotations": {
       "readOnlyHint": false,

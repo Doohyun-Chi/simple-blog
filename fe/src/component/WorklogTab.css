@@ -1,0 +1,136 @@
+.worklog-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.worklog-row {
+  padding: 0.75em 0;
+  border-bottom: 1px solid var(--ds-color-border-default);
+}
+
+.worklog-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+
+.worklog-row-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ds-color-text-primary);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.worklog-row-title {
+  overflow-wrap: anywhere;
+}
+
+.worklog-row-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.875rem;
+  color: var(--ds-color-text-tertiary);
+}
+
+.worklog-row-totals {
+  margin: 0.35em 0 0 1.4em;
+  font-size: 0.875rem;
+  color: var(--ds-color-text-tertiary);
+}
+
+.worklog-row-panel {
+  margin: 0.75em 0 0 0.4em;
+  padding-left: 1.2em;
+  border-left: 1px solid var(--ds-color-border-strong);
+}
+
+.worklog-detail {
+  display: grid;
+  gap: 1.25em;
+}
+
+.worklog-notice {
+  margin: 0;
+  color: var(--ds-color-danger-text);
+}
+
+.worklog-last {
+  margin: 0;
+  color: var(--ds-color-text-tertiary);
+}
+
+.worklog-section-title {
+  margin: 0 0 0.5em;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ds-color-text-primary);
+}
+
+.worklog-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1em 2em;
+  margin: 0;
+}
+
+.worklog-total dt {
+  font-size: 0.8rem;
+  color: var(--ds-color-text-tertiary);
+}
+
+.worklog-total dd {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--ds-color-text-primary);
+}
+
+.worklog-total dd.worklog-stall-parts {
+  margin: 0.5em 0 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--ds-color-text-tertiary);
+}
+
+.worklog-complete {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.worklog-completed-by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ds-color-text-tertiary);
+}
+
+.worklog-console {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.1em 0.5em;
+  border: 1px dashed var(--ds-color-border-strong);
+  border-radius: 6px;
+}
+
+@media (max-width: 45em) {
+  .worklog-row-toggle {
+    min-height: 44px;
+  }
+}

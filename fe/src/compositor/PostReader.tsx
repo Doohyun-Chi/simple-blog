@@ -5,6 +5,7 @@ import { CommentSection } from '../component/CommentSection.tsx'
 import { LikeButton } from '../component/LikeButton.tsx'
 import { OriginalPostLink } from '../component/OriginalPostLink.tsx'
 import { PostArticle } from '../component/PostArticle.tsx'
+import { PostIntegrationLine } from '../component/PostIntegrationLine.tsx'
 import { PostHistoryButton } from '../component/PostHistoryButton.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import { isLikable, isShareable, type PostBody, PostType } from '../model/Post.ts'
@@ -58,6 +59,7 @@ function LoadedPost({ post, slug, signedIn }: { post: PostBody; slug: string; si
           writeFromHref={signedIn && post.type === PostType.TEMPLATE ? writeFromTemplatePath(slug) : undefined}
           like={likeBox(LikePlacement.META)}
           likeAtEnd={likeBox(LikePlacement.END)}
+          integrations={<PostIntegrationLine post={post} slug={slug} />}
         />
       </div>
       {signedIn && <CommentComposer bodyRef={bodyRef} />}

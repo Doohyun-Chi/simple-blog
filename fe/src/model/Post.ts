@@ -1,4 +1,5 @@
 import { cleanSlug } from 'design-system'
+import { type IntegrationType, sameIntegrations } from './integration.ts'
 
 /** Values of the `queryType` parameter of `GET /public/api/v1/posts` in be/apispec.yaml. */
 export const PostQueryType = { KEYWORD: 'keyword', TAG: 'tag' } as const
@@ -95,6 +96,8 @@ export interface PostBody {
   version: number
   /** Where the last save came from; null for a post saved before it was recorded. */
   modifiedSource: PostSource | null
+  /** The integrations connected to the post, in the order the backend has them; absent unless the visitor may change the body. */
+  integrations?: IntegrationType[]
 }
 
 /**
@@ -210,6 +213,8 @@ export interface PostInput {
   circleSlug?: string
   /** The `PostBody.version` the editor read; required to update a post (`PostUpdate` in be/apispec.yaml), ignored to create one. */
   version?: number
+  /** Optional: the integrations of the post, sent only when the author changed them or the post is new; left out keeps them. */
+  integrations?: IntegrationType[]
 }
 
 /** The most slugs one save may send in `replacedMedia`. Mirrors its `maxItems` in be/apispec.yaml. */
@@ -239,7 +244,8 @@ export function isSavable(input: PostInput, savedSlug: string): boolean {
 /** Whether the post being written differs from what was last saved (nothing saved yet counts as an empty post). */
 export function isUnsaved(input: PostInput, saved: PostInput): boolean {
   return input.title !== saved.title || input.slug !== saved.slug || input.content.trim() !== saved.content.trim() ||
-    (input.hashTags ?? '') !== (saved.hashTags ?? '')
+    (input.hashTags ?? '') !== (saved.hashTags ?? '') ||
+    !sameIntegrations(input.integrations ?? [], saved.integrations ?? [])
 }
 
 /** The post before anything is written or saved. */

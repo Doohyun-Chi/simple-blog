@@ -153,6 +153,10 @@ public interface PostRepository extends Repository<Post, Long> {
 	@Query("select p.id from Post p where p.id in :postIds and p.authorId = :authorId")
 	List<Long> listOfIdsAuthoredBy(Collection<Long> postIds, long authorId);
 
+	/** The id of the post or page with this slug, read without its entity: a write reads it before its locks, caching no state. */
+	@Query("select p.id from Post p where p.slug = :slug")
+	Optional<Long> idOfSlug(String slug);
+
 	/** The post or page with this slug, of any status. SLUG is unique across all of them, so there is at most one. */
 	@Query("select p from Post p where p.slug = :slug")
 	Optional<Post> post(String slug);

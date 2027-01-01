@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { type IntegrationType, mergedIntegrations, sameIntegrations } from './integration.ts'
 import {
   hashTagsText,
   isSavable,
@@ -12,6 +13,7 @@ import {
 import { mediaSlugOf } from './mediaApi.ts'
 import type { PostBase } from './postMerge.ts'
 import { LIST_PATH } from './route.ts'
+import { useConnectedIntegrations } from './useConnectedIntegrations.ts'
 import { useLeaveGuard } from './useLeaveGuard.ts'
 import type { RemoveResult, SaveState } from './useSavePost.ts'
 import { useSessionKeepAlive } from './useSessionKeepAlive.ts'
@@ -83,16 +85,24 @@ function useReplacedMedia() {
   return { toSend: slugs.slice(0, REPLACED_MEDIA_MAX), replace, forget }
 }
 
-/**
- * What a save sends: the fields, the status when one is chosen, the circle of a new post (null for none), and the replaced images
- * when there are any.
- */
-function inputToSend(input: PostInput, status: SettablePostStatus | undefined, replacedMedia: string[], circle: string | null): PostInput {
+/** What one save sends besides the fields: the status when one is chosen, the circle of a new post (null for none), the replaced images,
+ * and the integrations when they are sent at all (undefined is left out of the JSON, so the backend keeps its own). */
+interface SendOptions {
+  status: SettablePostStatus | undefined
+  circle: string | null
+  replacedMedia: string[]
+  integrations: IntegrationType[] | undefined
+}
+
+/** What a save sends: the fields and the options, where an option that is not given is left out of the body. */
+function inputToSend(input: PostInput, options: SendOptions): PostInput {
+  const { status, circle, replacedMedia, integrations } = options
   return {
     ...input,
     ...(status === undefined ? {} : { status }),
     ...(circle === null ? {} : { circleSlug: circle }),
     ...(replacedMedia.length === 0 ? {} : { replacedMedia }),
+    integrations,
   }
 }
 
@@ -156,29 +166,51 @@ export function usePostDraft({ initial, existing, circle: startCircle, saveState
   const [circle, updateCircle] = useState<string | null>(startCircle)
   const removal = useRemoval(onRemove)
   const replacedMedia = useReplacedMedia()
-  const input = { title: fields.title, slug: fields.slug, content: fields.content, hashTags: hashTagsText(fields.typedTags) }
+  const list = useConnectedIntegrations(initial.integrations ?? [])
+  const input: PostInput = {
+    title: fields.title, slug: fields.slug, content: fields.content, hashTags: hashTagsText(fields.typedTags), integrations: list.connected,
+  }
   const saving = saveState.status === 'saving'
   const unsaved = isUnsaved(input, record.saved)
   useLeaveGuard(unsaved && !removal.removed)
-  async function saveWith(status?: SettablePostStatus): Promise<boolean> {
+  /**
+   * Saves the fields with `connected` as the integrations, against `server`, the list the backend has now. A new post always sends
+   * its integrations, a template's list among them; an existing one sends them only when they differ from the server's.
+   */
+  async function sendWith(status: SettablePostStatus | undefined, connected: IntegrationType[], server: IntegrationType[]): Promise<boolean> {
     if (saving) {
       return false
     }
     const sent = replacedMedia.toSend
-    const saved = await onSave(inputToSend(input, status, sent, circle))
+    const typed: PostInput = { ...input, integrations: connected }
+    const changed = !record.exists || !sameIntegrations(connected, server)
+    const options = { status, circle, replacedMedia: sent, integrations: changed ? connected : undefined }
+    const saved = await onSave(inputToSend(typed, options))
     if (saved) {
-      record.markSaved(input, status)
+      record.markSaved(typed, status)
       replacedMedia.forget(sent)
     }
     return saved
   }
+  function saveWith(status?: SettablePostStatus): Promise<boolean> {
+    return sendWith(status, list.connected, record.saved.integrations ?? [])
+  }
+  /** Fills every field of the editor from a template or a start, including its integrations. */
+  function fill(post: { title: string; slug: string; content: string; hashTags: string; integrations?: IntegrationType[] }) {
+    fields.fill(post)
+    list.replace(post.integrations ?? [])
+  }
   /**
    * Puts `shown` in the editor (the latest post when it is not given) and counts `latest`, the post as it is now elsewhere,
-   * as what was saved, so a merged body still counts as unsaved. The typed slug stays.
+   * as what was saved, so a merged body still counts as unsaved. The typed slug stays. Integrations are not part of a version, so
+   * without `lists` they stay as they are; with it, `connected` is the editor's list and `server` the list the backend has now.
    */
-  function adopt(latest: PostBase, shown: PostBase = latest) {
+  function adopt(latest: PostBase, shown: PostBase = latest, lists?: { server: IntegrationType[]; connected: IntegrationType[] }) {
     fields.fill({ ...shown, slug: fields.slug })
-    record.updateSaved({ ...latest, slug: record.saved.slug })
+    if (lists !== undefined) {
+      list.replace(lists.connected)
+    }
+    record.updateSaved({ ...latest, slug: record.saved.slug, integrations: lists?.server ?? record.saved.integrations })
   }
   /**
    * The editor writes the body it opened with back in its own Markdown style (bullets, spacing, escapes). That is the same post,
@@ -190,6 +222,10 @@ export function usePostDraft({ initial, existing, circle: startCircle, saveState
   }
   return {
     ...fields,
+    fill,
+    connected: list.connected,
+    savedIntegrations: record.saved.integrations ?? [],
+    replaceIntegrations: list.replace,
     adopt,
     normalize,
     savedSlug: record.saved.slug,
@@ -209,6 +245,15 @@ export function usePostDraft({ initial, existing, circle: startCircle, saveState
     sessionExpired: keepAlive.expired,
     removeFailure: removal.removeFailure,
     save: () => saveWith(),
+    /** Saves over the latest post, whose integrations are `server`: the writer's change (if any) merged over them, see mergedIntegrations. */
+    saveOver: async (server: IntegrationType[]) => {
+      const merged = mergedIntegrations(list.connected, record.saved.integrations ?? [], server)
+      const saved = await sendWith(undefined, merged, server)
+      if (saved) {
+        list.replace(merged)
+      }
+      return saved
+    },
     publish: () => saveWith(circle === null ? PostStatus.PUBLISH : PostStatus.PRIVATE),
     unpublish: async (confirmed: () => Promise<boolean>) => {
       if (!saving && await confirmed()) {

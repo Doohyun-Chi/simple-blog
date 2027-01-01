@@ -2,6 +2,7 @@ package com.simpleblog.component;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
@@ -14,6 +15,7 @@ import com.simpleblog.exception.CircleForbiddenException;
 import com.simpleblog.entity.CircleMember;
 import com.simpleblog.entity.CirclePermission;
 import com.simpleblog.entity.CirclePost;
+import com.simpleblog.entity.IntegrationType;
 import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostStatus;
 import com.simpleblog.exception.NotEditableFieldException;
@@ -46,14 +48,18 @@ public class PostAccess {
 
 	private final CircleRepository circleRepository;
 
+	private final PostIntegrations integrations;
+
 	public PostAccess(PostRepository postRepository, SlugEncoder slugEncoder, UserService userService,
-			CirclePostRepository linkRepository, CircleMemberRepository memberRepository, CircleRepository circleRepository) {
+			CirclePostRepository linkRepository, CircleMemberRepository memberRepository, CircleRepository circleRepository,
+			PostIntegrations integrations) {
 		this.postRepository = postRepository;
 		this.slugEncoder = slugEncoder;
 		this.userService = userService;
 		this.linkRepository = linkRepository;
 		this.memberRepository = memberRepository;
 		this.circleRepository = circleRepository;
+		this.integrations = integrations;
 	}
 
 	/** The post with this slug when the requester may change its body and the version is the current one: a body-only change. */
@@ -73,6 +79,7 @@ public class PostAccess {
 		PostRights rights = rightsOf(post, viewerId);
 		requireBodyRight(post, rights, slug);
 		requireChangedFieldsAllowed(post, input, rights);
+		requireAuthorForIntegrations(post, input, viewerId);
 		requireAuthorForStatus(post, input, viewerId);
 		requirePublishForPrivate(post, input, viewerId);
 		requireVersion(post, input.version());
@@ -81,7 +88,9 @@ public class PostAccess {
 
 	/** The body of the post as the requester sees it: the rights of the requester, and their bookmark of it. */
 	public PostBody bodyOf(Post post, long viewerId, Long bookmarkId) {
-		return PostBody.from(post, viewerId, rightsOf(post, viewerId), soleCircleOf(post), bookmarkId);
+		PostRights rights = rightsOf(post, viewerId);
+		List<IntegrationType> connected = rights.canEditBody() ? this.integrations.listOf(post.id()) : null;
+		return PostBody.from(post, viewerId, rights, soleCircleOf(post), bookmarkId, connected);
 	}
 
 	/** The circle of the post's link when it is linked to exactly one circle; null for none or for several. */
@@ -129,9 +138,39 @@ public class PostAccess {
 
 	/** Locks the circles the post is linked to, in ascending id order, before any right is read: the project's lock order. */
 	private void lockLinkedCircles(Post post) {
-		this.linkRepository.listOfCircleIdsOf(post.id()).stream()
+		lockCirclesOf(post.id());
+	}
+
+	private void lockCirclesOf(long postId) {
+		this.linkRepository.listOfCircleIdsOf(postId).stream()
 			.sorted()
 			.forEach(this.circleRepository::lockedById);
+	}
+
+	/**
+	 * The id of the post with this slug, read as a plain id: an entity read before the locks would keep the state it had then, and a
+	 * decision write reads its state again only after it holds the locks.
+	 */
+	public long idOfSlug(String slug) {
+		return this.postRepository.idOfSlug(this.slugEncoder.encode(slug)).orElseThrow(() -> new PostNotFoundException(slug));
+	}
+
+	/**
+	 * Locks the circles of the post with this id in ascending order, then the post row, and returns the post as it is after the locks.
+	 * Every writer of a post takes the locks in this order, so a decision write waits for a post save and the other way round.
+	 */
+	public Post lockedPostOfId(long postId) {
+		lockCirclesOf(postId);
+		return this.postRepository.lockedById(postId).orElseThrow(() -> new PostNotFoundException(String.valueOf(postId)));
+	}
+
+	/** The post with this id as the requester may see it, with the same rule as {@link #visibleOf}: a draft is its author's only. */
+	public Post visibleOfId(long postId, long viewerId) {
+		Post post = this.postRepository.findById(postId).orElseThrow(() -> new PostNotFoundException(String.valueOf(postId)));
+		if (post.status() == PostStatus.DRAFT && !post.editableBy(viewerId)) {
+			throw new PostNotFoundException(String.valueOf(postId));
+		}
+		return post;
 	}
 
 	/** The post with this slug as the requester may see it: a draft of a circle is its author's only, to anyone else it is not found. */
@@ -157,6 +196,19 @@ public class PostAccess {
 	private void requireChangedFieldsAllowed(Post post, PostInput input, PostRights rights) {
 		if (!rights.canManage() && changesManagedField(post, input)) {
 			throw new NotEditableFieldException(post.slug());
+		}
+	}
+
+	/**
+	 * The integrations are the author's alone, whatever the other rights: a Captain and a co-editor may not change them. A list equal
+	 * to the stored one, in any order, is no change; null is no change too.
+	 */
+	private void requireAuthorForIntegrations(Post post, PostInput input, long viewerId) {
+		if (input.integrations() == null || post.editableBy(viewerId)) {
+			return;
+		}
+		if (!Set.copyOf(input.integrations()).equals(Set.copyOf(this.integrations.listOf(post.id())))) {
+			throw new NotPostAuthorException(post.slug());
 		}
 	}
 
@@ -193,9 +245,10 @@ public class PostAccess {
 		return value != null && !value.equals(stored);
 	}
 
-	private static void requireVersion(Post post, Long version) {
+	/** A save with another version is a conflict; the answer carries the latest post with its integrations. */
+	private void requireVersion(Post post, Long version) {
 		if (!post.version().equals(version)) {
-			throw new PostConflictException(PostConflict.from(post));
+			throw new PostConflictException(PostConflict.from(post, this.integrations.listOf(post.id())));
 		}
 	}
 

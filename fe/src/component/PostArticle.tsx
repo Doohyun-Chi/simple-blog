@@ -44,6 +44,8 @@ interface PostArticleProps {
   likeAtEnd?: ReactNode
   /** Where 이 템플릿으로 쓰기 goes, for a template; without it the link is not shown. */
   writeFromHref?: string
+  /** The Integration line under the info line, above the content; without it nothing is shown. */
+  integrations?: ReactNode
 }
 
 /** A code block as written, in the design system's code block (its colours follow the highlight classes), or the diagram of a ```mermaid block. */
@@ -101,6 +103,7 @@ export function PostArticle({
   like,
   likeAtEnd,
   writeFromHref,
+  integrations,
 }: PostArticleProps) {
   const { readBody, entries } = useTableOfContents()
   useHashedHeading(entries)
@@ -143,6 +146,7 @@ export function PostArticle({
         {discussion !== undefined && <span className="post-article-discussion">{discussion}</span>}
         {like}
       </div>
+      {integrations}
       <div
         ref={readBody}
         className={isClassicContent(post.content) ? 'post-article-content post-article-content-classic' : 'post-article-content'}

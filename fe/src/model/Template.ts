@@ -1,4 +1,5 @@
 import { cleanSlug } from 'design-system'
+import type { IntegrationType } from './integration.ts'
 import { POST_SLUG_MAX_LENGTH, POST_TITLE_MAX_LENGTH, type PostStatus } from './Post.ts'
 
 /** Mirrors `TemplateSummary` in be/apispec.yaml: a template as the template list shows it. */
@@ -20,6 +21,8 @@ export interface TemplateSummary {
   startTitle: string | null
   startSlug: string | null
   modified: string
+  /** The integrations the template connects; a post started from it gets them as a copy. Empty when none. */
+  integrations: IntegrationType[]
 }
 
 /** Mirrors `TemplateList` in be/apispec.yaml: the visitor's own templates, then the published ones of others. */
@@ -66,6 +69,8 @@ export interface TemplatePost {
   content: string
   hashTags: string
   medias: string[]
+  /** The integrations of the template, which the new post is saved with. */
+  integrations: IntegrationType[]
 }
 
 /** The longest title pattern, the length of a title. Mirrors `maxLength` of `TemplateInput.titlePattern` in be/apispec.yaml. */

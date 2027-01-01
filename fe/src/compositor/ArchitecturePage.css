@@ -1,0 +1,82 @@
+.architecture-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.architecture-title {
+  margin: 0 0 0.5em;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ds-color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.architecture-tab-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em 1em;
+  margin-bottom: 1em;
+}
+
+.architecture-section {
+  margin-top: 1.5em;
+}
+
+.architecture-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+
+.architecture-list-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  flex-shrink: 0;
+}
+
+.architecture-section-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ds-color-text-primary);
+}
+
+.architecture-count {
+  margin-left: 0.3em;
+  font-weight: 500;
+  color: var(--ds-color-text-tertiary);
+}
+
+.architecture-empty {
+  color: var(--ds-color-text-tertiary);
+}
+
+.architecture-raise {
+  margin: 0.75em 0;
+}
+
+.architecture-issue-number {
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-color-text-tertiary);
+}
+
+.architecture-struck {
+  text-decoration: line-through;
+  color: var(--ds-color-text-tertiary);
+}
+
+@media (max-width: 45em) {
+  .architecture-list-tools > button {
+    min-height: 44px;
+  }
+
+  .architecture-tab-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

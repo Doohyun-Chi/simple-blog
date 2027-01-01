@@ -1,0 +1,29 @@
+.post-integration-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0;
+  font-size: 0.9em;
+  color: var(--ds-color-text-secondary);
+}
+
+/* The marker sits 0.25em before the first name; the names are 0.75rem apart. */
+.post-integration-marker {
+  display: inline-flex;
+  margin-right: 0.25em;
+}
+
+.post-integration-names {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.75rem;
+}
+
+.post-integration-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--ds-color-text-body);
+  overflow-wrap: anywhere;
+}
+

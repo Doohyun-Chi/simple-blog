@@ -12,6 +12,7 @@ import com.simpleblog.component.InlineCommentKeeper;
 import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.component.CirclePostViewers;
 import com.simpleblog.component.PostAccess;
+import com.simpleblog.component.PostIntegrations;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostConflict;
 import com.simpleblog.dto.PostDeleted;
@@ -72,11 +73,14 @@ public class PostService {
 
 	private final InlineCommentKeeper commentKeeper;
 
+	private final PostIntegrations integrations;
+
 	public PostService(PostRepository postRepository, PostTemplateRepository templateRepository, SlugEncoder slugEncoder, UserService userService,
 			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
 			UserSettingRepository settingRepository, Clock clock,
 			ApplicationEventPublisher events, CirclePostViewers circlePostViewers, PostAccess postAccess,
-			InlineCommentKeeper commentKeeper, PostAuditor auditor, CirclePostService circlePosts, PostInputRules rules) {
+			InlineCommentKeeper commentKeeper, PostAuditor auditor, CirclePostService circlePosts, PostInputRules rules,
+			PostIntegrations integrations) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.slugEncoder = slugEncoder;
@@ -94,6 +98,7 @@ public class PostService {
 		this.commentKeeper = commentKeeper;
 		this.circlePosts = circlePosts;
 		this.rules = rules;
+		this.integrations = integrations;
 	}
 
 	/** A published post to anyone; a draft or private one only to its author, to anyone else it is as if it did not exist. */
@@ -120,7 +125,9 @@ public class PostService {
 	/** The post with this id as it is now, read in a transaction of its own: what a save that lost a race has to answer. */
 	@Transactional(readOnly = true)
 	public PostConflict latestOf(Object id) {
-		return this.postRepository.findById((Long) id).map(PostConflict::from).orElseThrow(() -> new PostNotFoundException("#" + id));
+		return this.postRepository.findById((Long) id)
+			.map((post) -> PostConflict.from(post, this.integrations.listOf(post.id())))
+			.orElseThrow(() -> new PostNotFoundException("#" + id));
 	}
 
 	/** Creates a draft post authored by the user of the current session. The slug must not be used by any row of TB_POST. */
@@ -132,12 +139,14 @@ public class PostService {
 			throw new DuplicatePostSlugException(input.slug());
 		}
 		PostInputRules.requireStatusFitsPlace(input);
+		PostIntegrations.requireKnown(input.integrations());
 		Membership membership = input.circleSlug() == null ? null : this.circlePosts.membershipToPublish(input.circleSlug(), authorId);
 		LocalDateTime now = siteNow();
 		Post post = Post.draftOf(authorId, input.title(), slug, input.content(), input.hashTags(), source, now);
 		post.signedAs(nickOf(authorId));
 		applyStatus(post, input, now);
 		Post saved = this.postRepository.save(post);
+		this.integrations.keep(saved.id(), input.integrations(), now);
 		if (membership != null) {
 			this.circlePosts.linkNew(membership, authorId, saved, input.status(), now);
 		}
@@ -156,6 +165,7 @@ public class PostService {
 	@Transactional
 	public PostBody updatePost(String slug, PostInput input, PostSource source) {
 		this.rules.requireVersion(input);
+		PostIntegrations.requireKnown(input.integrations());
 		if (input.circleSlug() != null) {
 			throw new InvalidPostException("circleSlug is only for creating a post");
 		}
@@ -187,7 +197,8 @@ public class PostService {
 		if (post.type() != PostType.POST || post.status() != PostStatus.DRAFT) {
 			throw new InvalidPostException("Only a draft post can be changed: " + slug);
 		}
-		PostInput input = new PostInput(post.title(), slug, edit.apply(post.content()), null, null, null, baseVersion, null);
+		PostInput input = new PostInput(post.title(), slug, edit.apply(post.content()), null, null, null, baseVersion, null,
+				null);
 		return updatePost(slug, input, source);
 	}
 
@@ -197,6 +208,7 @@ public class PostService {
 		post.revise(input.title(), newSlug, input.content(), input.hashTags(), source, now, this.userService.currentViewerId());
 		post.signedAs(nickOf(this.userService.currentViewerId()));
 		applyStatus(post, input, now);
+		this.integrations.keep(post.id(), input.integrations(), now);
 		followTemplate(post);
 		this.postRepository.saveAndFlush(post);
 		this.auditor.updated(this.userService.currentViewerId(), post, before);
@@ -215,6 +227,7 @@ public class PostService {
 		}
 		this.bookmarkService.removeOfPost(post.id());
 		this.socialService.removeOfPost(post.id());
+		this.integrations.remove(post.id());
 		this.templateRepository.findById(post.id()).ifPresent(this.templateRepository::delete);
 		this.events.publishEvent(new PostDeleted(post.id()));
 		this.postRepository.delete(post);

@@ -1,0 +1,67 @@
+.post-editor-integrations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  font-size: 0.9em;
+  color: var(--ds-color-text-secondary);
+}
+
+.post-editor-integrations-label {
+  color: var(--ds-color-text-tertiary);
+}
+
+/* The settings button: an inviting accent button. The colours follow the design tokens, so the dark theme gets its own. */
+.post-editor-integrations-settings {
+  gap: 0;
+  color: var(--ds-color-accent-text);
+  background-color: var(--ds-color-accent-subtle);
+  border-color: var(--ds-color-accent-default);
+}
+
+.post-editor-integrations-settings:hover:not(:disabled) {
+  color: var(--ds-color-text-on-accent);
+  background-color: var(--ds-color-accent-default);
+}
+
+.post-editor-integrations-settings:active:not(:disabled) {
+  color: var(--ds-color-text-on-accent);
+  background-color: var(--ds-color-accent-hover);
+}
+
+/* The filled triangle fills only the middle of its box, so the negative margins bring the visible gap to the word to 0.4em (about 5px). */
+.post-editor-integrations-caret {
+  width: 1.25em;
+  height: 1.25em;
+  margin: 0 -0.4em 0 -0.05em;
+}
+
+@media (max-width: 45em) {
+  .post-editor-integrations-settings {
+    min-height: 44px;
+  }
+}
+
+.post-editor-integrations-names {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
+  min-width: 0;
+}
+
+.post-editor-integrations-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--ds-color-text-body);
+  overflow-wrap: anywhere;
+}
+
+.post-editor-integrations-pending {
+  margin-left: 0.3rem;
+  color: var(--ds-color-text-tertiary);
+}
+
+.post-editor-integrations-empty {
+  color: var(--ds-color-text-tertiary);
+}

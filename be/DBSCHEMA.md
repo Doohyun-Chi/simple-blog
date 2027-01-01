@@ -100,6 +100,172 @@ indexes
 - author_id and modified_datetime for a user's own templates, newest first
 - status and modified_datetime for the published templates of others
 
+## Post integration scheme
+See the blog post `architecture-for-decision-records`. An integration connects an extra feature to a post or a template; the
+rows of tb_post keep their columns.
+
+table name: tb_post_integration, one row per integration connected to a tb_post row (a post or a template)
+columns
+- post_id: ID of the post or template from tb_post
+- integration_type: VARCHAR(20), the kind of the integration, `ARCHITECTURE` only for now (IntegrationType). No CHECK constraint
+- created_datetime: datetime in KST when it was connected; a save that keeps the integration keeps it
+
+A row is added when an integration is connected and removed when it is disconnected, in the same transaction as the save of the
+post or template. A post with no row is a plain post, so existing posts need no data.
+
+indexes
+- primary key composite with post_id and integration_type: one row per post and integration, and a post's integrations are read by it
+
+No foreign key holds post_id. Deleting a post removes its rows. The DDL is applied to production by hand.
+
+## Architecture decision schema
+See the blog post `architecture-for-decision-records`. The questions of an architecture document, the decisions and opinions
+on them and the history of both. All datetimes are KST. No foreign key and no CHECK constraint hold any column. Deleting the
+post keeps the rows of all three tables; they are then shown to nobody. The DDL is applied to production by hand.
+
+table name: tb_decision_issue, one row per question; the start of a thread of decisions
+columns
+- id: unique identifier
+- post_id: ID of the architecture document from tb_post
+- issue_number: INT UNSIGNED, not null, the number people see: starts at 1 in each post and never changes. Given under the post
+  lock as the highest number of the post plus 1. Issues are never removed, so no number is used again
+- post_title: VARCHAR(130), the title of the post when the issue was raised
+- question: VARCHAR(1000), plain text, what has to be decided
+- author_kind: VARCHAR(10), USER or AGENT (AuthorKind)
+- author_id: user ID from tb_user: the user, or the owner of the MCP key
+- agent_name: VARCHAR(50), the agent that raised it; null for a person
+- created_datetime: datetime
+- synced_decision_id: ID from tb_decision of the decision written into the document; null before that
+- synced_anchor: VARCHAR(255), the heading line of the section it was written into; null before that
+- synced_version: the version of the post that holds it; null before that
+- synced_datetime: datetime it was recorded; null means not written into the document
+
+indexes
+- unique index for id as the primary key
+- unique composite index with post_id and issue_number: lists the issues of a post and keeps the number unique in it
+
+A table made before issue_number is changed once, by hand, with no BE writing to it. The numbers follow the id order of each post:
+
+```sql
+ALTER TABLE TB_DECISION_ISSUE ADD COLUMN ISSUE_NUMBER INT UNSIGNED NULL AFTER POST_ID;
+UPDATE TB_DECISION_ISSUE i
+  JOIN (SELECT ID, ROW_NUMBER() OVER (PARTITION BY POST_ID ORDER BY ID) AS N FROM TB_DECISION_ISSUE) n ON n.ID = i.ID
+  SET i.ISSUE_NUMBER = n.N;
+ALTER TABLE TB_DECISION_ISSUE
+  MODIFY COLUMN ISSUE_NUMBER INT UNSIGNED NOT NULL COMMENT 'the number of the issue in its post, from 1',
+  ADD UNIQUE INDEX IDX_TB_DECISION_ISSUE_POST_NUMBER (POST_ID, ISSUE_NUMBER);
+ALTER TABLE TB_DECISION_ISSUE DROP INDEX IDX_TB_DECISION_ISSUE_POST;
+```
+
+table name: tb_decision, one row per decision or opinion of an issue, read in id order. Only status ever changes
+columns
+- id: unique identifier
+- issue_id: ID from tb_decision_issue
+- content: text, plain text, the decision or the opinion
+- rationale: text, plain text, why; required of an agent's decision, otherwise may be null
+- context_anchor: VARCHAR(255), the heading line of the section it was decided from; required of an agent's decision
+- context_version: the version of the post read for it; null when context_anchor is null
+- status: VARCHAR(10), PENDING, DECIDED, APPLIED, REVOKED or OPINION (DecisionStatus). An OPINION stays one
+- author_kind: VARCHAR(10), USER or AGENT
+- author_id: user ID from tb_user
+- agent_name: VARCHAR(50), null for a person
+- created_datetime: datetime
+
+indexes
+- unique index for id as the primary key
+- index for issue_id: reads the thread of an issue
+
+table name: tb_decision_event, the history of issues and decisions; a row is never changed or removed
+columns
+- id: unique identifier, ascending; the cursor of a reader following a post. The events of one post are committed in id order
+- issue_id: ID from tb_decision_issue
+- decision_id: ID from tb_decision; null for the event of raising an issue
+- action: VARCHAR(10), CREATE, APPROVE, REVOKE, APPLY or SYNC (DecisionAction). SYNC records that the document was updated, with
+  the id of the written decision, in the transaction that changes synced_*; it changes no status
+- status: VARCHAR(10), nullable, the status of the decision right after this event: PENDING, DECIDED, APPLIED, REVOKED or OPINION
+  (DecisionStatus). Null for the raising of an issue, and for local test rows written before the column. Never changed afterwards.
+  A decision waited for a person from its CREATE event with status PENDING until its next event, or until now when there is none.
+  It differs from `status` in the answer of `list_decision_events`, which is the status of the decision now
+- channel: VARCHAR(10), WEB, CONSOLE or MCP (DecisionChannel). APPROVE and REVOKE are WEB or CONSOLE, as only a person does them
+- actor_kind: VARCHAR(10), USER or AGENT; USER for CONSOLE
+- actor_id: user ID from tb_user
+- agent_name: VARCHAR(50), the agent, also the one recording a CONSOLE answer; null for WEB
+- created_datetime: datetime
+
+indexes
+- unique index for id as the primary key
+- index for issue_id: reads the events of an issue and the new events of a post
+
+## Worklog schema
+See the blog post `architecture-for-decision-records`. The work done on an architecture document: who worked when, on what, with
+how many tokens, and when nobody worked. All datetimes are KST, in whole seconds. No foreign key and no CHECK constraint hold any
+column. Deleting the post keeps the rows of all four tables; they are then shown to nobody. The DDL is applied to production by hand.
+
+table name: tb_worklog, one row per piece of work, from its opening until a person completes it; a post has at most one OPEN one
+columns
+- id: unique identifier
+- post_id: ID of the architecture document from tb_post
+- post_title: VARCHAR(130), the title of the post when the worklog was opened
+- title: VARCHAR(200), the name of the work
+- status: VARCHAR(10), OPEN or COMPLETED (WorklogStatus)
+- created_datetime: datetime
+- completed_user_id: user ID from tb_user who decided the completion; null before it
+- completed_channel: VARCHAR(10), WEB or CONSOLE (DecisionChannel); null before the completion
+- completed_datetime: datetime; null before the completion
+- total_seconds: bigint, from the first start to the last end of the work, set at the completion; null before it
+- worked_seconds: bigint, the union of the AGENT and HUMAN intervals, set at the completion; null before it
+
+indexes
+- unique index for id as the primary key
+- composite index with post_id and status: finds the open worklog of a post
+
+table name: tb_worklog_entry, one row per interval of a worklog, never changed or removed. The timeline is these rows by
+started_datetime. AGENT and HUMAN rows are recorded as the work ends; STALLED rows are made at the completion
+columns
+- id: unique identifier
+- worklog_id: ID from tb_worklog
+- kind: VARCHAR(10), AGENT, HUMAN or STALLED (WorklogEntryKind)
+- stage: VARCHAR(20), DESIGN, SPEC, BE, FE, REVIEW, FIX, USER_CHECK, RELEASE or RETRO (WorklogStage); null for STALLED
+- summary: VARCHAR(1000), plain text, what was done; null for STALLED
+- stall_reason: VARCHAR(10), DECISION, APPROVAL, CHECK or REVIEW (StallReason); null when unknown or not STALLED
+- actor_id: user ID from tb_user: the user, or the owner of the MCP key; null for STALLED
+- agent_name: VARCHAR(50), for AGENT the agent that worked, for HUMAN the agent that recorded it; null for STALLED
+- session_id: VARCHAR(100), the session of the agent; null unless AGENT. Never sent to a client
+- started_datetime: datetime
+- ended_datetime: datetime
+- active_seconds: bigint, the time the agent was active; null unless AGENT
+- created_datetime: datetime
+
+indexes
+- unique index for id as the primary key
+- composite index with worklog_id and started_datetime: reads the timeline
+
+table name: tb_worklog_usage, the calls and tokens of an AGENT entry, one row per model
+columns
+- entry_id: ID from tb_worklog_entry
+- model: VARCHAR(100), the model, or the agent's name when the model is not known
+- call_count: bigint
+- output_tokens: bigint
+- cache_read_tokens: bigint
+- cache_write_tokens: bigint
+- uncached_input_tokens: bigint
+
+indexes
+- primary key composite with entry_id and model
+
+table name: tb_worklog_ref, what an entry rests on; several per entry
+columns
+- id: unique identifier
+- entry_id: ID from tb_worklog_entry
+- kind: VARCHAR(10), COMMIT, PR or DECISION (WorklogRefKind)
+- ref_value: VARCHAR(500), the commit hash or the URL of the pull request; null for DECISION
+- decision_id: ID from tb_decision; null unless DECISION
+
+indexes
+- unique index for id as the primary key
+- index for entry_id: lists the references of an entry
+- index for decision_id: finds the work related to a decision
+
 ## Bookmark schema
 table name: tb_bookmark
 columns

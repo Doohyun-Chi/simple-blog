@@ -14,6 +14,7 @@ import type { PostSummary } from '../model/Post.ts'
 import {
   currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd, showsSideAd,
 } from '../model/route.ts'
+import { scrollsAtEdgeOf } from '../model/contentLayout.ts'
 import { FEED_AD_MEDIA, SIDE_AD_MEDIA } from '../model/adsense.ts'
 import { useMatchesMedia } from '../model/useMatchesMedia.ts'
 import { useFirstVisitRedirect } from '../model/useFirstVisitRedirect.ts'
@@ -32,6 +33,7 @@ import { BookmarkPage } from './BookmarkPage.tsx'
 import { CircleListPage } from './CircleListPage.tsx'
 import { CirclePage } from './CirclePage.tsx'
 import { CircleGatePage } from './CircleGatePage.tsx'
+import { ArchitecturePage } from './ArchitecturePage.tsx'
 import { BookShelf } from './BookShelf.tsx'
 import { HashTagCloudPage } from './HashTagCloudPage.tsx'
 import { HomePage } from './HomePage.tsx'
@@ -71,6 +73,9 @@ const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
     template={route.template ?? undefined} circleSlug={route.circle} /></SignInGate>,
   books: (_route, { session }) => <BookShelf canWrite={session.status === 'signedIn'} />,
   comment: (route) => <CommentLinkPage anchorKey={route.key} />,
+  architecture: (route, { session }) => (
+    <SignInGate session={session}><ArchitecturePage slug={route.slug} tab={route.tab} /></SignInGate>
+  ),
   edit: (route, { session }) => <SignInGate session={session}><PostReviser key={route.slug} slug={route.slug} /></SignInGate>,
   bookmark: (_route, { session }) => <SignInGate session={session}><BookmarkPage /></SignInGate>,
   tags: () => <HashTagCloudPage />,
@@ -153,7 +158,7 @@ export function MainPage() {
           currentQuery={currentQuery(route)}
           loginFailure={session.status === 'anonymous' ? session.failure : null}
         />
-        <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)}>
+        <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)} flush={scrollsAtEdgeOf(route)}>
           <RouteContent key={replays} route={route} {...context} />
         </Contents>
         <Footer />

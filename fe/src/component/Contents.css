@@ -25,6 +25,17 @@
   overflow-y: auto;
 }
 
+/* Without the info area the scrollbar sits at the window edge, and the 2rem margin is inside it, between it and the text. */
+@media not all and (max-width: 45em) {
+  .contents-flush {
+    padding-right: 0;
+  }
+
+  .contents-flush .contents-body {
+    padding-right: 2rem;
+  }
+}
+
 /* On a narrow screen the info area goes below the reading area and the whole area scrolls. */
 @media (max-width: 45em) {
   /* The side padding is on the children, so the floating 목차 icon can reach into the right margin of the reading area. */
