@@ -12,7 +12,7 @@ import {
 } from './Post.ts'
 import { mediaSlugOf } from './mediaApi.ts'
 import type { PostBase } from './postMerge.ts'
-import { LIST_PATH } from './route.ts'
+import { LIST_PATH } from './routePath.ts'
 import { useConnectedIntegrations } from './useConnectedIntegrations.ts'
 import { useLeaveGuard } from './useLeaveGuard.ts'
 import type { RemoveResult, SaveState } from './useSavePost.ts'

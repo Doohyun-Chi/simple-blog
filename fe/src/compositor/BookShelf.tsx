@@ -8,7 +8,7 @@ import { BookReviewDialog } from '../component/BookReviewDialog.tsx'
 import { BookYearFilter } from '../component/BookYearFilter.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import type { Book } from '../model/Book.ts'
-import { writePath } from '../model/route.ts'
+import { writePath } from '../model/routePath.ts'
 import { useBookShelf } from '../model/useBookShelf.ts'
 import './BookShelf.css'
 

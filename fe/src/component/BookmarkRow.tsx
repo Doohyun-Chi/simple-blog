@@ -3,7 +3,7 @@ import { IconButton, TextInput } from 'design-system'
 import type { DragEvent } from 'react'
 import type { Bookmark } from '../model/Bookmark.ts'
 import { PostType, readerSlug } from '../model/Post.ts'
-import { contentPath } from '../model/route.ts'
+import { contentPath } from '../model/routePath.ts'
 import { useCopyToClipboard } from '../model/useCopyToClipboard.ts'
 import './BookmarkRow.css'
 

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { Circle } from '../model/Circle.ts'
 import { CirclePostAction } from '../model/circlePostApi.ts'
-import { editPath } from '../model/route.ts'
+import { editPath } from '../model/routePath.ts'
 import { CirclePostDialog } from './CirclePostDialog.tsx'
 
 interface OpenedDialog {

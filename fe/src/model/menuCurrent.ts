@@ -1,5 +1,5 @@
 import { type MenuItem, MenuType } from './Menu.ts'
-import { WRITE_PATH, writeInCirclePath } from './route.ts'
+import { WRITE_PATH, writeInCirclePath } from './routePath.ts'
 
 /**
  * The page being shown, for marking the menu entries that lead to it: its path, the slug of the post, or null for none, and the slug of

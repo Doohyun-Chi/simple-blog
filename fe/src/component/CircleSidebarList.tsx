@@ -1,7 +1,7 @@
 import { IconUsers } from '@tabler/icons-react'
 import { Icon, Select } from 'design-system'
 import { type Circle, type CircleList } from '../model/Circle.ts'
-import { circlePathOf } from '../model/route.ts'
+import { circlePathOf } from '../model/routePath.ts'
 import type { Remote } from '../model/useRemote.ts'
 import './CircleSidebarList.css'
 

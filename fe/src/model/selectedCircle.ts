@@ -2,7 +2,9 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { ApiError } from './apiClient.ts'
 import type { CircleList } from './Circle.ts'
 import type { SessionState } from './Identity.ts'
-import { circlePathOf, type Route, selectionOf } from './route.ts'
+import { isEditorRoute } from './contentLayout.ts'
+import type { Route } from './route.ts'
+import { circlePathOf } from './routePath.ts'
 import { rememberCircleName } from './selectedCircleName.ts'
 import type { Remote } from './useRemote.ts'
 
@@ -90,6 +92,28 @@ export function useListedSelection(circles: Remote<CircleList | null>, selected:
       rememberCircleName(found.slug, found.name)
     }
   }, [listed, selected, found])
+}
+
+/**
+ * The circle selected after a route (#149): a circle's screens select their circle, the front page clears the selection,
+ * and every other route keeps the one it had.
+ */
+export function selectionAfter(route: Route, current: string | null): string | null {
+  if (route.kind === 'circle') {
+    return route.slug
+  }
+  return route.kind === 'home' ? null : current
+}
+
+/**
+ * The selection a screen shows. An anonymous visitor has none outside the editor, which keeps its draft and its circle through
+ * a sign-in again.
+ */
+export function selectionOf(route: Route, session: SessionState, stored: string | null): string | null {
+  if (session.status === 'anonymous' && !isEditorRoute(route)) {
+    return null
+  }
+  return selectionAfter(route, stored)
 }
 
 /**

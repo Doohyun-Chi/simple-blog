@@ -1,6 +1,6 @@
 import { Button, buttonClassName, Text } from 'design-system'
 import { type CircleInvitationView, CircleInvitationState, expiryTextOf } from '../model/CircleInvitation.ts'
-import { circlePathOf } from '../model/route.ts'
+import { circlePathOf } from '../model/routePath.ts'
 import { StatusMessage } from './StatusMessage.tsx'
 import './CircleInvitationPanel.css'
 

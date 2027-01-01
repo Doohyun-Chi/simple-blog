@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react'
 import type { Bookmark } from '../model/Bookmark.ts'
 import { PostStatus, type PostSummary, PostType, readerSlug } from '../model/Post.ts'
-import { contentPath } from '../model/route.ts'
+import { contentPath } from '../model/routePath.ts'
 import type { Remote } from '../model/useRemote.ts'
 import { AdSlot } from './AdSlot.tsx'
 import { AllPostsRow } from './AllPostsRow.tsx'

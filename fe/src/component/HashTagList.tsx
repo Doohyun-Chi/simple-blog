@@ -1,5 +1,5 @@
 import { hashTagsOf, PostQueryType } from '../model/Post.ts'
-import { searchPath } from '../model/route.ts'
+import { searchPath } from '../model/routePath.ts'
 import './HashTagList.css'
 
 interface HashTagListProps {
