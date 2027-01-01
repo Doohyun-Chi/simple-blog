@@ -57,7 +57,8 @@ paths:
 
         - `read_post` (`ReadPostArguments`): one post, page or template by its slug with its content, as `GET /public/api/v1/post/{slug}`,
         and `version` (the number to pass as `baseVersion` to `update_post`) and `diagrams`: the simplified XML of each draw.io diagram the content shows (see `PostDiagram`), so the client
-        understands a diagram without the image.
+        understands a diagram without the image. It also carries `integrations`, which tells whether the post is an architecture
+        document, only when the key's user may update its body (see `PostContent.integrations`).
 
         - `read_post_section_structure` (`ReadPostArguments`): the sections of a post, page or template in order, each
         with its level and size, and the post's `version`, without the content. A client learns the shape of a long post
@@ -75,13 +76,15 @@ paths:
         apispec.yaml: the user's own, whatever their status, then the published ones of others. It answers `TemplateList`. A
         template is read with `read_post` by its slug, like any post. Each item also carries the template's `titlePattern` and
         `slugPattern` and the title and slug a post started from it would get today (`startTitle`, `startSlug`, filled with
-        today's date in KST and the key's user's nick name); all four are null when the template has no such pattern.
+        today's date in KST and the key's user's nick name); all four are null when the template has no such pattern. Each item
+        carries the template's `integrations`.
 
-        - `create_post` (`CreatePostArguments`): writes a new post, as `POST /public/api/v1/post`. It is always a draft. It
-        answers `PostWrite`, not the content.
+        - `create_post` (`CreatePostArguments`): writes a new post, as `POST /public/api/v1/post`. It is always a draft. Its optional
+        `integrations` are connected as that operation does. It answers `PostWrite`, not the content.
 
         - `update_post` (`UpdatePostArguments`): changes a draft the key's user wrote, as `PUT /public/api/v1/post/{slug}`;
-        only the arguments that are given change, the others keep their value. The post stays a draft. `baseVersion` is
+        only the arguments that are given change, the others keep their value. The post stays a draft. It has no argument for
+        the integrations, and neither has `update_post_section`: both keep them. `baseVersion` is
         required: the `version` that `read_post` gave. When the post was saved since (by the editor or another client) nothing
         changes and the tool answers a result with `isError` true, a text telling to read the post again and edit it from the
         latest content, and the latest `version`, and pointing at `read_post_changes` (see the answer `versionConflict`);
@@ -975,6 +978,15 @@ components:
           type: string
           maxLength: 200
           description: The hash tags separated by commas, without `#`. Left out, the post has none.
+        integrations:
+          type: array
+          items:
+            type: string
+            enum:
+              - ARCHITECTURE
+          description: >
+            The integrations of the post, as `PostInput.integrations` of apispec.yaml; `ARCHITECTURE` for an architecture
+            document. Left out or empty, the post has none. Another value is invalid params (-32602).
     UpdatePostArguments:
       type: object
       required:
@@ -1133,6 +1145,13 @@ components:
                   - 'null'
               modified:
                 type: string
+              integrations:
+                type: array
+                items:
+                  type: string
+                  enum:
+                    - ARCHITECTURE
+                description: As `TemplateSummary.integrations` of apispec.yaml; always answered, empty when none.
     PostSummaries:
       type: object
       required:
@@ -1229,6 +1248,15 @@ components:
             listed.
           items:
             $ref: '#/components/schemas/PostDiagram'
+        integrations:
+          type: array
+          items:
+            type: string
+            enum:
+              - ARCHITECTURE
+          description: >
+            As `PostBody.integrations` of apispec.yaml: present, empty when there are none, exactly when the key's user may
+            update the body of the post; left out otherwise.
     PostSectionStructure:
       type: object
       required:

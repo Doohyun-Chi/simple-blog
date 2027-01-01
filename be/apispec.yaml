@@ -769,6 +769,7 @@ paths:
         is answered 404 and a member without PUBLISH 403. Its status is then draft (left out) or private, which publishes it in the
         circle at once. Without circleSlug it is draft or publish. publish with circleSlug, and private without it, are 409.
         A refused request creates nothing.
+        The `integrations` of the body are connected to the post in the same transaction; left out or empty, it has none.
       operationId: createPost
       tags:
         - Posts
@@ -788,7 +789,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/PostBody'
         '400':
-          description: A required field is missing or blank, the title is longer than 130 characters, the slug is longer than 200 characters or has a character other than English letters, digits and '-', or the status is not draft, publish or private. The response body is not part of the contract.
+          description: >
+            A required field is missing or blank, the title is longer than 130 characters, the slug is longer than 200 characters
+            or has a character other than English letters, digits and '-', the status is not draft, publish or private, or
+            integrations has an unknown value. The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
@@ -826,6 +830,10 @@ paths:
         EDIT in that circle. The title, slug, hashTags and
         status may be changed only when PostBody.canManage is true. A changed value without that right is answered 403; a value equal
         to the stored one passes. Every other requester is answered 403. Every row is a post or a page.
+        `integrations` is the author's alone, whatever the other rights: the Captain of a circle and a co-editor may not change it
+        either. Left out, the integrations stay; a list replaces them, and an empty list removes them all. The same set as the
+        stored one, in any order, is not a change and passes; a different one from anyone but the author is answered 403.
+        Disconnecting removes the row of tb_post_integration only, nothing else that was recorded through the integration.
         The body must carry the `version` the client read (`PostBody.version`). It is compared with tb_post.version right after the
         author check, before anything else changes; when they differ nothing is saved and the answer is 409 with the latest
         post (`PostConflict`). A save that races another one between its read and its write is answered the same way. A body
@@ -868,7 +876,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/PostBody'
         '400':
-          description: A required field, including `version`, is missing or blank, the title is longer than 130 characters, the slug is longer than 200 characters or has a character other than English letters, digits and '-', or the status is not draft, publish or private, or the body has circleSlug. The response body is not part of the contract.
+          description: >
+            A required field, including `version`, is missing or blank, the title is longer than 130 characters, the slug is longer
+            than 200 characters or has a character other than English letters, digits and '-', the status is not draft, publish or
+            private, integrations has an unknown value, or the body has circleSlug. The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
@@ -896,7 +907,8 @@ paths:
         Deletes the post or page identified by the path slug: its tb_post row is removed for good, whatever its status, and
         the slug resolves no more. Only the author of the row (tb_post.author_id) can delete it. A template's row of
         tb_post_template is removed with it. Media items it used are not touched. The bookmarks of the post (tb_bookmark.post_id) are removed with it,
-        and so are its likes (tb_post_social, tb_post_social_stat).
+        and so are its likes (tb_post_social, tb_post_social_stat)
+        and its integrations (tb_post_integration).
       operationId: deletePost
       tags:
         - Posts
@@ -928,7 +940,8 @@ paths:
         cookie. A private row is returned to its author too, and also to a signed-in member who holds VIEW of any circle the
         post is linked to (see /public/api/v1/circles/{slug}/posts). To anyone else, including an anonymous visitor, a draft or a
         private row answers 404 exactly as for a slug no row has, so its existence is not revealed. For unknown slugs, it responds
-        with 404. A signed-in requester also gets bookmarkId, the id of the post in their own bookmarks.
+        with 404. A signed-in requester also gets bookmarkId, the id of the post in their own bookmarks. `integrations` is
+        answered only to a requester who may update the body (see PostBody.integrations).
       operationId: postBody
       tags:
         - Posts
@@ -975,7 +988,7 @@ paths:
       description: >
         Moves a post of the signed-in user to the circle circleSlug, where the user holds PUBLISH; only the author may do it.
         The result is a draft of that circle, so its members do not see it until the author publishes it, and the members of the
-        circle it leaves no longer see it. It keeps its slug, likes and history; co-editing takes the target circle's default. A post
+        circle it leaves no longer see it. It keeps its slug, likes, history and integrations; co-editing takes the target circle's default. A post
         of the type post can move when it is a circle post (draft or private) or a draft of no circle. With includeComments true
         the threads stay; otherwise they are no longer shown and their comment links become plain text in the body (see the GET of
         /public/api/v1/post/{slug}/comments). The move adds 1 to the version and records `modifiedSource` `editor`.
@@ -1037,7 +1050,8 @@ paths:
       description: >
         Makes a new draft in the circle circleSlug from a post of the signed-in user, who must be its author and hold PUBLISH
         there. The source is any own post of the type post, public ones included, and it does not change. The copy takes the title,
-        content and hash tags, has the new slug, starts with no likes and its own history, and takes the circle's default
+        content, hash tags and integrations (the connections only, nothing recorded through them), has the new slug, starts with
+        no likes and its own history, and takes the circle's default
         co-editing. Image and diagram files are shared, not duplicated. With includeComments true the threads are copied with their
         authors, times and resolved state under new anchor keys; otherwise the copy has no comments and its comment links become
         plain text. The checks run in this order: a post the requester cannot read, a page or a template is 404; another author's
@@ -1318,7 +1332,8 @@ paths:
         modification (tb_post_template.modified_datetime), newest first; at most 50 of each. A template is a row of
         tb_post whose type is template; it is never listed by `GET /public/api/v1/posts`, the feed or the sitemap. Each item
         also carries the title and slug a post started from it would get today (`startTitle`, `startSlug`), filled by the
-        backend with today's date in KST and the requester's nick name, never the client's clock.
+        backend with today's date in KST and the requester's nick name, never the client's clock. Each item carries the template's
+        `integrations`, those of other users' published templates too, as a post started from one gets them.
       operationId: listOfTemplates
       tags:
         - Templates
@@ -1337,12 +1352,13 @@ paths:
       summary: Create a template
       description: >
         Creates a template (tb_post type template, status draft) authored by the signed-in user, with its row of
-        tb_post_template. With sourceSlug, the content and hash tags of that post or template are copied, and so is every
+        tb_post_template. With sourceSlug, the content, hash tags and integrations of that post or template are copied, and so is every
         image file its content shows by its file URL (`/public/api/v1/media/{slug}`): each gets a new media item (provider
         content, owned by the user) named `{slug}-by-{template slug}`, with its file and, for a draw.io diagram, its source
         copied, and the content is changed to show the copy. Videos and other content are left as they are. The source row
         is not changed. Without sourceSlug, the template starts empty. The title of the template's row is its name.
-        `titlePattern` and `slugPattern` are kept as given, a blank one as null.
+        `titlePattern` and `slugPattern` are kept as given, a blank one as null. The integrations are a copy: changing those of
+        the source later does not change the template. Without sourceSlug it has none.
       operationId: createTemplate
       tags:
         - Templates
@@ -1379,11 +1395,13 @@ paths:
           description: Another row of tb_post already has the slug. The response body is not part of the contract.
   /public/api/v1/templates/{slug}:
     put:
-      summary: Change the name, purpose and patterns of a template
+      summary: Change the name, purpose, patterns and integrations of a template
       description: >
         Replaces tb_post_template.template_name, purpose, title_pattern and slug_pattern of the template with this slug; the
         title of its tb_post row follows the name. The replacement is full: a purpose or pattern that is left out or null is
-        removed, so a client that keeps one sends it back. Its content is changed with `PUT /public/api/v1/post/{slug}` like any post. Only its author may
+        removed, so a client that keeps one sends it back. `integrations` is the exception: left out, they stay; a list replaces
+        them and an empty list removes them all. Changing them does not touch tb_post or its `version`, and does not change posts
+        already started from the template. Its content is changed with `PUT /public/api/v1/post/{slug}` like any post. Only its author may
         change it. When the name already equals the title, tb_post is not touched and its `version` stays; only a name that
         differs from the title changes the row and adds 1 to its version.
       operationId: updateTemplate
@@ -1415,7 +1433,8 @@ paths:
           description: >
             The name is missing, blank or too long, the purpose is too long, or a pattern is invalid: the title pattern is
             longer than 130 characters, the slug pattern is longer than 200 characters or contains `{author}`, or the slug
-            pattern filled with today's values breaks the slug rule of PostInput. The response body is not part of the contract.
+            pattern filled with today's values breaks the slug rule of PostInput, or integrations has an unknown value.
+            The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
@@ -1435,7 +1454,8 @@ paths:
         client puts the answer in the editor and creates the post with `POST /public/api/v1/post` when the writer saves.
         The copies a writer leaves without saving are deleted by the client with `DELETE /public/api/v1/media/{slug}`. The
         template's hash tags come back with their placeholders filled by today's date in KST and the requester's nick name;
-        the request is unchanged, and the title and slug are still the writer's to decide.
+        the request is unchanged, and the title and slug are still the writer's to decide. The template's `integrations` come back
+        too, whoever wrote the template; nothing is stored for them, so the client sends them with `POST /public/api/v1/post`.
       operationId: createPostOfTemplate
       tags:
         - Templates
@@ -3763,6 +3783,21 @@ components:
             unknown, an internal image of the library, a video, someone else's or still in use, is left as it is. If the
             save is refused, nothing is deleted. More than 100 slugs are rejected with 400. Left out or empty, nothing is
             deleted.
+        integrations:
+          $ref: '#/components/schemas/IntegrationList'
+          description: >
+            Optional. The integrations of the post (tb_post_integration); a repeated value counts once. Left out, a created post
+            has none and an updated post keeps its own; an empty list removes them all. Only the author may change them. A value
+            that is not an IntegrationType, or null, is rejected with 400.
+    IntegrationType:
+      type: string
+      enum:
+        - ARCHITECTURE
+      description: An extra feature connected to a post or a template. ARCHITECTURE is for an architecture document.
+    IntegrationList:
+      type: array
+      items:
+        $ref: '#/components/schemas/IntegrationType'
     AuditAction:
       type: string
       enum:
@@ -4250,6 +4285,9 @@ components:
           oneOf:
             - $ref: '#/components/schemas/PostSource'
             - type: 'null'
+        integrations:
+          $ref: '#/components/schemas/IntegrationList'
+          description: As `PostBody.integrations`, of the latest post, so a client that takes the latest post takes them too.
     PostVersion:
       type: object
       required:
@@ -4488,6 +4526,13 @@ components:
             The id of this post in the bookmarks of the requester (tb_bookmark.id), so the star can be switched off with
             `DELETE /public/api/v1/bookmark/{id}`. null when the post is not bookmarked by the requester, and for an
             anonymous visitor.
+        integrations:
+          $ref: '#/components/schemas/IntegrationList'
+          description: >
+            The integrations of the post (tb_post_integration), an empty list when it has none. Present exactly when
+            canEditBody is true; left out for every other requester, an anonymous visitor included.
+          examples:
+            - - ARCHITECTURE
     TemplateList:
       type: object
       required:
@@ -4566,6 +4611,9 @@ components:
         modified:
           type: string
           description: tb_post_template.modified_datetime (KST), formatted like PostBody.modified
+        integrations:
+          $ref: '#/components/schemas/IntegrationList'
+          description: The integrations of the template (tb_post_integration of its tb_post row); always answered, empty when none.
     TemplateInput:
       type: object
       required:
@@ -4646,6 +4694,11 @@ components:
             - 'null'
           maxLength: 200
           description: tb_post_template.slug_pattern, as in TemplateInput; null or left out removes it
+        integrations:
+          $ref: '#/components/schemas/IntegrationList'
+          description: >
+            Optional. The integrations of the template; a repeated value counts once. Unlike the fields above, left out keeps
+            them; an empty list removes them all. A value that is not an IntegrationType, or null, is rejected with 400.
     TemplatePostInput:
       type: object
       required:
@@ -4686,6 +4739,9 @@ components:
           items:
             type: string
           description: The slugs of the media items made for the new post, in the order their images first appear
+        integrations:
+          $ref: '#/components/schemas/IntegrationList'
+          description: The integrations of the template, for the new post; always answered, empty when none.
     BookmarkInput:
       type: object
       required:
