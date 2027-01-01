@@ -128,7 +128,7 @@ columns
 - id: unique identifier
 - post_id: ID of the architecture document from tb_post
 - post_title: VARCHAR(130), the title of the post when the issue was raised
-- question: VARCHAR(1000), what has to be decided
+- question: VARCHAR(1000), plain text, what has to be decided
 - author_kind: VARCHAR(10), USER or AGENT (AuthorKind)
 - author_id: user ID from tb_user: the user, or the owner of the MCP key
 - agent_name: VARCHAR(50), the agent that raised it; null for a person
@@ -146,8 +146,8 @@ table name: tb_decision, one row per decision or opinion of an issue, read in id
 columns
 - id: unique identifier
 - issue_id: ID from tb_decision_issue
-- content: text, the decision or the opinion
-- rationale: text, why; required of an agent's decision, otherwise may be null
+- content: text, plain text, the decision or the opinion
+- rationale: text, plain text, why; required of an agent's decision, otherwise may be null
 - context_anchor: VARCHAR(255), the heading line of the section it was decided from; required of an agent's decision
 - context_version: the version of the post read for it; null when context_anchor is null
 - status: VARCHAR(10), PENDING, DECIDED, APPLIED, REVOKED or OPINION (DecisionStatus). An OPINION stays one
@@ -165,7 +165,8 @@ columns
 - id: unique identifier, ascending; the cursor of a reader following a post. The events of one post are committed in id order
 - issue_id: ID from tb_decision_issue
 - decision_id: ID from tb_decision; null for the event of raising an issue
-- action: VARCHAR(10), CREATE, APPROVE, REVOKE or APPLY (DecisionAction)
+- action: VARCHAR(10), CREATE, APPROVE, REVOKE, APPLY or SYNC (DecisionAction). SYNC records that the document was updated, with
+  the id of the written decision, in the transaction that changes synced_*; it changes no status
 - channel: VARCHAR(10), WEB, CONSOLE or MCP (DecisionChannel). APPROVE and REVOKE are WEB or CONSOLE, as only a person does them
 - actor_kind: VARCHAR(10), USER or AGENT; USER for CONSOLE
 - actor_id: user ID from tb_user
