@@ -60,6 +60,18 @@ public class McpArguments {
 		return value;
 	}
 
+	/** The array of the argument, or null when it is left out; a value that is not an array is invalid params. */
+	public JsonNode optionalArray(McpArgument name) {
+		JsonNode value = valueOf(name);
+		if (value == null) {
+			return null;
+		}
+		if (!value.isArray()) {
+			throw McpException.invalidParams(name.code() + " must be an array");
+		}
+		return value;
+	}
+
 	/** The integer of the argument, which must be given and not negative. */
 	public long requiredLong(McpArgument name) {
 		JsonNode value = valueOf(name);

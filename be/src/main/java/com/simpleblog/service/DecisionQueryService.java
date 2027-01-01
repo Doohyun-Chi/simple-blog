@@ -24,7 +24,9 @@ import com.simpleblog.entity.DecisionIssue;
 import com.simpleblog.entity.DecisionStatus;
 import com.simpleblog.entity.Post;
 import com.simpleblog.exception.DecisionNotFoundException;
+import com.simpleblog.entity.WorklogStatus;
 import com.simpleblog.repository.DecisionEventRepository;
+import com.simpleblog.repository.WorklogRepository;
 import com.simpleblog.repository.DecisionIssueRepository;
 import com.simpleblog.repository.DecisionRepository;
 import org.springframework.stereotype.Service;
@@ -47,13 +49,16 @@ public class DecisionQueryService {
 
 	private final DecisionViews views;
 
+	private final WorklogRepository worklogs;
+
 	public DecisionQueryService(DecisionAccess access, DecisionIssueRepository issues, DecisionRepository decisions,
-			DecisionEventRepository events, DecisionViews views) {
+			DecisionEventRepository events, DecisionViews views, WorklogRepository worklogs) {
 		this.access = access;
 		this.issues = issues;
 		this.decisions = decisions;
 		this.events = events;
 		this.views = views;
+		this.worklogs = worklogs;
 	}
 
 	/**
@@ -88,7 +93,8 @@ public class DecisionQueryService {
 		if (!Long.valueOf(viewerId).equals(post.authorId())) {
 			throw new DecisionNotFoundException();
 		}
-		return new IntegrationActivityView(this.decisions.countPendingOfPost(post.id()), this.decisions.countDecidedOfPost(post.id()));
+		return new IntegrationActivityView(this.decisions.countPendingOfPost(post.id()), this.decisions.countDecidedOfPost(post.id()),
+				this.worklogs.countByPostIdAndStatus(post.id(), WorklogStatus.OPEN));
 	}
 
 	/** The MCP list: one summary per issue, with its live decision; {@code filter} is all, pending or unsynced. */

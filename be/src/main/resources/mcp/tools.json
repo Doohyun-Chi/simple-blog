@@ -556,5 +556,274 @@
       "readOnlyHint": false,
       "destructiveHint": false
     }
+  },
+  {
+    "name": "open_worklog",
+    "title": "Open a worklog",
+    "description": "Returns the OPEN worklog of an architecture post, or opens one with the given title when it has none. An existing one keeps its own title; created tells which.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "The slug of the architecture post, as its URL names it."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The name of the work."
+        }
+      },
+      "required": [
+        "slug",
+        "title"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "record_work",
+    "title": "Record work",
+    "description": "Records one interval of work that has ended into an OPEN worklog: of an agent (AGENT) or of a person who told the agent (HUMAN). Refused for a worklog that is not OPEN, and for an AGENT interval that overlaps another interval of its session.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "worklogId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the worklog, as `open_worklog` answered it."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "AGENT",
+            "HUMAN"
+          ],
+          "description": "Who worked."
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "DESIGN",
+            "SPEC",
+            "BE",
+            "FE",
+            "REVIEW",
+            "FIX",
+            "USER_CHECK",
+            "RELEASE",
+            "RETRO"
+          ],
+          "description": "The stage of the work."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "What was done, in plain text."
+        },
+        "startedDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The start, with an offset."
+        },
+        "endedDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The end, with an offset."
+        },
+        "agentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "The agent that worked, or that records the work of a person."
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "AGENT only, required there. The id of the session."
+        },
+        "activeSeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "AGENT only, required there. The time the agent was active, without waiting for a decision."
+        },
+        "usage": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "description": "AGENT only, required there. One item per model; a model twice is invalid params.",
+          "items": {
+            "type": "object",
+            "required": [
+              "model",
+              "callCount",
+              "outputTokens",
+              "cacheReadTokens",
+              "cacheWriteTokens",
+              "uncachedInputTokens"
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "description": "The model; the agent's name when it is not known."
+              },
+              "callCount": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Model calls."
+              },
+              "outputTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Output tokens."
+              },
+              "cacheReadTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Cache read tokens."
+              },
+              "cacheWriteTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Cache write tokens."
+              },
+              "uncachedInputTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Input tokens not cached."
+              }
+            }
+          }
+        },
+        "refs": {
+          "type": "array",
+          "maxItems": 50,
+          "description": "What the work rests on.",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "COMMIT",
+                  "PR",
+                  "DECISION"
+                ],
+                "description": "What it is."
+              },
+              "value": {
+                "type": "string",
+                "description": "For COMMIT and PR only, required there. A hex hash of 7 to 64 characters, or an https:// URL."
+              },
+              "decisionId": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "A decision of the post; for DECISION only, and required there."
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "worklogId",
+        "kind",
+        "stage",
+        "summary",
+        "startedDate",
+        "endedDate",
+        "agentName"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
+  },
+  {
+    "name": "read_worklog",
+    "title": "Read a worklog",
+    "description": "Returns one worklog with its timeline, its totals, the per-agent times and tokens and, while it is OPEN, the gaps in which nobody worked.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "worklogId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the worklog, as `open_worklog` answered it."
+        }
+      },
+      "required": [
+        "worklogId"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  },
+  {
+    "name": "complete_worklog",
+    "title": "Complete a worklog",
+    "description": "Completes a worklog. Call it only when a person has decided it in the console: completion is the decision of a person, recorded with channel CONSOLE. The gaps become STALLED entries; gapReasons gives the reason the agent knows for a gap. A gap in which a decision was PENDING is DECISION whatever is given. An already completed worklog is refused.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "worklogId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the worklog, as `open_worklog` answered it."
+        },
+        "gapReasons": {
+          "type": "array",
+          "maxItems": 200,
+          "description": "The reasons the agent knows.",
+          "items": {
+            "type": "object",
+            "required": [
+              "startedDate",
+              "endedDate",
+              "reason"
+            ],
+            "properties": {
+              "startedDate": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The start of the gap."
+              },
+              "endedDate": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The end of the gap."
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "DECISION",
+                  "APPROVAL",
+                  "CHECK",
+                  "REVIEW"
+                ],
+                "description": "Why nobody worked."
+              }
+            }
+          }
+        }
+      },
+      "required": [
+        "worklogId"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    }
   }
 ]

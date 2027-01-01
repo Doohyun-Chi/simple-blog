@@ -85,7 +85,8 @@ public class SecurityConfig {
 				.authenticated()
 				.requestMatchers("/public/api/v1/post/*/comments", "/public/api/v1/post/*/comments/**", "/public/api/v1/comments/*")
 				.authenticated()
-				.requestMatchers(HttpMethod.GET, "/public/api/v1/post/*/decision-issues", "/public/api/v1/post/*/integration-activity")
+				.requestMatchers(HttpMethod.GET, "/public/api/v1/post/*/decision-issues", "/public/api/v1/post/*/integration-activity",
+					"/public/api/v1/post/*/worklogs", "/public/api/v1/post/*/worklogs/*")
 				.authenticated()
 				.requestMatchers(HttpMethod.GET, "/public/api/**")
 				.permitAll()

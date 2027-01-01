@@ -10,6 +10,7 @@ import java.util.Set;
 
 import com.simpleblog.service.McpDecisionTools;
 import com.simpleblog.service.McpPostTools;
+import com.simpleblog.service.McpWorklogTools;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,12 +29,16 @@ class McpToolListTests {
 	private McpDecisionTools decisionTools;
 
 	@Autowired
+	private McpWorklogTools worklogTools;
+
+	@Autowired
 	private ObjectMapper mapper;
 
 	@Test
 	void everyListedToolCanBeCalledAndEveryCallableToolIsListed() throws IOException {
 		Set<String> callable = new HashSet<>(this.postTools.toolNames());
 		callable.addAll(this.decisionTools.toolNames());
+		callable.addAll(this.worklogTools.toolNames());
 		assertThat(callable).containsExactlyInAnyOrderElementsOf(listedNames());
 	}
 

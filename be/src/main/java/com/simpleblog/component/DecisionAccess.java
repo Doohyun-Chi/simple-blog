@@ -8,6 +8,7 @@ import com.simpleblog.exception.DecisionNotFoundException;
 import com.simpleblog.repository.DecisionIssueRepository;
 import com.simpleblog.repository.DecisionRepository;
 import com.simpleblog.repository.PostIntegrationRepository;
+import com.simpleblog.repository.WorklogRepository;
 import org.springframework.stereotype.Component;
 
 /**
@@ -29,12 +30,15 @@ public class DecisionAccess {
 
 	private final DecisionRepository decisions;
 
+	private final WorklogRepository worklogs;
+
 	public DecisionAccess(PostAccess postAccess, PostIntegrationRepository integrations, DecisionIssueRepository issues,
-			DecisionRepository decisions) {
+			DecisionRepository decisions, WorklogRepository worklogs) {
 		this.postAccess = postAccess;
 		this.integrations = integrations;
 		this.issues = issues;
 		this.decisions = decisions;
+		this.worklogs = worklogs;
 	}
 
 	/** The id of the post with this slug. */
@@ -50,6 +54,11 @@ public class DecisionAccess {
 	/** The id of the post of this decision's issue. */
 	public long postIdOfDecision(long decisionId) {
 		return this.decisions.postIdOfDecision(decisionId).orElseThrow(DecisionNotFoundException::new);
+	}
+
+	/** The id of the post of this worklog, read as a plain id before the locks. */
+	public long postIdOfWorklog(long worklogId) {
+		return this.worklogs.postIdOfWorklog(worklogId).orElseThrow(DecisionNotFoundException::new);
 	}
 
 	/** For a read, in a read-only transaction: the post as the requester may see it, with the right to decide on it. */
