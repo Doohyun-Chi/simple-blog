@@ -1,0 +1,189 @@
+/* Answer cards: a warning bar on the left, so the cards to answer stand out from the list. */
+.architecture-answer-list,
+.architecture-rows,
+.architecture-decisions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.architecture-answer {
+  padding: 0.75em 0.9em;
+  border-left: 4px solid var(--ds-color-warning-default);
+  background-color: var(--ds-color-bg-surface);
+  border-radius: var(--ds-radius-md);
+}
+
+.architecture-answer-list > li + li {
+  margin-top: 0.75em;
+}
+
+.architecture-answer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em 0.6em;
+}
+
+.architecture-question {
+  margin: 0;
+  flex: 1 1 12em;
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.architecture-waiting {
+  font-size: 0.85em;
+  color: var(--ds-color-text-tertiary);
+}
+
+.architecture-raised {
+  margin: 0.3em 0 0;
+  font-size: 0.85em;
+  color: var(--ds-color-text-tertiary);
+}
+
+.architecture-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+/* The full list: one row per issue, with its thread opened in place. */
+.architecture-row + .architecture-row {
+  border-top: 1px solid var(--ds-color-border-default);
+}
+
+.architecture-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4em 0.75em;
+  padding: 0.6em 0;
+}
+
+.architecture-row-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  padding: 0.2em 0;
+  font: inherit;
+  text-align: left;
+  color: var(--ds-color-text-primary);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.architecture-row-toggle:disabled {
+  cursor: default;
+}
+
+.architecture-row-question {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.architecture-row-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.85em;
+  color: var(--ds-color-text-tertiary);
+}
+
+.architecture-row-summary {
+  padding-left: 1.6em;
+  font-size: 0.9em;
+  color: var(--ds-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* A thread: the decisions in order, then the actions. */
+.architecture-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  margin: 0.6em 0 0 0.5em;
+  padding-left: 0.9em;
+  border-left: 2px solid var(--ds-color-border-default);
+}
+
+.architecture-decisions > li + li {
+  margin-top: 0.75em;
+}
+
+.architecture-decision-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em 0.6em;
+  font-size: 0.85em;
+  color: var(--ds-color-text-tertiary);
+}
+
+.architecture-content {
+  margin: 0.35em 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.architecture-rationale,
+.architecture-basis,
+.architecture-synced,
+.architecture-history {
+  margin: 0.25em 0 0;
+  font-size: 0.85em;
+  color: var(--ds-color-text-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.architecture-console {
+  padding: 0.5em 0.7em;
+  border: 1px dashed var(--ds-color-border-strong);
+  border-radius: var(--ds-radius-md);
+}
+
+.architecture-console-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  margin: 0 0 0.3em;
+  font-size: 0.85em;
+  color: var(--ds-color-text-tertiary);
+}
+
+.architecture-decision-actions,
+.architecture-thread-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+
+.architecture-notice,
+.architecture-stale {
+  color: var(--ds-color-danger-text);
+}
+
+.architecture-section-link {
+  color: var(--ds-color-accent-text);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 45em) {
+  .architecture-row-summary {
+    padding-left: 0;
+  }
+
+  .architecture-decision-actions > button,
+  .architecture-thread-actions > button {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+}

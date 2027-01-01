@@ -2,6 +2,7 @@ import { HOME_TAB_PARAM, HomeTab, homeTabOf } from './HomeTab.ts'
 import { DEFAULT_POST_QUERY_TYPE, type PostQueryType, postQueryTypeOf, type PostStarter, PostType } from './Post.ts'
 import { CircleTab } from './Circle.ts'
 import type { SessionState } from './Identity.ts'
+import { ArchitectureTab } from './Decision.ts'
 
 export type Route =
   | { kind: 'home'; tab: HomeTab }
@@ -17,6 +18,7 @@ export type Route =
   | { kind: 'circleGate' }
   | { kind: 'edit'; slug: string }
   | { kind: 'comment'; key: string }
+  | { kind: 'architecture'; slug: string; tab: ArchitectureTab }
   | { kind: 'search'; queryType: PostQueryType; query: string }
   | { kind: 'notFound'; path: string }
 
@@ -47,6 +49,14 @@ export const CIRCLE_GATE_PATH = '/circle/gate'
 /** Matches /edit/{slug}: the area for revising an existing post, linked as `편집하기` from the post. */
 const EDIT_PATH = /^\/edit\/([^/]+)\/?$/
 const COMMENT_LINK_PATH = /^\/comment\/([^/]+)\/?$/
+
+/** Matches /post/{slug}/architecture: the ADR screen of a post with the ARCHITECTURE integration. */
+const ARCHITECTURE_PATH = /^\/post\/([^/]+)\/architecture\/?$/
+
+/** The tab of the ADR screen: `?tab=worklog` opens Worklog, anything else the ADR tab. */
+function architectureTabOf(search: string): ArchitectureTab {
+  return new URLSearchParams(search).get('tab') === ArchitectureTab.WORKLOG ? ArchitectureTab.WORKLOG : ArchitectureTab.ADR
+}
 
 /** Matches /circle/{slug} (the main page), /circle/{slug}/settings, /members, /posts and /audit, with an optional trailing slash. */
 const CIRCLE_SLUG_PATH = /^\/circle\/([^/]+)(\/settings|\/members|\/posts|\/audit)?\/?$/
@@ -147,6 +157,7 @@ const ROUTE_MATCHERS: RouteMatcher[] = [
   searchRoute,
   slugRoute(EDIT_PATH, 1, (_match, slug) => ({ kind: 'edit', slug })),
   slugRoute(COMMENT_LINK_PATH, 1, (_match, key) => ({ kind: 'comment', key })),
+  slugRoute(ARCHITECTURE_PATH, 1, (_match, slug, search) => ({ kind: 'architecture', slug, tab: architectureTabOf(search) })),
   slugRoute(CIRCLE_SLUG_PATH, 1, (match, slug, search) => ({
     kind: 'circle',
     slug,
@@ -173,7 +184,7 @@ export function isEditorRoute(route: Route): boolean {
 }
 
 /** The routes that take the whole width: no info area beside them. */
-const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle', 'circleGate'])
+const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle', 'circleGate', 'architecture'])
 
 /** Whether the route is the main page of a circle, the one circle screen with the info area beside it. */
 export function isCircleMainRoute(route: Route): boolean {

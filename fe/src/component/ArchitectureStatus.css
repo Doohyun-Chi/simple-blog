@@ -1,0 +1,28 @@
+.architecture-status {
+  display: inline-block;
+  padding: 0.05em 0.55em;
+  border-radius: var(--ds-radius-full);
+  font-size: 0.85em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.architecture-status-warning {
+  color: var(--ds-color-warning-text);
+  background-color: var(--ds-color-warning-subtle);
+}
+
+.architecture-status-accent {
+  color: var(--ds-color-accent-text);
+  background-color: var(--ds-color-accent-subtle);
+}
+
+.architecture-status-success {
+  color: var(--ds-color-success-text);
+  background-color: var(--ds-color-success-subtle);
+}
+
+.architecture-status-muted {
+  color: var(--ds-color-text-tertiary);
+  background-color: var(--ds-color-bg-subtle);
+}

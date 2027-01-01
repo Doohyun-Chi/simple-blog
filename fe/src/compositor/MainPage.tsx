@@ -32,6 +32,7 @@ import { BookmarkPage } from './BookmarkPage.tsx'
 import { CircleListPage } from './CircleListPage.tsx'
 import { CirclePage } from './CirclePage.tsx'
 import { CircleGatePage } from './CircleGatePage.tsx'
+import { ArchitecturePage } from './ArchitecturePage.tsx'
 import { BookShelf } from './BookShelf.tsx'
 import { HashTagCloudPage } from './HashTagCloudPage.tsx'
 import { HomePage } from './HomePage.tsx'
@@ -71,6 +72,9 @@ const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
     template={route.template ?? undefined} circleSlug={route.circle} /></SignInGate>,
   books: (_route, { session }) => <BookShelf canWrite={session.status === 'signedIn'} />,
   comment: (route) => <CommentLinkPage anchorKey={route.key} />,
+  architecture: (route, { session }) => (
+    <SignInGate session={session}><ArchitecturePage slug={route.slug} tab={route.tab} /></SignInGate>
+  ),
   edit: (route, { session }) => <SignInGate session={session}><PostReviser key={route.slug} slug={route.slug} /></SignInGate>,
   bookmark: (_route, { session }) => <SignInGate session={session}><BookmarkPage /></SignInGate>,
   tags: () => <HashTagCloudPage />,
