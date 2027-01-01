@@ -18,15 +18,15 @@ export interface DecisionWrites {
   noticeOf: (issueId: number) => string | null
 }
 
-/** The issue id of a write that raises a new question: no issue is handled by it. */
-const NEW_ISSUE = -1
-
 interface WriteOptions {
   slug: string
   merge: (issue: DecisionIssue) => void
   expire: () => void
-  /** Called when a decision of this issue was saved by this reader: the issue then opens in the list when it leaves the answers. */
-  handled: (issueId: number) => void
+  /**
+   * Called with the issue a write was made on, as it was before the write, when this reader saved or had refused a change to it:
+   * the issue then opens in the list when it leaves the answers.
+   */
+  handled: (issue: DecisionIssue) => void
 }
 
 /** What an approval that did not go through says on its issue; a saved approval says nothing. */
@@ -55,17 +55,17 @@ export function useDecisionWrites({ slug, merge, expire, handled }: WriteOptions
   const [busyKeys, updateBusy] = useState<readonly string[]>([])
   const [notices, updateNotices] = useState<Record<number, string>>({})
 
-  const run = useCallback(async (key: string, issueId: number, request: () => Promise<DecisionWrite>): Promise<DecisionWrite> => {
+  const run = useCallback(async (key: string, issue: DecisionIssue | null, request: () => Promise<DecisionWrite>): Promise<DecisionWrite> => {
     updateBusy((keys) => [...keys, key])
     const write = await request()
     updateBusy((keys) => keys.filter((other) => other !== key))
     if (write.state === 'saved' || write.state === 'conflict') {
       merge(write.issue)
     }
-    const savedHere = write.state === 'saved' && issueId !== NEW_ISSUE && key !== `opinion:${issueId}`
+    const savedHere = write.state === 'saved' && issue !== null && key !== `opinion:${issue.id}`
     const refusedApproval = write.state === 'conflict' && key.startsWith('approve:')
-    if (savedHere || refusedApproval) {
-      handled(issueId)
+    if (issue !== null && (savedHere || refusedApproval)) {
+      handled(issue)
     }
     if (write.state === 'signedOut') {
       expire()
@@ -74,29 +74,29 @@ export function useDecisionWrites({ slug, merge, expire, handled }: WriteOptions
   }, [merge, expire, handled])
 
   const approve = useCallback(async (issue: DecisionIssue, decision: DecisionRecord) => {
-    const write = await run(`approve:${decision.id}`, issue.id, () => approveDecision(slug, issue.id, decision.id))
+    const write = await run(`approve:${decision.id}`, issue, () => approveDecision(slug, issue.id, decision.id))
     updateNotices((prev) => withNotice(prev, issue.id, noticeOfWrite(write)))
   }, [run, slug])
 
   const revoke = useCallback((issue: DecisionIssue, decision: DecisionRecord, replacement: string | null) => run(
     `revoke:${decision.id}`,
-    issue.id,
+    issue,
     () => revokeDecision(slug, issue.id, decision.id, decision.status, replacement),
   ), [run, slug])
 
   const decide = useCallback((issue: DecisionIssue, content: string) => run(
     `decide:${issue.id}`,
-    issue.id,
+    issue,
     () => addDecision(slug, issue.id, DecisionStatus.DECIDED, content),
   ), [run, slug])
 
   const opine = useCallback((issue: DecisionIssue, content: string) => run(
     `opinion:${issue.id}`,
-    issue.id,
+    issue,
     () => addDecision(slug, issue.id, DecisionStatus.OPINION, content),
   ), [run, slug])
 
-  const raise = useCallback((question: string) => run('question', NEW_ISSUE, () => raiseIssue(slug, question)), [run, slug])
+  const raise = useCallback((question: string) => run('question', null, () => raiseIssue(slug, question)), [run, slug])
 
   return {
     approve,

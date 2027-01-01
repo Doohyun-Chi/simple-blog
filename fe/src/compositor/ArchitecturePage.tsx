@@ -4,15 +4,16 @@ import { ArchitectureIssueSection } from '../component/ArchitectureIssueSection.
 import { ArchitectureRefreshBar } from '../component/ArchitectureRefreshBar.tsx'
 import { ArchitectureTabs } from '../component/ArchitectureTabs.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
-import { ArchitectureTab } from '../model/Decision.ts'
+import { ArchitectureTab, type DecisionIssue } from '../model/Decision.ts'
 import { postBody } from '../model/postApi.ts'
-import { answerCardsOf, answerListOf, handoffIdsOf, pinnedOf } from '../model/decisionRules.ts'
+import { answerKindOf, handoffIdsOf } from '../model/decisionRules.ts'
 import { saveInterval, savedIntervalOf } from '../model/decisionRefresh.ts'
 import { DecisionScreenContext } from '../model/decisionScreen.ts'
 import { useLeaveGuard } from '../model/useLeaveGuard.ts'
 import { useNow } from '../model/useNow.ts'
 import { type DecisionBoard, BoardStatus, useDecisionIssues } from '../model/useDecisionIssues.ts'
 import { useDecisionDrafts } from '../model/useDecisionDrafts.ts'
+import { useAnswerCards } from '../model/useAnswerCards.ts'
 import { useDecisionWrites } from '../model/useDecisionWrites.ts'
 import { useRemote } from '../model/useRemote.ts'
 import './ArchitecturePage.css'
@@ -80,11 +81,10 @@ interface ArchitectureScreenProps {
 function ArchitectureScreen({ slug, title, tab }: ArchitectureScreenProps) {
   const [intervalMs, updateIntervalMs] = useState(savedIntervalOf)
   const handled = useRef(new Set<number>())
-  // The answers of the last render: a write marks its issue only when the issue was in the answer section at the time.
-  const answeringIds = useRef<ReadonlySet<number>>(new Set())
-  const markHandled = useCallback((issueId: number) => {
-    if (answeringIds.current.has(issueId)) {
-      handled.current.add(issueId)
+  // A write marks its issue only when the issue was in the answer section before the write.
+  const markHandled = useCallback((issue: DecisionIssue) => {
+    if (answerKindOf(issue) !== null) {
+      handled.current.add(issue.id)
     }
   }, [])
   const board = useDecisionIssues(slug, intervalMs)
@@ -92,15 +92,7 @@ function ArchitectureScreen({ slug, title, tab }: ArchitectureScreenProps) {
   const writes = useDecisionWrites({ slug, merge: board.merge, expire: board.expire, handled: markHandled })
   const now = useNow(NOW_EVERY_MS)
   const [expanded, updateExpanded] = useState<ReadonlySet<number>>(() => new Set())
-  const answering = answerListOf(board.issues)
-  answeringIds.current = new Set(answering.map((issue) => issue.id))
-  const openKey = [...drafts.openIssueIds].join(',')
-  const answeringKey = answering.map((issue) => issue.id).join(',')
-  const [pinned, updatePinned] = useState<ReadonlySet<number>>(() => new Set())
-  useEffect(() => {
-    updatePinned((prev) => pinnedOf(prev, new Set(idsOf(openKey)), new Set(idsOf(answeringKey))))
-  }, [openKey, answeringKey])
-  const cards = answerCardsOf(board.issues, pinned)
+  const { answering, cards } = useAnswerCards(board.issues, drafts.openIssueIds)
   const cardKey = cards.map((issue) => issue.id).join(',')
   const previousKey = useRef(cardKey)
   const originalTitle = useRef(document.title)

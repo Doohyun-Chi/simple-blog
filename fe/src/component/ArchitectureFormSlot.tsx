@@ -1,12 +1,10 @@
 import { Button, Field, TextArea } from 'design-system'
-import { useState } from 'react'
 import type { DecisionIssue } from '../model/Decision.ts'
 import type { DecisionWrite } from '../model/decisionApi.ts'
 import { useDecisionScreen } from '../model/decisionScreen.ts'
-import {
-  basisOf, conflictTextOf, FAILED_WRITE_TEXT, SIGNED_OUT_TEXT, textProblemOf,
-} from '../model/decisionRules.ts'
+import { basisOf } from '../model/decisionRules.ts'
 import type { Draft } from '../model/useDecisionDrafts.ts'
+import { useDraftSubmit } from '../model/useDraftSubmit.ts'
 import './ArchitectureFormSlot.css'
 
 /** What a form asks for and where its text goes. */
@@ -65,34 +63,7 @@ interface DraftFormProps {
 /** The text of an open form, with its validation, the reason a send failed, the conflict line, and its buttons. */
 function DraftForm({ draftKey, draft, issue, form }: DraftFormProps) {
   const { drafts } = useDecisionScreen()
-  const [attempted, updateAttempted] = useState(false)
-  const [sending, updateSending] = useState(false)
-  const [failure, updateFailure] = useState<string | null>(null)
-  // While a send is in flight the issue may already carry the reader's own change: that is no conflict.
-  const changedElsewhere = form.decisionBound && issue !== null && !sending && draft.basis !== basisOf(issue)
-  const conflict = changedElsewhere ? conflictTextOf(issue) : null
-  const problem = textProblemOf(draft.text, form.maxLength, form.emptyText)
-  const close = () => drafts.setDraft(draftKey, null)
-
-  const submit = async () => {
-    updateAttempted(true)
-    updateFailure(null)
-    if (problem !== null || conflict !== null || sending) {
-      return
-    }
-    updateSending(true)
-    const write = await form.onSubmit(draft.text)
-    updateSending(false)
-    if (write.state === 'saved') {
-      close()
-    } else if (write.state === 'failed') {
-      updateFailure(FAILED_WRITE_TEXT)
-    } else if (write.state === 'signedOut') {
-      updateFailure(SIGNED_OUT_TEXT)
-    }
-  }
-
-  const error = failure ?? (attempted ? problem : null)
+  const { error, conflict, sending, submit, close } = useDraftSubmit(draftKey, draft, issue, form)
   return (
     <div className="architecture-form">
       <Field label={form.label} hint={form.note} error={error ?? undefined}>
