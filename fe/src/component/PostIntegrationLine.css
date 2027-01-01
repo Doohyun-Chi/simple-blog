@@ -1,0 +1,17 @@
+.post-integration-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.75rem;
+  font-size: 0.9em;
+  color: var(--ds-color-text-secondary);
+}
+
+.post-integration-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--ds-color-text-body);
+  overflow-wrap: anywhere;
+}
+
