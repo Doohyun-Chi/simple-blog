@@ -6,7 +6,7 @@ import { ArchitectureTabs } from '../component/ArchitectureTabs.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import { ArchitectureTab } from '../model/Decision.ts'
 import { postBody } from '../model/postApi.ts'
-import { answerCardsOf, answerListOf, handoffIdsOf } from '../model/decisionRules.ts'
+import { answerCardsOf, answerListOf, handoffIdsOf, pinnedOf } from '../model/decisionRules.ts'
 import { saveInterval, savedIntervalOf } from '../model/decisionRefresh.ts'
 import { DecisionScreenContext } from '../model/decisionScreen.ts'
 import { useLeaveGuard } from '../model/useLeaveGuard.ts'
@@ -80,8 +80,12 @@ interface ArchitectureScreenProps {
 function ArchitectureScreen({ slug, title, tab }: ArchitectureScreenProps) {
   const [intervalMs, updateIntervalMs] = useState(savedIntervalOf)
   const handled = useRef(new Set<number>())
+  // The answers of the last render: a write marks its issue only when the issue was in the answer section at the time.
+  const answeringIds = useRef<ReadonlySet<number>>(new Set())
   const markHandled = useCallback((issueId: number) => {
-    handled.current.add(issueId)
+    if (answeringIds.current.has(issueId)) {
+      handled.current.add(issueId)
+    }
   }, [])
   const board = useDecisionIssues(slug, intervalMs)
   const drafts = useDecisionDrafts()
@@ -89,7 +93,14 @@ function ArchitectureScreen({ slug, title, tab }: ArchitectureScreenProps) {
   const now = useNow(NOW_EVERY_MS)
   const [expanded, updateExpanded] = useState<ReadonlySet<number>>(() => new Set())
   const answering = answerListOf(board.issues)
-  const cards = answerCardsOf(board.issues, drafts.openIssueIds)
+  answeringIds.current = new Set(answering.map((issue) => issue.id))
+  const openKey = [...drafts.openIssueIds].join(',')
+  const answeringKey = answering.map((issue) => issue.id).join(',')
+  const [pinned, updatePinned] = useState<ReadonlySet<number>>(() => new Set())
+  useEffect(() => {
+    updatePinned((prev) => pinnedOf(prev, new Set(idsOf(openKey)), new Set(idsOf(answeringKey))))
+  }, [openKey, answeringKey])
+  const cards = answerCardsOf(board.issues, pinned)
   const cardKey = cards.map((issue) => issue.id).join(',')
   const previousKey = useRef(cardKey)
   const originalTitle = useRef(document.title)

@@ -62,7 +62,9 @@ export function useDecisionWrites({ slug, merge, expire, handled }: WriteOptions
     if (write.state === 'saved' || write.state === 'conflict') {
       merge(write.issue)
     }
-    if (write.state === 'saved' && issueId !== NEW_ISSUE && key !== `opinion:${issueId}`) {
+    const savedHere = write.state === 'saved' && issueId !== NEW_ISSUE && key !== `opinion:${issueId}`
+    const refusedApproval = write.state === 'conflict' && key.startsWith('approve:')
+    if (savedHere || refusedApproval) {
       handled(issueId)
     }
     if (write.state === 'signedOut') {

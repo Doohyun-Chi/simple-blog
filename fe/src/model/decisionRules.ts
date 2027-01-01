@@ -253,6 +253,18 @@ export function answerCardsOf(issues: DecisionIssue[], pinned: ReadonlySet<numbe
   return [...answering, ...extra.sort((left, right) => left.id - right.id)]
 }
 
+/**
+ * The issues kept in the answer section because a form of theirs is open: one that was in it when its form opened,
+ * or that is in it while the form is open. An issue whose form opened in the full list does not move up.
+ */
+export function pinnedOf(
+  previous: ReadonlySet<number>,
+  open: ReadonlySet<number>,
+  answering: ReadonlySet<number>,
+): ReadonlySet<number> {
+  return new Set([...open].filter((issueId) => previous.has(issueId) || answering.has(issueId)))
+}
+
 /** The issues to open and focus after they left the answer section: only those this reader handled on the screen. */
 export function handoffIdsOf(left: number[], handled: ReadonlySet<number>): number[] {
   return left.filter((issueId) => handled.has(issueId))

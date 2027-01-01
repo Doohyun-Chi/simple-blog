@@ -68,7 +68,9 @@ function DraftForm({ draftKey, draft, issue, form }: DraftFormProps) {
   const [attempted, updateAttempted] = useState(false)
   const [sending, updateSending] = useState(false)
   const [failure, updateFailure] = useState<string | null>(null)
-  const conflict = form.decisionBound && issue !== null && draft.basis !== basisOf(issue) ? conflictTextOf(issue) : null
+  // While a send is in flight the issue may already carry the reader's own change: that is no conflict.
+  const changedElsewhere = form.decisionBound && issue !== null && !sending && draft.basis !== basisOf(issue)
+  const conflict = changedElsewhere ? conflictTextOf(issue) : null
   const problem = textProblemOf(draft.text, form.maxLength, form.emptyText)
   const close = () => drafts.setDraft(draftKey, null)
 
