@@ -58,6 +58,8 @@ export interface DecisionEventRecord {
 /** A question of the post with its thread and history (`DecisionIssue`). */
 export interface DecisionIssue {
   id: number
+  /** The number people see ("#1"), from 1 in each post; the id is what paths and requests take. */
+  number: number
   question: string
   authorKind: AuthorKind
   author: string | null

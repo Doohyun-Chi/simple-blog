@@ -18,7 +18,7 @@ export function ArchitectureAnswerCard({ issue }: ArchitectureAnswerCardProps) {
   return (
     <article className="architecture-answer" id={`issue-${issue.id}`} tabIndex={-1}>
       <header className="architecture-answer-head">
-        <span className="architecture-issue-number">#{issue.id}</span>
+        <span className="architecture-issue-number">#{issue.number}</span>
         <h3 className="architecture-question">{issue.question}</h3>
         {status !== null && <ArchitectureStatus {...status} />}
         <span className="architecture-waiting">{waitingLabelOf(waitingSinceOf(issue), now)}</span>

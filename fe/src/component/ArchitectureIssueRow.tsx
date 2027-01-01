@@ -32,7 +32,7 @@ export function ArchitectureIssueRow({ issue, expanded, answering, onToggle }: A
         <button type="button" id={`row-${issue.id}`} className="architecture-row-toggle" aria-expanded={open}
           aria-controls={`thread-${issue.id}`} disabled={answering} onClick={() => onToggle(issue.id)}>
           {open ? <IconChevronDown size="1em" aria-hidden="true" /> : <IconChevronRight size="1em" aria-hidden="true" />}
-          <span className="architecture-issue-number">#{issue.id}</span>
+          <span className="architecture-issue-number">#{issue.number}</span>
           <span className="architecture-row-question">{issue.question}</span>
         </button>
         <span className="architecture-row-meta">

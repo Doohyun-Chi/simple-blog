@@ -66,6 +66,8 @@ export interface WorklogRef {
   value: string | null
   decisionId: number | null
   issueId: number | null
+  /** The number of that issue, the one people see; null when the reference is not to a decision. */
+  issueNumber: number | null
   question: string | null
 }
 

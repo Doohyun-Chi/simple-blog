@@ -43,5 +43,5 @@ function RefLink({ slug, item }: RefLinkProps) {
   if (item.issueId === null) {
     return <span>{item.question}</span>
   }
-  return <a className="worklog-link" href={issueHrefOf(slug, item.issueId)}>#{item.issueId} {item.question}</a>
+  return <a className="worklog-link" href={issueHrefOf(slug, item.issueId)}>#{item.issueNumber} {item.question}</a>
 }
