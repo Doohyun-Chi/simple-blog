@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { scrollContainerOf } from './listPosition.ts'
 import type { TocEntry } from './useTableOfContents.ts'
 
 /** How far below the top of the view a heading still counts as having reached it, per fe/DESIGN.md. */
@@ -10,19 +11,29 @@ function lastReached(entries: TocEntry[], reached: (heading: HTMLElement) => boo
   return (passed.at(-1) ?? entries[0])?.element ?? null
 }
 
-/** The heading the reader is at: the last one that has reached the top of the view. Follows the scrolling while `active`. */
+/**
+ * The heading the reader is at: the last one that has reached the top of the view, which is the top of the element that scrolls
+ * the body (the reading area, below the header), not the window's. Follows the scrolling while `active`.
+ */
 export function useReaderHeading(entries: TocEntry[], active: boolean): HTMLElement | null {
   const [current, updateCurrent] = useState<HTMLElement | null>(null)
   useEffect(() => {
-    if (!active) {
+    const first = entries[0]?.element
+    if (!active || first === undefined) {
       return
     }
-    const read = () => updateCurrent(lastReached(entries, (heading) => heading.getBoundingClientRect().top <= REACH_PX))
+    const scroller = scrollContainerOf(first)
+    const read = () => {
+      const top = scroller.getBoundingClientRect().top
+      // A pixel of rounding is allowed: a heading the table of contents scrolled to lands exactly REACH_PX below the top.
+      updateCurrent(lastReached(entries, (heading) => heading.getBoundingClientRect().top - top <= REACH_PX + 1))
+    }
     read()
-    window.addEventListener('scroll', read, { passive: true })
+    // Scroll events of the body do not bubble up to the window, so they are caught on the way down, as BackToTop does.
+    document.addEventListener('scroll', read, { capture: true, passive: true })
     window.addEventListener('resize', read)
     return () => {
-      window.removeEventListener('scroll', read)
+      document.removeEventListener('scroll', read, { capture: true })
       window.removeEventListener('resize', read)
     }
   }, [entries, active])

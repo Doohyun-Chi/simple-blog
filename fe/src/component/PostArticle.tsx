@@ -1,5 +1,5 @@
 import { IconEdit, IconTemplate } from '@tabler/icons-react'
-import { type ComponentProps, type MouseEvent, type ReactNode, useMemo, useState } from 'react'
+import { type ComponentProps, type MouseEvent, type ReactNode, useMemo } from 'react'
 import Markdown, { type ExtraProps } from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
 import rehypeRaw from 'rehype-raw'
@@ -9,6 +9,7 @@ import { mermaidSourceOf } from '../model/mermaid.ts'
 import { headingOfLink } from '../model/postLink.ts'
 import { isClassicContent, type PostBody, shortDayOf, shownDateOf } from '../model/Post.ts'
 import { useInView } from '../model/useInView.ts'
+import { useTocPanel } from '../model/useTocPanel.ts'
 import { hintOf, Hotkeys, useHotkeys } from '../model/hotkeys.ts'
 import { useReaderHeading } from '../model/useCurrentHeading.ts'
 import { entryOfHeading, scrollToEntry, type TocEntry, useHashedHeading, useTableOfContents } from '../model/useTableOfContents.ts'
@@ -104,15 +105,16 @@ export function PostArticle({
   const { readBody, entries } = useTableOfContents()
   useHashedHeading(entries)
   const { watch, inView } = useInView()
-  const [tocOpen, updateTocOpen] = useState(false)
-  const current = useReaderHeading(entries, tocOpen)
+  const tocPanel = useTocPanel('.post-toc-toggle')
+  const current = useReaderHeading(entries, tocPanel.open)
   useHotkeys([
-    [Hotkeys.TOC, () => entries.length > 0 && updateTocOpen((was) => !was)],
+    [Hotkeys.TOC, () => entries.length > 0 && tocPanel.toggle()],
     [Hotkeys.TOGGLE_VIEW, () => editHref !== undefined && window.location.assign(editHref)],
   ])
   const components = useMemo(() => ({ ...ARTICLE_COMPONENTS, a: articleLinkOf(entries) }), [entries])
   const toc = (docked: boolean) => (
-    <PostToc entries={entries} open={tocOpen} onToggle={updateTocOpen} docked={docked} current={current} editHref={editHref} />
+    <PostToc entries={entries} open={tocPanel.open} onToggle={tocPanel.setOpen} docked={docked} current={current} editHref={editHref}
+      focus={tocPanel.focus} />
   )
   return (
     <article className="post-article">
