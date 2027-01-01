@@ -7,8 +7,8 @@ info:
     follows the URL class `/mcp/v{N}/{URI}` of CLAUDE.md and the MCP Streamable HTTP transport, in its simplest form:
     one endpoint that answers every JSON-RPC 2.0 message with a plain JSON response, with no session and no server
     sent event stream. The tools read and write posts and templates, read the source of an image, read and reply to
-    comments, and record architecture decisions and the worklog of the work on them. Deleting, the bookshelf and uploading media are left for later
-    versions.
+    comments, and record architecture decisions and the worklog
+    of the work on them. Deleting, the bookshelf and uploading media are left for later versions.
 
 
     Who is calling. A client holds the MCP access key of a user (tb_user_setting.mcp_access_key, shown on the
@@ -202,8 +202,9 @@ paths:
         told the agent (`HUMAN`). The entry, its usage and its references are saved together. Refused: a worklog that is not
         OPEN; an end that is not after the start, or more than 60 seconds ahead of the server's clock; an AGENT entry that
         overlaps an AGENT entry of the same `sessionId` in the worklog (touching ends do not overlap), so a retry does not
-        count tokens twice; `activeSeconds` above the length of the interval; and a DECISION reference to no decision of the
-        post. Work done before the worklog was opened is accepted. AGENT requires `sessionId`, `activeSeconds` and `usage`;
+        count tokens twice; `activeSeconds` above the length of the interval; a COMMIT reference that is not a hex hash, or a PR
+        reference that is not an https:// URL; and a DECISION reference to no decision of the post. Work done before the worklog
+        was opened is accepted. AGENT requires `sessionId`, `activeSeconds` and `usage`;
         HUMAN takes none of them, and its `agentName` is the recording agent's. It answers `WorkRecorded`.
 
         - `read_worklog` (`ReadWorklogArguments`): one worklog with its timeline, its totals, the per-agent times and tokens and,
@@ -215,7 +216,8 @@ paths:
         computes the gaps again and makes the STALLED entries (see `Worklog.gaps` of apispec.yaml). `gapReasons` gives the
         reason of a gap, matched by its start and end as `read_worklog` answered them; one that matches no gap, for example
         because work was recorded since, or a second one for the same gap, refuses the call. A gap in which a decision was
-        PENDING is DECISION whatever is given. An already completed worklog refuses the call. It answers `Worklog`.
+        PENDING is DECISION whatever is given. A decision waited for a person from its CREATE event with the status PENDING until
+        its next event, or until now when it has none; events without a stored status do not count. An already completed worklog refuses the call. It answers `Worklog`.
 
         Sections. A section is an ATX heading line of the content (`#` to `######`, a space, the text) and every line
         after it up to the next heading of the same or a higher level (as many `#` or fewer), or the end of the content;
@@ -2203,7 +2205,7 @@ components:
                 minLength: 1
                 maxLength: 500
                 pattern: '\S'
-                description: The commit hash or the pull request URL; for COMMIT and PR only, and required there.
+                description: For COMMIT and PR only, required there. A hex hash of 7 to 64 characters, or an https:// URL.
               decisionId:
                 type: integer
                 format: int64

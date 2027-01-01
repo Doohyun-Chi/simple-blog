@@ -5512,6 +5512,7 @@ components:
         - completedDate
         - completedChannel
         - completedBy
+        - entryCount
         - totals
       properties:
         id:
@@ -5542,12 +5543,18 @@ components:
             - string
             - 'null'
           description: The nick name of who decided the completion; null while OPEN or when none is set.
+        entryCount:
+          type: integer
+          minimum: 0
+          description: >
+            The number of its entries. Entries are only added, so a screen that polls the list reads a worklog again when this or
+            its status changed.
         totals:
           $ref: '#/components/schemas/WorklogTotals'
     WorklogTotals:
       type: object
       description: >
-        Computed at each read while OPEN; those of a completed worklog do not change.
+        While OPEN, the values so far, computed at each read; those of a completed worklog do not change.
       required:
         - totalSeconds
         - workedSeconds
@@ -5711,6 +5718,8 @@ components:
         - kind
         - value
         - decisionId
+        - issueId
+        - question
       properties:
         kind:
           $ref: '#/components/schemas/WorklogRefKind'
@@ -5718,13 +5727,25 @@ components:
           type:
             - string
             - 'null'
-          description: The commit hash or the URL; null for DECISION.
+          description: >
+            For COMMIT a hex hash of 7 to 64 characters, for PR an https:// URL, both checked when recorded; null for DECISION.
         decisionId:
           type:
             - integer
             - 'null'
           format: int64
           description: For DECISION only, otherwise null.
+        issueId:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: The issue of the decision; for DECISION only, otherwise null.
+        question:
+          type:
+            - string
+            - 'null'
+          description: The question of that issue; for DECISION only, otherwise null.
     WorklogAgent:
       type: object
       required:
@@ -5755,7 +5776,7 @@ components:
         - startedDate
         - endedDate
         - reason
-        - decisionIds
+        - refs
       properties:
         startedDate:
           type: string
@@ -5767,13 +5788,14 @@ components:
           oneOf:
             - $ref: '#/components/schemas/StallReason'
             - type: 'null'
-          description: DECISION when a decision was PENDING during it, otherwise null.
-        decisionIds:
+          description: >
+            DECISION when a decision was PENDING during it, otherwise null. A decision waited for a person from its CREATE event with
+            the status PENDING until its next event, or until now when it has none; events without a stored status do not count.
+        refs:
           type: array
           items:
-            type: integer
-            format: int64
-          description: The decisions PENDING during it.
+            $ref: '#/components/schemas/WorklogRef'
+          description: One reference of kind DECISION per decision PENDING during it; empty when there is none.
     WorklogStatusInput:
       type: object
       required:
