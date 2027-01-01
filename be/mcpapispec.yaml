@@ -217,7 +217,8 @@ paths:
         reason of a gap, matched by its start and end as `read_worklog` answered them; one that matches no gap, for example
         because work was recorded since, or a second one for the same gap, refuses the call. A gap in which a decision was
         PENDING is DECISION whatever is given. A decision waited for a person from its CREATE event with the status PENDING until
-        its next event, or until now when it has none; events without a stored status do not count. An already completed worklog refuses the call. It answers `Worklog`.
+        its next event, or until now when it has none; events without a stored status do not count. An already
+        completed worklog refuses the call. It answers `Worklog`.
 
         Sections. A section is an ATX heading line of the content (`#` to `######`, a space, the text) and every line
         after it up to the next heading of the same or a higher level (as many `#` or fewer), or the end of the content;
