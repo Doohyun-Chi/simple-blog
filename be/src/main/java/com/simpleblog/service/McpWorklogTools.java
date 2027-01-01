@@ -160,10 +160,20 @@ public class McpWorklogTools {
 		}
 		return rows.valueStream().map((row) -> {
 			McpArguments fields = new McpArguments(row);
-			return new GapReasonInput(timeOf(fields.requiredText(WorklogArgument.STARTED_DATE), "startedDate"),
-					timeOf(fields.requiredText(WorklogArgument.ENDED_DATE), "endedDate"),
+			return new GapReasonInput(gapTimeOf(fields.requiredText(WorklogArgument.STARTED_DATE), "startedDate"),
+					gapTimeOf(fields.requiredText(WorklogArgument.ENDED_DATE), "endedDate"),
 					enumOf(StallReason.class, fields.requiredText(WorklogArgument.REASON), "reason"));
 		}).toList();
+	}
+
+	/** A gap's time as a worklog answers it, which has no offset; one with an offset is read too. */
+	private static LocalDateTime gapTimeOf(String text, String field) {
+		try {
+			return WorklogTimes.kstOrLocal(text);
+		}
+		catch (DateTimeParseException ex) {
+			throw new InvalidWorklogException(field + " must be a date-time");
+		}
 	}
 
 	private static LocalDateTime timeOf(String text, String field) {

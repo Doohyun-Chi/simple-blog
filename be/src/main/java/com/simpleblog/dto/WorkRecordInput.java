@@ -12,4 +12,10 @@ import com.simpleblog.entity.WorklogStage;
  */
 public record WorkRecordInput(WorklogEntryKind kind, WorklogStage stage, String summary, String agentName, LocalDateTime start,
 		LocalDateTime end, String sessionId, Long activeSeconds, List<WorkUsageInput> usage, List<WorkRefInput> refs) {
+
+	/** The session without its surrounding spaces. */
+	public WorkRecordInput {
+		sessionId = sessionId == null ? null : sessionId.strip();
+	}
+
 }

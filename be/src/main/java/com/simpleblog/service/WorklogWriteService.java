@@ -125,16 +125,11 @@ public class WorklogWriteService {
 		WorkedInterval work = new WorkedInterval(input.stage(), summary, agentName, span.start(), span.end());
 		WorklogEntry entry = input.kind() == WorklogEntryKind.AGENT
 				? WorklogEntry.agent(worklog.id(), work, actor.userId(), input.sessionId(), input.activeSeconds(), now)
-				: WorklogEntry.human(worklog.id(), recordedBy(work, actor), actor.userId(), now);
+				: WorklogEntry.human(worklog.id(), work, actor.userId(), now);
 		WorklogEntry saved = this.entries.save(entry);
 		saveUsage(saved.id(), input.usage());
 		saveRefs(saved.id(), input.refs());
 		return new WorkRecordedView(worklog.id(), saved.id());
-	}
-
-	/** A HUMAN entry is recorded by the agent of the key: the name of the recording agent, not the one given. */
-	private static WorkedInterval recordedBy(WorkedInterval work, DecisionActor actor) {
-		return new WorkedInterval(work.stage(), work.summary(), actor.agentName(), work.start(), work.end());
 	}
 
 	private void requireNoOverlap(long worklogId, WorkRecordInput input, WorklogSpan span) {

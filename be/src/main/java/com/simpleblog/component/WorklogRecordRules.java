@@ -24,6 +24,10 @@ public final class WorklogRecordRules {
 
 	public static final int MAX_REFS = 50;
 
+	public static final int MAX_SESSION = 100;
+
+	public static final int MAX_VALUE = 500;
+
 	private static final Pattern COMMIT = Pattern.compile("[0-9a-fA-F]{7,64}");
 
 	private WorklogRecordRules() {
@@ -56,6 +60,9 @@ public final class WorklogRecordRules {
 	private static void requireAgent(WorkRecordInput input) {
 		if (input.sessionId() == null || input.activeSeconds() == null || input.usage() == null || input.usage().isEmpty()) {
 			throw new InvalidWorklogException("an AGENT entry needs sessionId, activeSeconds and usage");
+		}
+		if (input.sessionId().isEmpty() || input.sessionId().length() > MAX_SESSION) {
+			throw new InvalidWorklogException("sessionId must be 1 to 100 characters");
 		}
 		checkUsage(input.usage());
 	}
@@ -106,6 +113,9 @@ public final class WorklogRecordRules {
 	private static void requireValue(WorkRefInput ref) {
 		if (ref.decisionId() != null || ref.value() == null) {
 			throw new InvalidWorklogException("a COMMIT or PR reference needs value, and no decisionId");
+		}
+		if (ref.value().isEmpty() || ref.value().length() > MAX_VALUE) {
+			throw new InvalidWorklogException("value must be 1 to 500 characters");
 		}
 		if (ref.kind() == WorklogRefKind.COMMIT && !COMMIT.matcher(ref.value()).matches()) {
 			throw new InvalidWorklogException("a COMMIT must be a hex hash of 7 to 64 characters");

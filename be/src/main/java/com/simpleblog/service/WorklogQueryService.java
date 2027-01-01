@@ -14,7 +14,6 @@ import com.simpleblog.dto.WorklogListView;
 import com.simpleblog.dto.WorklogView;
 import com.simpleblog.entity.Worklog;
 import com.simpleblog.entity.WorklogEntry;
-import com.simpleblog.entity.WorklogStatus;
 import com.simpleblog.exception.DecisionNotFoundException;
 import com.simpleblog.repository.WorklogEntryRepository;
 import com.simpleblog.repository.WorklogRepository;
@@ -63,12 +62,6 @@ public class WorklogQueryService {
 			.orElseThrow(DecisionNotFoundException::new);
 		List<WorklogEntry> list = this.views.entriesOf(worklog);
 		return this.views.viewOf(worklog, list, this.views.nicksOfDetail(worklog, list), now());
-	}
-
-	/** The number of OPEN worklogs of the post: 1 or 0. The caller has already checked the rights. */
-	@Transactional(readOnly = true)
-	public long openCountOf(long postId) {
-		return this.worklogs.countByPostIdAndStatus(postId, WorklogStatus.OPEN);
 	}
 
 	private LocalDateTime now() {

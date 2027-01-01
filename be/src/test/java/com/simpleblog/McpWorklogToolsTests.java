@@ -6,6 +6,8 @@ import static org.hamcrest.Matchers.containsString;
 
 import java.util.regex.Matcher;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.simpleblog.service.UserService;
 import com.simpleblog.service.UserSettingService;
 import org.junit.jupiter.api.BeforeEach;
@@ -48,6 +50,9 @@ class McpWorklogToolsTests {
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private ObjectMapper mapper;
 
 	private McpTestClient owner;
 
@@ -151,6 +156,43 @@ class McpWorklogToolsTests {
 		complete(worklog, "[" + gap + "\"CHECK\"}, " + gap + "\"REVIEW\"}]")
 			.andExpect(jsonPath("$.result.isError").value(true))
 			.andExpect(jsonPath("$.result.content[0].text").value(containsString("two reasons")));
+	}
+
+	@Test
+	void aGapFromReadWorklogGoesBackUnchangedIntoGapReasons() throws Exception {
+		long worklog = openedId("Design");
+		record(worklog, "AGENT", "s1", "2026-06-01T09:00:00+09:00", "2026-06-01T09:10:00+09:00");
+		record(worklog, "AGENT", "s1", "2026-06-01T09:20:00+09:00", "2026-06-01T09:30:00+09:00");
+		String body = this.owner.call("read_worklog", "{" + String.format(WORKLOG, worklog) + "}")
+			.andReturn().getResponse().getContentAsString();
+		JsonNode gap = this.mapper.readTree(body).path("result").path("structuredContent").path("gaps").get(0);
+		String reason = "{\"startedDate\": \"" + gap.get("startedDate").asString() + "\", \"endedDate\": \""
+				+ gap.get("endedDate").asString() + "\", \"reason\": \"CHECK\"}";
+		complete(worklog, "[" + reason + "]").andExpect(jsonPath("$.result.isError").value(false));
+	}
+
+	@Test
+	void aBlankOrTooLongSessionIdAndAnOverlongValueAreRefused() throws Exception {
+		long worklog = openedId("Design");
+		record(worklog, "AGENT", "   ", "2026-06-01T09:00:00+09:00", "2026-06-01T09:10:00+09:00")
+			.andExpect(jsonPath("$.result.isError").value(true));
+		record(worklog, "AGENT", "s".repeat(101), "2026-06-01T09:00:00+09:00", "2026-06-01T09:10:00+09:00")
+			.andExpect(jsonPath("$.result.isError").value(true));
+		recordWithRefs(worklog, "[{\"kind\": \"PR\", \"value\": \"https://x.example/" + "a".repeat(490) + "\"}]")
+			.andExpect(jsonPath("$.result.isError").value(true));
+	}
+
+	@Test
+	void modelsThatDifferOnlyInSpacesAreTheSameModel() throws Exception {
+		long worklog = openedId("Design");
+		String row = "{\"model\": \"%s\", \"callCount\": 1, \"outputTokens\": 1, \"cacheReadTokens\": 0,"
+				+ " \"cacheWriteTokens\": 0, \"uncachedInputTokens\": 1}";
+		this.owner.call("record_work", "{" + String.format(WORKLOG, worklog) + ", \"kind\": \"AGENT\", \"stage\": \"BE\","
+				+ " \"summary\": \"did it\", \"startedDate\": \"2026-06-01T09:00:00+09:00\","
+				+ " \"endedDate\": \"2026-06-01T09:10:00+09:00\", \"agentName\": \"architect\", \"sessionId\": \"s1\","
+				+ " \"activeSeconds\": 300, \"usage\": [" + String.format(row, "a") + ", " + String.format(row, "a ") + "]}")
+			.andExpect(jsonPath("$.result.isError").value(true))
+			.andExpect(jsonPath("$.result.content[0].text").value(containsString("given twice")));
 	}
 
 	@Test

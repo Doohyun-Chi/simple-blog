@@ -795,13 +795,11 @@
             "properties": {
               "startedDate": {
                 "type": "string",
-                "format": "date-time",
-                "description": "The start of the gap."
+                "description": "The start of the gap, as read_worklog answered it. A value without an offset is KST."
               },
               "endedDate": {
                 "type": "string",
-                "format": "date-time",
-                "description": "The end of the gap."
+                "description": "The end of the gap, as read_worklog answered it. A value without an offset is KST."
               },
               "reason": {
                 "type": "string",
