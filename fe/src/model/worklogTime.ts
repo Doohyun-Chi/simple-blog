@@ -71,7 +71,7 @@ export interface StallPart {
   seconds: number
 }
 
-/** The stalled time by reason, longest first; the time under 2 minutes is the last part. Zero parts are left out. */
+/** The stalled time by reason, longest first; the short stops under 2 minutes, labelled 짧은 멈춤, are the last part. Zero parts are left out. */
 export function stallPartsOf(worklog: Worklog): StallPart[] {
   const byReason = new Map<string, number>()
   for (const entry of worklog.entries) {
@@ -83,7 +83,7 @@ export function stallPartsOf(worklog: Worklog): StallPart[] {
   const parts = [...byReason.entries()]
     .map(([label, seconds]) => ({ label, seconds }))
     .sort((left, right) => right.seconds - left.seconds)
-  return [...parts, { label: '2분 미만', seconds: shortStallSecondsOf(worklog) }].filter((part) => part.seconds > 0)
+  return [...parts, { label: '짧은 멈춤', seconds: shortStallSecondsOf(worklog) }].filter((part) => part.seconds > 0)
 }
 
 /** A stalled part as text, such as `확인 대기 1시간 10분`. */
