@@ -4,7 +4,7 @@
 }
 
 /* In the title row, as tall as the like box (22.5px) and its icon 1.4em, so it looks like the 목차 and the bookmark beside it. */
-.post-history .ds-button {
+.post-history > .ds-button {
   width: 22.5px;
   height: 22.5px;
 

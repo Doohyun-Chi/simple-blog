@@ -2,20 +2,6 @@
  * In the date line, at its right end, with the discussion button and the like box after it. Only the first item of that
  * right-hand group pushes to the right end; the rest sit right beside it.
  */
-/*
- * The 목차 button as tall as the like box beside it (22.5px, the date line's box), with its icon at 1.5em, the size that makes it look
- * like the bookmark star and the history icon beside it.
- */
-.post-toc-docked .post-toc-toggle {
-  width: 22.5px;
-  height: 22.5px;
-
-  & svg {
-    width: 1.5em;
-    height: 1.5em;
-  }
-}
-
 .post-toc-docked {
   margin-left: auto;
 
@@ -27,6 +13,20 @@
   /* No discussion button yet (threads not loaded), so no extra gap before the like box. */
   & ~ .post-article-discussion:empty {
     display: none;
+  }
+}
+
+/*
+ * The 목차 button as tall as the like box beside it (22.5px, the date line's box), with its icon at 1.5em, the size that makes it look
+ * like the bookmark star and the history icon beside it.
+ */
+.post-toc-docked .post-toc-toggle {
+  width: 22.5px;
+  height: 22.5px;
+
+  & svg {
+    width: 1.5em;
+    height: 1.5em;
   }
 }
 
