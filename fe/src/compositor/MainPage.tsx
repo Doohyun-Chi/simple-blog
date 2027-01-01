@@ -14,6 +14,7 @@ import type { PostSummary } from '../model/Post.ts'
 import {
   currentContentSlug, currentQuery, hasAside, type Route, routeOf, showsAsideAd, showsSideAd,
 } from '../model/route.ts'
+import { scrollsAtEdgeOf } from '../model/contentLayout.ts'
 import { FEED_AD_MEDIA, SIDE_AD_MEDIA } from '../model/adsense.ts'
 import { useMatchesMedia } from '../model/useMatchesMedia.ts'
 import { useFirstVisitRedirect } from '../model/useFirstVisitRedirect.ts'
@@ -157,7 +158,7 @@ export function MainPage() {
           currentQuery={currentQuery(route)}
           loginFailure={session.status === 'anonymous' ? session.failure : null}
         />
-        <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)}>
+        <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)} flush={scrollsAtEdgeOf(route)}>
           <RouteContent key={replays} route={route} {...context} />
         </Contents>
         <Footer />
