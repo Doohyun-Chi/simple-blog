@@ -28,7 +28,7 @@
   {
     "name": "read_post",
     "title": "Read a post",
-    "description": "Reads one post or page by its slug, with its Markdown content and a simplified XML of each draw.io diagram it shows.",
+    "description": "Reads one post or page by its slug, with its Markdown content and a simplified XML of each draw.io diagram it shows. It also carries integrations, which tells whether the post is an architecture document, only when the key's user may update its body.",
     "inputSchema": {
       "type": "object",
       "required": ["slug"],
@@ -62,7 +62,8 @@
         "title": { "type": "string", "minLength": 1, "maxLength": 130, "description": "The title." },
         "slug": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[A-Za-z0-9-]+$", "description": "The unique URL name." },
         "content": { "type": "string", "description": "The Markdown of the post." },
-        "hashTags": { "type": "string", "maxLength": 200, "description": "The hash tags separated by commas, without #." }
+        "hashTags": { "type": "string", "maxLength": 200, "description": "The hash tags separated by commas, without #." },
+        "integrations": { "type": "array", "items": { "type": "string", "enum": ["ARCHITECTURE"] }, "description": "The integrations of the post; ARCHITECTURE for an architecture document. Left out or empty, the post has none." }
       }
     },
     "annotations": { "readOnlyHint": false, "destructiveHint": false }
@@ -88,7 +89,7 @@
   {
     "name": "list_templates",
     "title": "List templates",
-    "description": "Lists the templates the key's user may write from: their own, then the published ones of others. Each has its title and slug patterns and the title and slug a post started from it today would get (startTitle, startSlug; null without a pattern). Read one with read_post by its slug.",
+    "description": "Lists the templates the key's user may write from: their own, then the published ones of others. Each has its title and slug patterns and the title and slug a post started from it today would get (startTitle, startSlug; null without a pattern), and its integrations, which a post started from it gets. Read one with read_post by its slug.",
     "inputSchema": { "type": "object", "properties": {} },
     "annotations": { "readOnlyHint": true }
   },
