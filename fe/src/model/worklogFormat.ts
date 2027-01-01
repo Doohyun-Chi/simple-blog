@@ -1,3 +1,5 @@
+import { withoutTrailing } from './edgeCharacters.ts'
+
 /** Korean, as the screen shows a duration: `1시간 10분`, `25분`, and `1분 미만` below a minute. */
 export function durationTextOf(seconds: number): string {
   if (seconds === 0) {
@@ -19,9 +21,13 @@ export function countTextOf(value: number): string {
   return value.toLocaleString('en-US')
 }
 
-/** Drops a trailing `.0` or `.00`, so `1.0만` reads `1만`. */
+/** Drops the zeros after a decimal point and the point itself, so `1.0만` reads `1만`; a whole number is left as it is. */
 function trimmedOf(value: string): string {
-  return value.replace(/\.?0+$/, '')
+  if (!value.includes('.')) {
+    return value
+  }
+  const trimmed = withoutTrailing(value, '0')
+  return trimmed.endsWith('.') ? trimmed.slice(0, -1) : trimmed
 }
 
 /**

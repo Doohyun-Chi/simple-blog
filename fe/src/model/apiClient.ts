@@ -1,8 +1,10 @@
+import { withoutTrailing } from './edgeCharacters.ts'
+
 /**
  * Every backend call goes through here, so the per-environment backend endpoint is resolved in one place.
  * The endpoint comes from `VITE_API_BASE_URL` in the `.env.<mode>` files; see `.env.development` and `.env.production`.
  */
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
+const API_BASE_URL = withoutTrailing(import.meta.env.VITE_API_BASE_URL ?? '', '/')
 
 /** Resolves an API path such as `/public/api/v1/posts` against the configured backend endpoint. */
 export function apiUrl(path: string): string {

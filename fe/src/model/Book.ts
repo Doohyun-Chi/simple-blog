@@ -1,5 +1,6 @@
 import { ApiError } from './apiClient.ts'
 import { cleanSlug } from 'design-system'
+import { withoutLeading, withoutTrailing } from './edgeCharacters.ts'
 
 /** Mirrors `Book` in be/bookapispec.yaml. The dates are `yyyy-MM-dd`. */
 export interface Book {
@@ -109,8 +110,8 @@ export function readingPeriodOf(start: string, complete: string | null, today: s
 
 /** The slug offered for the review of the book: the prefix and the title's letters and digits, or the book's id when the title has none (Korean). */
 export function reviewSlugOf(book: Pick<Book, 'id' | 'title'>): string {
-  const words = cleanSlug(book.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')).replace(/^-+|-+$/g, '')
-  const base = words.slice(0, REVIEW_SLUG_TITLE_MAX_LENGTH).replace(/-+$/, '')
+  const words = withoutTrailing(withoutLeading(cleanSlug(book.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')), '-'), '-')
+  const base = withoutTrailing(words.slice(0, REVIEW_SLUG_TITLE_MAX_LENGTH), '-')
   return `${REVIEW_SLUG_PREFIX}${base === '' ? `book-${book.id}` : base}`
 }
 

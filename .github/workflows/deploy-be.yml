@@ -40,7 +40,7 @@ jobs:
           test -n "$JAR" || { echo "boot jar not found" >&2; exit 1; }
           cp "$JAR" app.jar
 
-      - uses: aws-actions/configure-aws-credentials@v6
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ap-northeast-2

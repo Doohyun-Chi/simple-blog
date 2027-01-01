@@ -75,15 +75,15 @@ function IdleIntervalField({ value, onEdit }: { value: string; onEdit: (value: s
 }
 
 /** The MCP access key, read only, with copying it and replacing it (Revoke). The replaced key is kept by the server. */
-function AccessKeyField({ accessKey, busy, onRevoke }: { accessKey: string | null; busy: boolean; onRevoke: () => void }) {
-  const { copied, copy } = useCopyToClipboard(accessKey ?? '')
+function AccessKeyField({ mcpKey, busy, onRevoke }: { mcpKey: string | null; busy: boolean; onRevoke: () => void }) {
+  const { copied, copy } = useCopyToClipboard(mcpKey ?? '')
   return (
     <Field label="MCP 조회키">
       <FieldRow>
-        <TextInput mono readOnly name="mcp-access-key" aria-label="MCP 조회키" value={accessKey ?? ''} placeholder="아직 발급되지 않았습니다." />
-        <Button icon={copied ? IconCheck : IconCopy} disabled={accessKey === null} onClick={copy}>{copied ? '복사됨' : '복사'}</Button>
-        <Button variant={accessKey === null ? 'secondary' : 'danger'} disabled={busy} onClick={onRevoke}>
-          {accessKey === null ? '발급' : 'Revoke'}
+        <TextInput mono readOnly name="mcp-access-key" aria-label="MCP 조회키" value={mcpKey ?? ''} placeholder="아직 발급되지 않았습니다." />
+        <Button icon={copied ? IconCheck : IconCopy} disabled={mcpKey === null} onClick={copy}>{copied ? '복사됨' : '복사'}</Button>
+        <Button variant={mcpKey === null ? 'secondary' : 'danger'} disabled={busy} onClick={onRevoke}>
+          {mcpKey === null ? '발급' : 'Revoke'}
         </Button>
       </FieldRow>
     </Field>
@@ -105,7 +105,7 @@ export function UserSettingForm({ setting, onSaved, onBack, onSignedOut }: UserS
       <LinkFields name="working" label="이력 설명 페이지 (working)" text={fields.workingName} slug={fields.workingSlug}
         onText={(workingName) => edit({ workingName })} onSlug={(workingSlug) => edit({ workingSlug })} />
       <IdleIntervalField value={fields.idleInterval} onEdit={(idleInterval) => edit({ idleInterval })} />
-      <AccessKeyField accessKey={form.accessKey} busy={form.busy} onRevoke={() => void form.renewKey(() => confirm(REVOKE_QUESTION, { danger: true }))} />
+      <AccessKeyField mcpKey={form.accessKey} busy={form.busy} onRevoke={() => void form.renewKey(() => confirm(REVOKE_QUESTION, { danger: true }))} />
       {form.failure !== null && <Text variant="small" tone="danger" role="alert">{form.failure}</Text>}
       <div className="user-setting-actions">
         <Button icon={IconLogout} className="user-setting-sign-out" disabled={form.busy} onClick={() => void form.signOut()}>로그아웃</Button>

@@ -24,10 +24,10 @@ function addedOf(sum: UsageTotals, item: UsageTotals): UsageTotals {
 
 /** The sum of the usage of each model: the row an agent shows for all its models. */
 export function usageTotalsOf(usage: readonly WorklogUsage[]): UsageTotals {
-  return usage.reduce<UsageTotals>(addedOf, EMPTY)
+  return usage.reduce<UsageTotals>((sum, item) => addedOf(sum, item), EMPTY)
 }
 
 /** The sum of several totals, such as the agents' rows for the row that adds them all up. */
 export function sumOf(rows: readonly UsageTotals[]): UsageTotals {
-  return rows.reduce<UsageTotals>(addedOf, EMPTY)
+  return rows.reduce<UsageTotals>((sum, item) => addedOf(sum, item), EMPTY)
 }
