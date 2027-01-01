@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS TB_DECISION_EVENT (
   ISSUE_ID BIGINT UNSIGNED NOT NULL COMMENT 'the question the event belongs to',
   DECISION_ID BIGINT UNSIGNED NULL COMMENT 'the decision or opinion handled; null for the raising of the issue',
   ACTION VARCHAR(10) NOT NULL COMMENT 'CREATE, APPROVE, REVOKE, APPLY or SYNC',
+  STATUS VARCHAR(10) NULL COMMENT 'the status of the decision right after this event; null for the raising of an issue',
   CHANNEL VARCHAR(10) NOT NULL COMMENT 'WEB, CONSOLE or MCP',
   ACTOR_KIND VARCHAR(10) NOT NULL COMMENT 'USER or AGENT; USER for CONSOLE',
   ACTOR_ID BIGINT UNSIGNED NOT NULL COMMENT 'the user, or the owner of the MCP key',

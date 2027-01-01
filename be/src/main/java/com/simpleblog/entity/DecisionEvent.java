@@ -32,6 +32,10 @@ public class DecisionEvent {
 	@Column(name = "ACTION", length = 10, nullable = false)
 	private DecisionAction action;
 
+	/** The status of the decision right after this event; null for the raising of an issue. */
+	@Column(name = "STATUS", length = 10)
+	private DecisionStatus status;
+
 	@Column(name = "CHANNEL", length = 10, nullable = false)
 	private DecisionChannel channel;
 
@@ -50,12 +54,17 @@ public class DecisionEvent {
 	protected DecisionEvent() {
 	}
 
-	/** An event of the issue, about {@code decisionId} (null for the raising of the issue), recorded by the actor at {@code now}. */
-	public static DecisionEvent of(long issueId, Long decisionId, DecisionAction action, DecisionActor actor, LocalDateTime now) {
+	/**
+	 * An event of the issue, about {@code decisionId} (null for the raising of the issue), recorded by the actor at {@code now}.
+	 * {@code status} is the status of the decision right after the event; null for the raising of the issue.
+	 */
+	public static DecisionEvent of(long issueId, Long decisionId, DecisionAction action, DecisionStatus status, DecisionActor actor,
+			LocalDateTime now) {
 		DecisionEvent event = new DecisionEvent();
 		event.issueId = issueId;
 		event.decisionId = decisionId;
 		event.action = action;
+		event.status = status;
 		event.channel = actor.channel();
 		event.actorKind = actor.kind();
 		event.actorId = actor.userId();
@@ -78,6 +87,11 @@ public class DecisionEvent {
 
 	public DecisionAction action() {
 		return this.action;
+	}
+
+	/** The status of the decision right after this event; null for the raising of an issue. */
+	public DecisionStatus status() {
+		return this.status;
 	}
 
 	public DecisionChannel channel() {

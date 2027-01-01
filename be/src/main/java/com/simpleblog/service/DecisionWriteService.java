@@ -71,7 +71,7 @@ public class DecisionWriteService {
 		Post post = this.access.lockedWritablePost(postId, actor.userId());
 		String text = DecisionDrafts.requiredText(question, "question", QUESTION_MAX);
 		DecisionIssue issue = this.issues.save(DecisionIssue.raise(post.id(), post.title(), text, actor, now()));
-		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), null, DecisionAction.CREATE, actor, now()));
+		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), null, DecisionAction.CREATE, null, actor, now()));
 		return new DecisionWriteView(issue.id(), null, null, event.id());
 	}
 
@@ -89,7 +89,7 @@ public class DecisionWriteService {
 			requireNoLive(issue, rows);
 		}
 		Decision saved = this.decisions.save(Decision.of(issueId, row, actor, now()));
-		DecisionEvent event = this.events.save(DecisionEvent.of(issueId, saved.id(), DecisionAction.CREATE, actor, now()));
+		DecisionEvent event = this.events.save(DecisionEvent.of(issueId, saved.id(), DecisionAction.CREATE, saved.status(), actor, now()));
 		return new DecisionWriteView(issueId, saved.id(), saved.status(), event.id());
 	}
 
@@ -139,7 +139,7 @@ public class DecisionWriteService {
 		}
 		String anchor = DecisionDrafts.requiredText(input.anchor(), "anchor", DecisionDrafts.ANCHOR_MAX);
 		issue.sync(row.id(), anchor, input.version(), now());
-		long eventId = syncEvent(issue, row.id(), actor);
+		long eventId = syncEvent(issue, row, actor);
 		return new DecisionWriteView(issue.id(), row.id(), row.status(), eventId);
 	}
 
@@ -149,7 +149,7 @@ public class DecisionWriteService {
 		DecisionStatus next = row.status().moveTo(change.target())
 			.orElseThrow(() -> new InvalidDecisionException("the decision cannot move to " + change.target()));
 		row.moveTo(next);
-		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), row.id(), DecisionAction.movingTo(next), actor, now()));
+		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), row.id(), DecisionAction.movingTo(next), next, actor, now()));
 		if (change.replacement() != null) {
 			return addReplacement(post, issue, change.replacement(), actor);
 		}
@@ -161,7 +161,7 @@ public class DecisionWriteService {
 			DecisionActor actor) {
 		requireNoLive(issue, this.decisions.findByIssueIdInOrderByIdAsc(List.of(issue.id())));
 		Decision fresh = this.decisions.save(Decision.of(issue.id(), replacement.apply(post), actor, now()));
-		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), fresh.id(), DecisionAction.CREATE, actor, now()));
+		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), fresh.id(), DecisionAction.CREATE, fresh.status(), actor, now()));
 		return new DecisionWriteView(issue.id(), fresh.id(), fresh.status(), event.id());
 	}
 
@@ -178,11 +178,12 @@ public class DecisionWriteService {
 			throw new InvalidDecisionException("an APPLIED decision of the issue is still in the document");
 		}
 		issue.clearSync();
-		return new DecisionWriteView(issue.id(), null, null, syncEvent(issue, synced.id(), actor));
+		return new DecisionWriteView(issue.id(), null, null, syncEvent(issue, synced, actor));
 	}
 
-	private long syncEvent(DecisionIssue issue, long decisionId, DecisionActor actor) {
-		return this.events.save(DecisionEvent.of(issue.id(), decisionId, DecisionAction.SYNC, actor, now())).id();
+	/** The SYNC event, about the written decision, which keeps its status: a SYNC changes no status. */
+	private long syncEvent(DecisionIssue issue, Decision row, DecisionActor actor) {
+		return this.events.save(DecisionEvent.of(issue.id(), row.id(), DecisionAction.SYNC, row.status(), actor, now())).id();
 	}
 
 	private static Decision rowOf(List<Decision> rows, long decisionId) {
