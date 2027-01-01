@@ -5,7 +5,7 @@ export function quoteOf(text: string): string {
 
 /** Adds the quotation of a comment after the text in a reply box, with a blank line between, and a blank line after it. */
 export function appendQuote(text: string, quoted: string): string {
-  const head = text.trim() === '' ? '' : `${text.replace(/\s+$/, '')}\n\n`
+  const head = text.trim() === '' ? '' : `${text.trimEnd()}\n\n`
   return `${head}${quoteOf(quoted)}\n\n`
 }
 
