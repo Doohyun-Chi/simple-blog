@@ -12,7 +12,6 @@ import com.simpleblog.exception.InvalidDecisionException;
  * The filters of the MCP list of issues. ALL lists every issue; PENDING an issue whose live decision waits for a person; UNSYNCED an
  * issue whose document still has to be updated: its live decision is APPLIED and not the recorded one, or the recorded one is REVOKED.
  */
- */
 public enum DecisionFilter {
 
 	ALL("all"), PENDING("pending"), UNSYNCED("unsynced");
