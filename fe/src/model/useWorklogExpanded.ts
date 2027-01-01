@@ -13,12 +13,20 @@ function toggledSet(expanded: ReadonlySet<number>, worklogId: number): ReadonlyS
   return next
 }
 
-/** Which worklogs of the list are open: the reader's choice, or until a choice is made the open (or most recent) one. */
+/**
+ * Which worklogs of the list are open. The first list with a worklog fixes the starting choice (the open one, or else the most recent);
+ * a later list read keeps it, so a worklog that appears does not fold the one the reader has open. A toggle is the reader's own choice.
+ */
 export function useWorklogExpanded(worklogs: WorklogSummary[]): { expanded: ReadonlySet<number>; toggle: (worklogId: number) => void } {
+  const [starting, updateStarting] = useState<ReadonlySet<number> | null>(null)
   const [chosen, updateChosen] = useState<ReadonlySet<number> | null>(null)
-  const expanded = chosen ?? initialExpandedOf(worklogs)
+  // The starting choice is made once, the first time the list has a worklog to choose from.
+  if (starting === null && worklogs.length > 0) {
+    updateStarting(initialExpandedOf(worklogs))
+  }
+  const base = starting ?? new Set<number>()
   const toggle = useCallback((worklogId: number) => {
-    updateChosen((prev) => toggledSet(prev ?? initialExpandedOf(worklogs), worklogId))
-  }, [worklogs])
-  return { expanded, toggle }
+    updateChosen((prev) => toggledSet(prev ?? base, worklogId))
+  }, [base])
+  return { expanded: chosen ?? base, toggle }
 }
