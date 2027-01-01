@@ -1395,15 +1395,15 @@ paths:
           description: Another row of tb_post already has the slug. The response body is not part of the contract.
   /public/api/v1/templates/{slug}:
     put:
-      summary: Change the name, purpose, patterns and integrations of a template
+      summary: Change the name, purpose and patterns of a template
       description: >
         Replaces tb_post_template.template_name, purpose, title_pattern and slug_pattern of the template with this slug; the
         title of its tb_post row follows the name. The replacement is full: a purpose or pattern that is left out or null is
-        removed, so a client that keeps one sends it back. `integrations` is the exception: left out, they stay; a list replaces
-        them and an empty list removes them all. Changing them does not touch tb_post or its `version`, and does not change posts
-        already started from the template. Its content is changed with `PUT /public/api/v1/post/{slug}` like any post. Only its author may
-        change it. When the name already equals the title, tb_post is not touched and its `version` stays; only a name that
-        differs from the title changes the row and adds 1 to its version.
+        removed, so a client that keeps one sends it back. Its content and its integrations are changed with
+        `PUT /public/api/v1/post/{slug}` like any post (see PostInput.integrations); this operation leaves both as they are, and
+        a change of the integrations does not change posts already started from the template. Only its author may change it. When
+        the name already equals the title, tb_post is not touched and its `version` stays; only a name that differs from the title
+        changes the row and adds 1 to its version.
       operationId: updateTemplate
       tags:
         - Templates
@@ -1433,8 +1433,7 @@ paths:
           description: >
             The name is missing, blank or too long, the purpose is too long, or a pattern is invalid: the title pattern is
             longer than 130 characters, the slug pattern is longer than 200 characters or contains `{author}`, or the slug
-            pattern filled with today's values breaks the slug rule of PostInput, or integrations has an unknown value.
-            The response body is not part of the contract.
+            pattern filled with today's values breaks the slug rule of PostInput. The response body is not part of the contract.
         '401':
           description: Not authenticated. The response body is not part of the contract.
         '403':
@@ -3788,7 +3787,9 @@ components:
           description: >
             Optional. The integrations of the post (tb_post_integration); a repeated value counts once. Left out, a created post
             has none and an updated post keeps its own; an empty list removes them all. Only the author may change them. A value
-            that is not an IntegrationType, or null, is rejected with 400.
+            that is not an IntegrationType, or null, is rejected with 400. A client sends it only when the author changed it: the
+            403 check of a changed value comes before the version check, so a co-editor that echoed an old list would be answered
+            403 instead of 409.
     IntegrationType:
       type: string
       enum:
@@ -4694,11 +4695,6 @@ components:
             - 'null'
           maxLength: 200
           description: tb_post_template.slug_pattern, as in TemplateInput; null or left out removes it
-        integrations:
-          $ref: '#/components/schemas/IntegrationList'
-          description: >
-            Optional. The integrations of the template; a repeated value counts once. Unlike the fields above, left out keeps
-            them; an empty list removes them all. A value that is not an IntegrationType, or null, is rejected with 400.
     TemplatePostInput:
       type: object
       required:
