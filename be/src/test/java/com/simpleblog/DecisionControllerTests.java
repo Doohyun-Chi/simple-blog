@@ -142,8 +142,16 @@ class DecisionControllerTests {
 
 	@Test
 	void theAuthorSeesTheCountOfPendingDecisionsAndOthersDoNot() throws Exception {
+		// One decision of each other status joins the fixture's PENDING and OPINION: only the DECIDED one is unapplied.
+		String insert = "insert into tb_decision (ID, ISSUE_ID, CONTENT, RATIONALE, CONTEXT_ANCHOR, CONTEXT_VERSION, STATUS, AUTHOR_KIND,"
+				+ " AUTHOR_ID, AGENT_NAME, CREATED_DATETIME) values (?, 9001, 'x', NULL, NULL, 0, ?, 'AGENT', 1, 'architect',"
+				+ " '2020-01-05 00:00:00')";
+		this.jdbcTemplate.update(insert, 9003L, "DECIDED");
+		this.jdbcTemplate.update(insert, 9004L, "APPLIED");
+		this.jdbcTemplate.update(insert, 9005L, "REVOKED");
 		this.mockMvc.perform(get(PLAN + "/integration-activity").with(TestUsers.signedIn()))
-			.andExpect(jsonPath("$.pendingDecisions").value(1));
+			.andExpect(jsonPath("$.pendingDecisions").value(1))
+			.andExpect(jsonPath("$.unappliedDecisions").value(1));
 		this.mockMvc.perform(get(PLAN + "/integration-activity").with(TestUsers.signedInWithId("other@example.com", 2)))
 			.andExpect(status().isNotFound());
 	}

@@ -29,4 +29,9 @@ public interface DecisionRepository extends JpaRepository<Decision, Long> {
 			+ " and d.status = com.simpleblog.entity.DecisionStatus.PENDING")
 	long countPendingOfPost(Long postId);
 
+	/** How many decisions of the post were decided but not yet applied. */
+	@Query("select count(d) from Decision d, DecisionIssue i where d.issueId = i.id and i.postId = :postId"
+			+ " and d.status = com.simpleblog.entity.DecisionStatus.DECIDED")
+	long countDecidedOfPost(Long postId);
+
 }

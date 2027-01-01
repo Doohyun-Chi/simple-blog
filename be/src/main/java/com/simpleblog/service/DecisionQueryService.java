@@ -81,14 +81,14 @@ public class DecisionQueryService {
 		return this.views.viewOf(issue);
 	}
 
-	/** The count of what waits in the integration: the PENDING decisions. For the author only. */
+	/** The count of what waits in the integration: the PENDING and the DECIDED decisions. For the author only. */
 	@Transactional(readOnly = true)
 	public IntegrationActivityView activityOf(long postId, long viewerId) {
 		Post post = this.access.readablePost(postId, viewerId);
 		if (!Long.valueOf(viewerId).equals(post.authorId())) {
 			throw new DecisionNotFoundException();
 		}
-		return new IntegrationActivityView(this.decisions.countPendingOfPost(post.id()));
+		return new IntegrationActivityView(this.decisions.countPendingOfPost(post.id()), this.decisions.countDecidedOfPost(post.id()));
 	}
 
 	/** The MCP list: one summary per issue, with its live decision; {@code filter} is all, pending or unsynced. */
