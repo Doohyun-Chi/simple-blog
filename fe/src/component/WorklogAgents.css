@@ -37,6 +37,7 @@
   background: none;
   color: inherit;
   font: inherit;
+  font-weight: var(--ds-font-weight-bold);
   cursor: pointer;
 }
 
