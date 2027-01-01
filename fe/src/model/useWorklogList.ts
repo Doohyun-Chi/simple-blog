@@ -36,10 +36,10 @@ function failedStateOf(state: ListState, error: unknown): ListState {
 }
 
 /**
- * The worklogs of a post, read again every `intervalMs` (0 turns it off). One read runs at a time. The list is small, so each read takes
- * all of it; the rows decide on their own whether to read their timeline again.
+ * The worklogs of a post, read again every `intervalMs` (0 turns it off) while `active`, the Worklog tab being shown. One read runs at
+ * a time. The list is small, so each read takes all of it; the rows decide on their own whether to read their timeline again.
  */
-export function useWorklogList(slug: string, intervalMs: number): WorklogBoard {
+export function useWorklogList(slug: string, intervalMs: number, active: boolean): WorklogBoard {
   const [state, updateState] = useState<ListState>(INITIAL)
   const inFlight = useRef(false)
   const stopped = useRef(false)
@@ -67,20 +67,22 @@ export function useWorklogList(slug: string, intervalMs: number): WorklogBoard {
     }
   }, [slug])
 
-  useEffect(() => {
-    const timer = intervalMs === 0 ? null : window.setInterval(() => void poll(false), intervalMs)
-    return () => {
-      if (timer !== null) {
-        window.clearInterval(timer)
-      }
-    }
-  }, [intervalMs, poll])
-
   // The first read waits one tick, so the screen shows its loading state before the request is made.
   useEffect(() => {
+    if (!active) {
+      return undefined
+    }
     const first = window.setTimeout(() => void poll(false), 0)
     return () => window.clearTimeout(first)
-  }, [poll])
+  }, [poll, active])
+
+  useEffect(() => {
+    if (!active || intervalMs === 0) {
+      return undefined
+    }
+    const timer = window.setInterval(() => void poll(false), intervalMs)
+    return () => window.clearInterval(timer)
+  }, [intervalMs, poll, active])
 
   const refresh = useCallback(() => void poll(true), [poll])
   return { ...state, refresh }

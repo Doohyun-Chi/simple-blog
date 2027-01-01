@@ -17,7 +17,8 @@ import { useAnswerCards } from '../model/useAnswerCards.ts'
 import { useDecisionWrites } from '../model/useDecisionWrites.ts'
 import { useRemote } from '../model/useRemote.ts'
 import { useWorklogList } from '../model/useWorklogList.ts'
-import { initialExpandedOf } from '../model/worklogView.ts'
+import { useWorklogExpanded } from '../model/useWorklogExpanded.ts'
+import { useFocusedIssue } from '../model/useFocusedIssue.ts'
 import { WorklogTab } from '../component/WorklogTab.tsx'
 import './ArchitecturePage.css'
 
@@ -77,18 +78,6 @@ function handOffTo(issueIds: number[], updateExpanded: Dispatch<SetStateAction<R
   window.requestAnimationFrame(() => document.getElementById(`row-${issueIds[0]}`)?.focus())
 }
 
-/** The issue the address names with `?issue={id}`, or null when it names none. */
-function issueIdOfLocation(): number | null {
-  const value = new URLSearchParams(window.location.search).get('issue')
-  return value === null || !/^\d+$/.test(value) ? null : Number(value)
-}
-
-/** Brings an issue into view: its card when it is in the answer section, otherwise its row. */
-function showIssue(issueId: number): void {
-  const target = document.getElementById(`issue-${issueId}`) ?? document.getElementById(`row-${issueId}`)
-  target?.scrollIntoView({ block: 'center' })
-}
-
 interface ArchitectureScreenProps {
   slug: string
   title: string
@@ -109,13 +98,10 @@ function ArchitectureScreen({ slug, title, tab }: ArchitectureScreenProps) {
   const drafts = useDecisionDrafts()
   const writes = useDecisionWrites({ slug, merge: board.merge, expire: board.expire, handled: markHandled })
   const now = useNow(NOW_EVERY_MS)
-  const [focusedIssue] = useState(issueIdOfLocation)
+  const focusedIssue = useFocusedIssue(board.checkedAt)
   const [expanded, updateExpanded] = useState<ReadonlySet<number>>(() => new Set(focusedIssue === null ? [] : [focusedIssue]))
-  const scrolled = useRef(false)
-  const worklogBoard = useWorklogList(slug, intervalMs)
-  const [worklogToggles, updateWorklogExpanded] = useState<ReadonlySet<number> | null>(null)
-  const worklogExpanded = worklogToggles ?? initialExpandedOf(worklogBoard.worklogs)
-  const toggleWorklog = (worklogId: number) => updateWorklogExpanded((prev) => toggledOf(prev ?? worklogExpanded, worklogId))
+  const worklogBoard = useWorklogList(slug, intervalMs, tab === ArchitectureTab.WORKLOG)
+  const worklogRows = useWorklogExpanded(worklogBoard.worklogs)
   const bar = tab === ArchitectureTab.WORKLOG ? worklogBoard : board
   const { answering, cards } = useAnswerCards(board.issues, drafts.openIssueIds)
   const cardKey = cards.map((issue) => issue.id).join(',')
@@ -130,12 +116,7 @@ function ArchitectureScreen({ slug, title, tab }: ArchitectureScreenProps) {
     const count = answering.length > 0 ? `(${answering.length}) ` : ''
     document.title = `${count}${tab === ArchitectureTab.WORKLOG ? 'Worklog' : 'ADR'} · ${title}`
   }, [answering.length, tab, title])
-  useEffect(() => {
-    if (!scrolled.current && focusedIssue !== null && board.checkedAt !== null) {
-      scrolled.current = true
-      window.requestAnimationFrame(() => showIssue(focusedIssue))
-    }
-  }, [focusedIssue, board.checkedAt])
+
   useEffect(() => {
     const current = new Set(idsOf(cardKey))
     const left = idsOf(previousKey.current).filter((issueId) => !current.has(issueId))
@@ -167,7 +148,8 @@ function ArchitectureScreen({ slug, title, tab }: ArchitectureScreenProps) {
         </div>
         {statusText !== null && <StatusMessage>{statusText}</StatusMessage>}
         {statusText === null && tab === ArchitectureTab.WORKLOG && (
-          <WorklogTab slug={slug} worklogs={worklogBoard.worklogs} expanded={worklogExpanded} onToggle={toggleWorklog} />
+          <WorklogTab slug={slug} worklogs={worklogBoard.worklogs} checkedAt={worklogBoard.checkedAt} expanded={worklogRows.expanded}
+            onToggle={worklogRows.toggle} onListChanged={worklogBoard.refresh} />
         )}
         {statusText === null && tab === ArchitectureTab.ADR && (
           <>

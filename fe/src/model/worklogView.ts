@@ -40,18 +40,26 @@ export function totalsLineOf(summary: WorklogSummary): string {
   return `전체 ${total} · 일한 시간 ${durationTextOf(workedSeconds)} · 멈춘 시간 ${durationTextOf(stalledSeconds)}`
 }
 
+/** The last record as the screen writes it, `10:35` or with its date `2027-01-01 00:10` when that is not today; null when none. */
+export function lastRecordedLabelOf(entries: readonly WorklogEntry[], today: string): string | null {
+  const last = lastRecordedOf(entries)
+  if (last === null) {
+    return null
+  }
+  return dateOf(last) === today ? clockOf(last) : `${dateOf(last)} ${clockOf(last)}`
+}
+
 /**
  * The question before a completion: it says the worklog cannot be added to afterwards, gives the last record, and names the decisions
  * that wait for approval when there are some.
  */
-export function completionQuestionOf(worklog: Worklog, pendingDecisions: number): string {
-  const last = lastRecordedOf(worklog.entries)
-  const lastText = last === null ? '' : ` 마지막 기록은 ${clockOf(last)}입니다.`
+export function completionQuestionOf(worklog: Worklog, pendingDecisions: number, today: string): string {
+  const last = lastRecordedLabelOf(worklog.entries, today)
+  const lastText = last === null ? '' : ` 마지막 기록은 ${last}입니다.`
   const pending = pendingDecisions > 0 ? ` 승인을 기다리는 결정 ${pendingDecisions}개가 있습니다.` : ''
   const warning = '이 작업을 완료할까요? 완료하면 되돌릴 수 없고 기록을 더할 수 없습니다.'
   return `${warning} 에이전트가 아직 기록하지 않은 작업은 빠집니다.${lastText}${pending}`
 }
-
 /** The name of who worked an entry: the agent of an AGENT entry, the person of a HUMAN one (`사용자` when it is not named). */
 export function actorNameOf(entry: WorklogEntry): string {
   if (entry.kind === WorklogEntryKind.AGENT) {

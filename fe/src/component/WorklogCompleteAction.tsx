@@ -4,6 +4,7 @@ import { IconCheck } from '@tabler/icons-react'
 import { integrationActivityOf } from '../model/decisionApi.ts'
 import type { Worklog } from '../model/worklog.ts'
 import { completeWorklog, type WorklogWrite } from '../model/worklogApi.ts'
+import { todayKstOf } from '../model/worklogTime.ts'
 import { completionQuestionOf } from '../model/worklogView.ts'
 
 /** What the reader is told after a completion; null when nothing needs saying. */
@@ -17,7 +18,7 @@ const NOTICE_OF: { readonly [state in WorklogWrite['state']]: string | null } = 
 interface WorklogCompleteActionProps {
   slug: string
   worklog: Worklog
-  /** Takes the worklog as the server answered it: completed, or as it is after a completion elsewhere. */
+  /** Takes the worklog as the server answered it: completed, or as it is after a completion made elsewhere first. */
   onChanged: (worklog: Worklog) => void
   onNotice: (notice: string | null) => void
 }
@@ -28,7 +29,7 @@ export function WorklogCompleteAction({ slug, worklog, onChanged, onNotice }: Wo
 
   async function completeAfterConfirm() {
     updateBusy(true)
-    const question = completionQuestionOf(worklog, await pendingDecisionsOf(slug))
+    const question = completionQuestionOf(worklog, await pendingDecisionsOf(slug), todayKstOf(new Date()))
     if (!(await confirm(question, { okLabel: '작업 완료', cancelLabel: '취소', danger: true }))) {
       updateBusy(false)
       return

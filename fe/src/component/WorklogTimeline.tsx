@@ -1,6 +1,7 @@
 import type { WorklogEntry } from '../model/worklog.ts'
 import { timelineRowsOf } from '../model/worklogView.ts'
 import { WorklogEntryItem } from './WorklogEntryItem.tsx'
+import './WorklogTimeline.css'
 
 interface WorklogTimelineProps {
   slug: string

@@ -9,13 +9,16 @@ import { WorklogDetail } from './WorklogDetail.tsx'
 interface WorklogRowProps {
   slug: string
   summary: WorklogSummary
+  /** The time of the last list read, so that a failed timeline is tried again on the next one. */
+  listStamp: number
   expanded: boolean
   onToggle: (worklogId: number) => void
+  onListChanged: () => void
 }
 
 /** One worklog of the list: its title, status and start; a click opens its timeline in place and reads it then. */
-export function WorklogRow({ slug, summary, expanded, onToggle }: WorklogRowProps) {
-  const reading = useWorklog(slug, summary, expanded)
+export function WorklogRow({ slug, summary, listStamp, expanded, onToggle, onListChanged }: WorklogRowProps) {
+  const reading = useWorklog(slug, summary, expanded, listStamp)
   const panelId = `worklog-${summary.id}`
   return (
     <li className="worklog-row">
@@ -33,7 +36,7 @@ export function WorklogRow({ slug, summary, expanded, onToggle }: WorklogRowProp
       {!expanded && summary.status === WorklogStatus.COMPLETED && <p className="worklog-row-totals">{totalsLineOf(summary)}</p>}
       {expanded && (
         <div id={panelId} className="worklog-row-panel">
-          <WorklogDetail slug={slug} reading={reading} />
+          <WorklogDetail slug={slug} reading={reading} onListChanged={onListChanged} />
         </div>
       )}
     </li>

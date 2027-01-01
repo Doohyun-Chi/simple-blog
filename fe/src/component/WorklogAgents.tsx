@@ -3,6 +3,7 @@ import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
 import type { WorklogAgent } from '../model/worklog.ts'
 import { countTextOf, durationTextOf, tokenTextOf } from '../model/worklogFormat.ts'
 import { sumOf, usageTotalsOf, type UsageTotals } from '../model/worklogUsage.ts'
+import './WorklogAgents.css'
 
 interface WorklogAgentsProps {
   agents: WorklogAgent[]

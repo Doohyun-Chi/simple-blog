@@ -1,0 +1,122 @@
+.worklog-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.worklog-day {
+  margin: 1em 0 0.3em;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ds-color-text-tertiary);
+}
+
+/* The start and end on the left, the content in the middle, the time it took on the right. */
+.worklog-entry {
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr) auto;
+  gap: 0.5em 1em;
+  align-items: start;
+  padding: 0.5em 0;
+  border-bottom: 1px solid var(--ds-color-border-default);
+}
+
+.worklog-entry-time {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-color-text-tertiary);
+}
+
+.worklog-entry-body {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.worklog-entry-duration {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-color-text-tertiary);
+}
+
+.worklog-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.worklog-stage {
+  padding: 0.05em 0.5em;
+  border-radius: 999px;
+  background: var(--ds-color-bg-subtle);
+  font-size: 0.8rem;
+  color: var(--ds-color-text-tertiary);
+}
+
+.worklog-actor {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  color: var(--ds-color-text-secondary);
+}
+
+.worklog-summary {
+  margin: 0.25em 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.worklog-stalled {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+  color: var(--ds-color-warning-text);
+}
+
+.worklog-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 0.9em;
+  margin: 0.35em 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.worklog-commit {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* On a phone the time and the duration share one line, and the content takes the next. */
+@media (max-width: 45em) {
+  .worklog-entry {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+  }
+
+  .worklog-entry-time {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .worklog-entry-duration {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .worklog-entry-body {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

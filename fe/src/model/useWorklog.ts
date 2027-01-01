@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Worklog, WorklogSummary } from './worklog.ts'
 import { worklogOf } from './worklogApi.ts'
 
@@ -14,41 +14,59 @@ export interface WorklogReading {
   apply: (worklog: Worklog) => void
 }
 
-interface Loaded {
-  revision: string
-  worklog: Worklog
+interface Known {
+  revision: string | null
+  failed: boolean
+}
+
+interface View {
+  worklog: Worklog | null
+  failed: boolean
 }
 
 /**
- * A worklog's timeline, read while it is open on the screen. It is read again only when its revision changes, so an open worklog whose
- * entries did not grow is not read again; a completed one is read once.
+ * A worklog's timeline while it is open on the screen. It is read when the row opens, or when its revision differs from the one
+ * loaded. A failed read is tried again on the next list read; a read that failed is not shown as current.
  */
-export function useWorklog(slug: string, summary: WorklogSummary, enabled: boolean): WorklogReading {
+export function useWorklog(slug: string, summary: WorklogSummary, enabled: boolean, listStamp: number): WorklogReading {
   const revision = revisionOf(summary)
-  const [loaded, updateLoaded] = useState<Loaded | null>(null)
-  const [failed, updateFailed] = useState(false)
+  const [view, updateView] = useState<View>({ worklog: null, failed: false })
+  const known = useRef<Known>({ revision: null, failed: false })
+  const inFlight = useRef<AbortController | null>(null)
+  // Only a failed read ties the retry to the list reads; otherwise a list read must not abort a read that is running.
+  const retryStamp = view.failed ? listStamp : 0
+
+  const settle = useCallback((worklog: Worklog) => {
+    known.current = { revision: revisionOf(worklog), failed: false }
+    updateView({ worklog, failed: false })
+  }, [])
 
   useEffect(() => {
-    if (!enabled) {
+    const current = known.current
+    if (!enabled || (current.revision === revision && !current.failed)) {
       return undefined
     }
-    const controller = new AbortController()
-    worklogOf(slug, summary.id, controller.signal)
+    const request = new AbortController()
+    inFlight.current = request
+    worklogOf(slug, summary.id, request.signal)
       .then((worklog) => {
-        updateLoaded({ revision: revisionOf(worklog), worklog })
-        updateFailed(false)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          updateFailed(true)
+        if (!request.signal.aborted) {
+          settle(worklog)
         }
       })
-    return () => controller.abort()
-  }, [slug, summary.id, revision, enabled])
+      .catch(() => {
+        if (!request.signal.aborted) {
+          known.current = { revision: known.current.revision, failed: true }
+          updateView((prev) => ({ ...prev, failed: true }))
+        }
+      })
+    return () => request.abort()
+  }, [slug, summary.id, revision, enabled, retryStamp, settle])
 
-  const apply = (worklog: Worklog) => {
-    updateLoaded({ revision: revisionOf(worklog), worklog })
-    updateFailed(false)
-  }
-  return { worklog: loaded?.worklog ?? null, failed, apply }
+  // A completion answered with the worklog: a read still running is older than that answer, so it is dropped.
+  const apply = useCallback((worklog: Worklog) => {
+    inFlight.current?.abort()
+    settle(worklog)
+  }, [settle])
+  return { worklog: view.worklog, failed: view.failed, apply }
 }
