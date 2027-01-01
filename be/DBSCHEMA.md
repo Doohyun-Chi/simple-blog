@@ -177,6 +177,76 @@ indexes
 - unique index for id as the primary key
 - index for issue_id: reads the events of an issue and the new events of a post
 
+## Worklog schema
+See the blog post `architecture-for-decision-records`. The work done on an architecture document: who worked when, on what, with
+how many tokens, and when nobody worked. All datetimes are KST, in whole seconds. No foreign key and no CHECK constraint hold any
+column. Deleting the post keeps the rows of all four tables; they are then shown to nobody. The DDL is applied to production by hand.
+
+table name: tb_worklog, one row per piece of work, from its opening until a person completes it; a post has at most one OPEN one
+columns
+- id: unique identifier
+- post_id: ID of the architecture document from tb_post
+- post_title: VARCHAR(130), the title of the post when the worklog was opened
+- title: VARCHAR(200), the name of the work
+- status: VARCHAR(10), OPEN or COMPLETED (WorklogStatus)
+- created_datetime: datetime
+- completed_user_id: user ID from tb_user who decided the completion; null before it
+- completed_channel: VARCHAR(10), WEB or CONSOLE (DecisionChannel); null before the completion
+- completed_datetime: datetime; null before the completion
+- total_seconds: bigint, from the first start to the last end of the work, set at the completion; null before it
+- worked_seconds: bigint, the union of the AGENT and HUMAN intervals, set at the completion; null before it
+
+indexes
+- unique index for id as the primary key
+- composite index with post_id and status: finds the open worklog of a post
+
+table name: tb_worklog_entry, one row per interval of a worklog, never changed or removed. The timeline is these rows by
+started_datetime. AGENT and HUMAN rows are recorded as the work ends; STALLED rows are made at the completion
+columns
+- id: unique identifier
+- worklog_id: ID from tb_worklog
+- kind: VARCHAR(10), AGENT, HUMAN or STALLED (WorklogEntryKind)
+- stage: VARCHAR(20), DESIGN, SPEC, BE, FE, REVIEW, FIX, USER_CHECK, RELEASE or RETRO (WorklogStage); null for STALLED
+- summary: VARCHAR(1000), plain text, what was done; null for STALLED
+- stall_reason: VARCHAR(10), DECISION, APPROVAL, CHECK or REVIEW (StallReason); null when unknown or not STALLED
+- actor_id: user ID from tb_user: the user, or the owner of the MCP key; null for STALLED
+- agent_name: VARCHAR(50), for AGENT the agent that worked, for HUMAN the agent that recorded it; null for STALLED
+- session_id: VARCHAR(100), the session of the agent; null unless AGENT. Never sent to a client
+- started_datetime: datetime
+- ended_datetime: datetime
+- active_seconds: bigint, the time the agent was active; null unless AGENT
+- created_datetime: datetime
+
+indexes
+- unique index for id as the primary key
+- composite index with worklog_id and started_datetime: reads the timeline
+
+table name: tb_worklog_usage, the calls and tokens of an AGENT entry, one row per model
+columns
+- entry_id: ID from tb_worklog_entry
+- model: VARCHAR(100), the model, or the agent's name when the model is not known
+- call_count: bigint
+- output_tokens: bigint
+- cache_read_tokens: bigint
+- cache_write_tokens: bigint
+- uncached_input_tokens: bigint
+
+indexes
+- primary key composite with entry_id and model
+
+table name: tb_worklog_ref, what an entry rests on; several per entry
+columns
+- id: unique identifier
+- entry_id: ID from tb_worklog_entry
+- kind: VARCHAR(10), COMMIT, PR or DECISION (WorklogRefKind)
+- ref_value: VARCHAR(500), the commit hash or the URL of the pull request; null for DECISION
+- decision_id: ID from tb_decision; null unless DECISION
+
+indexes
+- unique index for id as the primary key
+- index for entry_id: lists the references of an entry
+- index for decision_id: finds the work related to a decision
+
 ## Bookmark schema
 table name: tb_bookmark
 columns
