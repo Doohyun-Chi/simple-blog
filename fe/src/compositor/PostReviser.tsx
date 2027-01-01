@@ -27,7 +27,10 @@ function coeditOf(post: PostBody): CoeditSetting | undefined {
 
 /** The editor with a loaded post, page or template. */
 function LoadedReviser({ post, slug }: { post: PostBody; slug: string }) {
-  const initial = { title: post.title, slug, content: post.content, status: post.status, hashTags: post.hashTags, version: post.version }
+  const initial = {
+    title: post.title, slug, content: post.content, status: post.status, hashTags: post.hashTags, version: post.version,
+    integrations: post.integrations ?? [],
+  }
   if (post.type === PostType.TEMPLATE) {
     return <TemplateReviser initial={initial} />
   }

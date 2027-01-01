@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
+import type { IntegrationType } from './integration.ts'
 import type { TemplateSummary } from './Template.ts'
 import { createPostOfTemplate, discardCopiedMedia } from './templateApi.ts'
 
-/** What the editor of a new post is filled with from a template: the title and slug, the content and its hash tags. */
+/** What the editor of a new post is filled with from a template: the title and slug, the content, its hash tags and integrations. */
 export interface TemplateFill {
   title: string
   slug: string
   content: string
   hashTags: string
+  integrations: IntegrationType[]
 }
 
 /** The title and slug a new post is started with. */
@@ -41,13 +43,13 @@ export function useTemplatePost({ written, saved, fill, onStarted }: TemplatePos
   function blank(start: PostStart) {
     if (chosen !== null) {
       copies.replace([])
-      fill({ ...start, content: '', hashTags: '' })
+      fill({ ...start, content: '', hashTags: '', integrations: [] })
     }
   }
   async function copy(template: TemplateSummary, start: PostStart) {
     const post = await createPostOfTemplate(template.slug, start)
     copies.replace(post.medias)
-    fill({ ...start, content: post.content, hashTags: post.hashTags })
+    fill({ ...start, content: post.content, hashTags: post.hashTags, integrations: post.integrations })
   }
   /** Starts from the template, or 빈 글 for null; a failure is thrown for the popup to show. */
   async function start(template: TemplateSummary | null, post: PostStart, confirmed: () => Promise<boolean>) {

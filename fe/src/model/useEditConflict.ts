@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { mergedIntegrations } from './integration.ts'
 import { hashTagsText } from './Post.ts'
 import { ConflictChoice } from './useConflictChoice.ts'
 import { conflictOfBody, type PostConflict } from './PostConflict.ts'
@@ -50,9 +51,15 @@ export function useEditConflict({ saveState, draft, postVersion, idleMinutes }: 
   const open = latest !== null && latest !== dismissed
   const mine = { title: draft.title, content: draft.content, hashTags: hashTagsText(draft.typedTags) }
   const merge = useMerge(open ? latest : null, postVersion.base(), mine)
-  function adoptLatest(shown?: PostBase) {
+  /**
+   * Takes the latest post into the editor. The integrations follow the writer's change where the latest post did not change them
+   * (mergedIntegrations), or are the latest post's outright when `takeLatest` is set.
+   */
+  function adoptLatest(shown?: PostBase, takeLatest = false) {
     if (latest !== null) {
-      draft.adopt(baseOf(latest), shown)
+      const server = latest.integrations ?? draft.savedIntegrations
+      const connected = takeLatest ? server : mergedIntegrations(draft.connected, draft.savedIntegrations, server)
+      draft.adopt(baseOf(latest), shown, { server, connected })
       postVersion.adopt(latest.version, baseOf(latest))
       updateDismissed(latest)
       check.clear()
@@ -67,7 +74,7 @@ export function useEditConflict({ saveState, draft, postVersion, idleMinutes }: 
       postVersion.adopt(latest.version, baseOf(latest))
       updateDismissed(latest)
       check.clear()
-      await draft.save()
+      await draft.saveOver(latest.integrations ?? draft.savedIntegrations)
     }
   }
   async function readLatest() {
@@ -79,7 +86,7 @@ export function useEditConflict({ saveState, draft, postVersion, idleMinutes }: 
   }
   const actions = {
     [ConflictChoice.MERGE]: (sides: MergeSides) => adoptLatest(merge === null ? undefined : resolvedPost(merge, sides)),
-    [ConflictChoice.TAKE_LATEST]: () => adoptLatest(),
+    [ConflictChoice.TAKE_LATEST]: () => adoptLatest(undefined, true),
     [ConflictChoice.KEEP_MINE]: keepMine,
     [ConflictChoice.OVERWRITE]: overwrite,
   }

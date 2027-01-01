@@ -1,0 +1,48 @@
+.post-editor-integrations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  font-size: 0.9em;
+  color: var(--ds-color-text-secondary);
+}
+
+.post-editor-integrations-label {
+  color: var(--ds-color-text-tertiary);
+}
+
+.post-editor-integrations-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.3rem;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.post-editor-integrations-names {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
+  min-width: 0;
+}
+
+.post-editor-integrations-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--ds-color-text-body);
+  overflow-wrap: anywhere;
+}
+
+.post-editor-integrations-pending {
+  margin-left: 0.3rem;
+  color: var(--ds-color-text-tertiary);
+}
+
+.post-editor-integrations-empty {
+  color: var(--ds-color-text-tertiary);
+}

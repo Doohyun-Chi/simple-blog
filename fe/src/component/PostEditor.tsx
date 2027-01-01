@@ -55,6 +55,7 @@ import type { TemplateInfo } from '../model/useTemplateSave.ts'
 import { EditConflict } from './EditConflict.tsx'
 import { FullScreenToggle } from './FullScreenToggle.tsx'
 import { PostEditorField } from './PostEditorField.tsx'
+import { PostEditorIntegrations } from './PostEditorIntegrations.tsx'
 import { CircleNote, PostEditorCoedit } from './PostEditorCircle.tsx'
 import { FieldHint } from './PostEditorNotes.tsx'
 import { PostEditorSlugLine } from './PostEditorSlugLine.tsx'
@@ -259,6 +260,8 @@ export function PostEditor(props: PostEditorProps) {
           onEdit={draft.editTags}
           disabled={!rights.canManage}
         />
+        <PostEditorIntegrations contentType={contentType} canEdit={rights.canRemove} connected={draft.connected}
+          saved={draft.savedIntegrations} savedSlug={draft.savedSlug} exists={draft.exists} onReplace={draft.replaceIntegrations} />
       </form>
     </FullScreenContext>
   )
