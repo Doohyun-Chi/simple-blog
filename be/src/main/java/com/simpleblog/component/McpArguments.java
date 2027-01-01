@@ -89,6 +89,25 @@ public class McpArguments {
 		return longs;
 	}
 
+	/** The texts of the argument, or null when it is left out; a value that is not an array of strings is invalid params. */
+	public List<String> optionalTexts(McpArgument name) {
+		JsonNode value = valueOf(name);
+		if (value == null) {
+			return null;
+		}
+		if (!value.isArray()) {
+			throw McpException.invalidParams(name.code() + " must be an array of strings");
+		}
+		List<String> texts = new ArrayList<>();
+		for (JsonNode item : value) {
+			if (!item.isString()) {
+				throw McpException.invalidParams(name.code() + " must be an array of strings");
+			}
+			texts.add(item.asString());
+		}
+		return texts;
+	}
+
 	private static long longOf(McpArgument name, JsonNode value) {
 		if (!value.isIntegralNumber() || !value.canConvertToLong() || value.longValue() < 0) {
 			throw McpException.invalidParams(name.code() + " must be a non-negative integer");

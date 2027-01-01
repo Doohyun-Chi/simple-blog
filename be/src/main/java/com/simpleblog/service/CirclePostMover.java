@@ -9,6 +9,7 @@ import com.simpleblog.component.CircleAccess.Membership;
 import com.simpleblog.component.CirclePostOwnership;
 import com.simpleblog.component.InlineCommentKeeper;
 import com.simpleblog.component.PostAccess;
+import com.simpleblog.component.PostIntegrations;
 import com.simpleblog.dto.AuditEvent;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostConflict;
@@ -55,9 +56,12 @@ public class CirclePostMover {
 
 	private final ApplicationEventPublisher events;
 
+	private final PostIntegrations integrations;
+
 	public CirclePostMover(PostRepository postRepository, CirclePostRepository linkRepository, CirclePostOwnership ownership,
 			UserService userService, InlineCommentKeeper commentKeeper, PostAccess postAccess,
-			BookmarkService bookmarkService, CacheRefresh cacheRefresh, ApplicationEventPublisher events) {
+			BookmarkService bookmarkService, CacheRefresh cacheRefresh, ApplicationEventPublisher events,
+			PostIntegrations integrations) {
 		this.postRepository = postRepository;
 		this.linkRepository = linkRepository;
 		this.ownership = ownership;
@@ -67,6 +71,7 @@ public class CirclePostMover {
 		this.bookmarkService = bookmarkService;
 		this.cacheRefresh = cacheRefresh;
 		this.events = events;
+		this.integrations = integrations;
 	}
 
 	/** Moves the post with this slug to the circle of the input, in the order of the spec; the answer is the moved post. */
@@ -103,9 +108,9 @@ public class CirclePostMover {
 		this.events.publishEvent(new PostSaved(post.id()));
 	}
 
-	private static void requireVersion(Post post, long version) {
+	private void requireVersion(Post post, long version) {
 		if (!post.version().equals(version)) {
-			throw new PostConflictException(PostConflict.from(post));
+			throw new PostConflictException(PostConflict.from(post, this.integrations.listOf(post.id())));
 		}
 	}
 

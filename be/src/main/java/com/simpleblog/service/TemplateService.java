@@ -16,6 +16,7 @@ import com.simpleblog.component.MediaCopier;
 import com.simpleblog.component.MediaCopier.CopiedContent;
 import com.simpleblog.component.MediaSlug;
 import com.simpleblog.component.PostFieldRules;
+import com.simpleblog.component.PostIntegrations;
 import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.component.TemplatePattern;
 import com.simpleblog.dto.PostSaved;
@@ -25,6 +26,7 @@ import com.simpleblog.dto.TemplatePost;
 import com.simpleblog.dto.TemplatePostInput;
 import com.simpleblog.dto.TemplateSummary;
 import com.simpleblog.dto.TemplateUpdate;
+import com.simpleblog.entity.IntegrationType;
 import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostSource;
 import com.simpleblog.entity.PostStatus;
@@ -78,9 +80,12 @@ public class TemplateService {
 
 	private final ApplicationEventPublisher events;
 
+	private final PostIntegrations integrations;
+
 	public TemplateService(PostRepository postRepository, PostTemplateRepository templateRepository,
 			UserSettingRepository settingRepository, MediaCopier mediaCopier, MediaSlug mediaSlug, PostFieldRules fieldRules,
-			SlugEncoder slugEncoder, TemplatePattern patterns, UserService userService, Clock clock, ApplicationEventPublisher events) {
+			SlugEncoder slugEncoder, TemplatePattern patterns, UserService userService, Clock clock, ApplicationEventPublisher events,
+			PostIntegrations integrations) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.settingRepository = settingRepository;
@@ -92,6 +97,7 @@ public class TemplateService {
 		this.userService = userService;
 		this.clock = clock;
 		this.events = events;
+		this.integrations = integrations;
 	}
 
 	/**
@@ -107,15 +113,18 @@ public class TemplateService {
 		Set<Long> userIds = templates.stream().map(PostTemplate::authorId).collect(Collectors.toCollection(HashSet::new));
 		userIds.add(viewerId);
 		Map<Long, String> nicks = nicksOf(userIds);
+		Map<Long, List<IntegrationType>> connected = this.integrations.mapOf(templates.stream().map(PostTemplate::postId).toList());
 		return new TemplateList(templates.stream()
-			.map((template) -> summaryOf(template, viewerId, nicks.get(template.authorId()), nicks.get(viewerId)))
+			.map((template) -> summaryOf(template, viewerId, nicks.get(template.authorId()), nicks.get(viewerId),
+					connected.getOrDefault(template.postId(), List.of())))
 			.toList());
 	}
 
 	/** The template as the list shows it, its patterns filled with today's date and the nick name of the user starting a post. */
-	private TemplateSummary summaryOf(PostTemplate template, long viewerId, String author, String viewerNick) {
+	private TemplateSummary summaryOf(PostTemplate template, long viewerId, String author, String viewerNick,
+			List<IntegrationType> connected) {
 		return TemplateSummary.from(template, viewerId, author, this.patterns.titleOf(template.titlePattern(), viewerNick),
-				this.patterns.slugOf(template.slugPattern()));
+				this.patterns.slugOf(template.slugPattern()), connected);
 	}
 
 	/** The nick names these users have set; a user who has set none is left out. */
@@ -139,14 +148,18 @@ public class TemplateService {
 		Post source = input.sourceSlug() == null ? null : ownPostOf(input.sourceSlug(), authorId);
 		CopiedContent copied = source == null ? new CopiedContent("", List.of())
 				: this.mediaCopier.copy(source.content(), authorId, (image) -> this.mediaSlug.copiedForTemplate(image, slug));
+		LocalDateTime now = siteNow();
 		Post template = Post.templateOf(authorId, input.name(), slug, copied.content(), source == null ? null : source.hashTags(), PostSource.EDITOR,
-				siteNow());
+				now);
 		template.signedAs(nickOf(authorId));
 		Post saved = this.postRepository.save(template);
+		if (source != null) {
+			this.integrations.copy(source.id(), saved.id(), now);
+		}
 		PostTemplate row = this.templateRepository
 			.save(PostTemplate.of(saved, input.name(), purposeOf(input.purpose()), input.titlePattern(), input.slugPattern()));
 		this.events.publishEvent(new PostSaved(saved.id()));
-		return summaryOf(row, authorId, nickOf(authorId), nickOf(authorId));
+		return summaryOf(row, authorId, nickOf(authorId), nickOf(authorId), this.integrations.listOf(saved.id()));
 	}
 
 	/**
@@ -167,7 +180,7 @@ public class TemplateService {
 		}
 		row.change(update.name(), purposeOf(update.purpose()), update.titlePattern(), update.slugPattern());
 		row.follow(template);
-		return summaryOf(row, authorId, nickOf(authorId), nickOf(authorId));
+		return summaryOf(row, authorId, nickOf(authorId), nickOf(authorId), this.integrations.listOf(template.id()));
 	}
 
 	/**
@@ -187,7 +200,8 @@ public class TemplateService {
 		CopiedContent copied = this.mediaCopier.copy(template.content(), writerId,
 				(image) -> this.mediaSlug.copiedForPost(image, postSlug));
 		String hashTags = this.patterns.hashTagsOf(template.hashTags(), nickOf(writerId));
-		return new TemplatePost(copied.content(), Objects.requireNonNullElse(hashTags, ""), copied.slugs());
+		return new TemplatePost(copied.content(), Objects.requireNonNullElse(hashTags, ""), copied.slugs(),
+				this.integrations.listOf(template.id()));
 	}
 
 	/** The post or template with this slug, which must be the user's own. */

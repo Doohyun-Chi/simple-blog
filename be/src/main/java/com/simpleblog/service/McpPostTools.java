@@ -4,6 +4,7 @@ import com.simpleblog.component.CommentArgument;
 import com.simpleblog.component.DecisionLog;
 import com.simpleblog.component.ChangeArgument;
 import com.simpleblog.component.DecisionArgument;
+import com.simpleblog.component.IntegrationArgument;
 import com.simpleblog.component.ListArgument;
 import com.simpleblog.component.PostFieldArgument;
 import com.simpleblog.component.PostKeyArgument;
@@ -21,6 +22,7 @@ import com.simpleblog.dto.McpPostWrite;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostInput;
 import com.simpleblog.dto.PostListRequest;
+import com.simpleblog.entity.IntegrationType;
 import com.simpleblog.entity.PostSource;
 import com.simpleblog.entity.PostStatus;
 import com.simpleblog.entity.PostType;
@@ -171,8 +173,23 @@ public class McpPostTools {
 	private PostBody create(McpArguments args) {
 		PostInput input = new PostInput(args.requiredText(PostFieldArgument.TITLE), args.requiredText(PostKeyArgument.SLUG),
 				args.requiredText(PostFieldArgument.CONTENT), null,
-				args.optionalText(PostFieldArgument.HASH_TAGS), null, null, null);
+				args.optionalText(PostFieldArgument.HASH_TAGS), null, null, null, integrationsOf(args));
 		return this.postService.createPost(input, PostSource.MCP);
+	}
+
+	/** The integrations the tool connects to a new post, null when the argument is left out; an unknown code is invalid params. */
+	private static List<IntegrationType> integrationsOf(McpArguments args) {
+		List<String> codes = args.optionalTexts(IntegrationArgument.INTEGRATIONS);
+		return codes == null ? null : codes.stream().map(McpPostTools::integrationOf).toList();
+	}
+
+	private static IntegrationType integrationOf(String code) {
+		try {
+			return IntegrationType.of(code);
+		}
+		catch (IllegalArgumentException unknown) {
+			throw McpException.invalidParams("integrations has an unknown value: " + code);
+		}
 	}
 
 	/** Changes the given fields of a draft post of the user; the status is left as it is. */
@@ -189,7 +206,7 @@ public class McpPostTools {
 		PostInput input = new PostInput(given(args.optionalText(PostFieldArgument.TITLE), current.title()),
 				given(args.optionalText(PostKeyArgument.NEW_SLUG), slug),
 				given(args.optionalText(PostFieldArgument.CONTENT), current.content()), null, args.optionalText(PostFieldArgument.HASH_TAGS), null,
-				baseVersion, null);
+				baseVersion, null, null);
 		return this.postService.updatePost(slug, input, PostSource.MCP);
 	}
 

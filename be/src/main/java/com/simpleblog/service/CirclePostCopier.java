@@ -13,6 +13,7 @@ import com.simpleblog.component.CirclePostOwnership;
 import com.simpleblog.component.CommentAnchors;
 import com.simpleblog.component.CommentLinks;
 import com.simpleblog.component.InlineCommentAccess;
+import com.simpleblog.component.PostIntegrations;
 import com.simpleblog.dto.AuditEvent;
 import com.simpleblog.dto.PostCopyInput;
 import com.simpleblog.dto.PostInput;
@@ -69,10 +70,13 @@ public class CirclePostCopier {
 
 	private final ApplicationEventPublisher events;
 
+	private final PostIntegrations integrations;
+
 	public CirclePostCopier(PostRepository postRepository, CirclePostRepository linkRepository,
 			PostInlineCommentRepository commentRepository, CirclePostOwnership ownership, UserService userService,
 			InlineCommentAccess commentAccess, PostInputRules rules, CommentLinks commentLinks, AccessKeyGenerator keyGenerator,
-			UserSettingRepository settingRepository, PostAuditor auditor, CacheRefresh cacheRefresh, ApplicationEventPublisher events) {
+			UserSettingRepository settingRepository, PostAuditor auditor, CacheRefresh cacheRefresh, ApplicationEventPublisher events,
+			PostIntegrations integrations) {
 		this.postRepository = postRepository;
 		this.linkRepository = linkRepository;
 		this.commentRepository = commentRepository;
@@ -86,6 +90,7 @@ public class CirclePostCopier {
 		this.auditor = auditor;
 		this.cacheRefresh = cacheRefresh;
 		this.events = events;
+		this.integrations = integrations;
 	}
 
 	/** Copies the post with this slug to the circle of the input; the answer is the new draft, 201. */
@@ -98,7 +103,7 @@ public class CirclePostCopier {
 		CircleAccess.requirePermission(target, CirclePermission.PUBLISH);
 		List<CirclePost> links = this.linkRepository.findByPostId(source.id());
 		CirclePostOwnership.requireCommentsFit(input.includeComments(), links);
-		String slug = this.rules.storedSlugOf(new PostInput(source.title(), input.slug(), "", null, null, null, null, null));
+		String slug = this.rules.storedSlugOf(new PostInput(source.title(), input.slug(), "", null, null, null, null, null, null));
 		requireNotInTarget(links, target.circle().id(), source.id());
 		if (this.postRepository.slugInUse(slug)) {
 			throw new DuplicatePostSlugException(input.slug());
@@ -116,6 +121,7 @@ public class CirclePostCopier {
 		Post copy = Post.draftOf(userId, source.title(), slug, content, source.hashTags(), PostSource.EDITOR, now);
 		copy.signedAs(nickOf(userId));
 		Post saved = this.postRepository.save(copy);
+		this.integrations.copy(source.id(), saved.id(), now);
 		this.linkRepository.save(CirclePost.of(target.circle().id(), saved.id(), listed, target.circle().allowCoedit()));
 		copyThreads(source, saved.id(), roots, keys);
 		links.forEach((link) -> this.events.publishEvent(AuditEvent.ofCirclePost(userId, link.circleId(), source.id(), AuditAction.POST_COPY)));
