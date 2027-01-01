@@ -3305,7 +3305,7 @@ components:
       name: issueId
       in: path
       required: true
-      description: DecisionIssue.id, an issue of that post.
+      description: DecisionIssue.id, not its number; an issue of that post.
       schema:
         type: integer
         format: int64
@@ -5211,6 +5211,7 @@ components:
       type: object
       required:
         - id
+        - number
         - question
         - authorKind
         - author
@@ -5223,6 +5224,13 @@ components:
         id:
           type: integer
           format: int64
+          description: The id of the issue, which paths and tools take.
+        number:
+          type: integer
+          minimum: 1
+          description: >
+            The number of the issue in its post, from 1, in the order raised. It is what people see ("#1") and never changes; it is
+            unique only within its post.
         question:
           type: string
           description: Plain text; line breaks are kept.
@@ -5713,6 +5721,7 @@ components:
         - value
         - decisionId
         - issueId
+        - issueNumber
         - question
       properties:
         kind:
@@ -5735,6 +5744,12 @@ components:
             - 'null'
           format: int64
           description: The issue of the decision; for DECISION only, otherwise null.
+        issueNumber:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          description: DecisionIssue.number of that issue; for DECISION only, otherwise null.
         question:
           type:
             - string
