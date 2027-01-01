@@ -27,10 +27,11 @@ export function removalWarningOf(name: string, parts: readonly RemovalPart[]): s
     + '이미 쌓인 기록은 지워지지 않습니다. 해제할까요?'
 }
 
-/** The open work of an integration's activity, in the order the warning lists it: waiting decisions, then unapplied ones. */
+/** The open work of an integration's activity, in the order the warning lists it: waiting decisions, unapplied ones, open worklogs. */
 export function removalPartsOf(activity: IntegrationActivity): RemovalPart[] {
   return [
     { label: '승인을 기다리는 결정', count: activity.pendingDecisions },
     { label: '아직 반영하지 않은 결정', count: activity.unappliedDecisions },
+    { label: '진행 중인 작업', count: activity.openWorklogs },
   ]
 }

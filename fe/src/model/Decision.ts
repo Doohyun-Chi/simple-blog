@@ -80,6 +80,8 @@ export interface IntegrationActivity {
   pendingDecisions: number
   /** The decisions decided but not yet applied. */
   unappliedDecisions: number
+  /** The worklogs that are still open. */
+  openWorklogs: number
 }
 
 /** The label and tone of each status: the label is always shown, so a status never depends on its colour alone. */
