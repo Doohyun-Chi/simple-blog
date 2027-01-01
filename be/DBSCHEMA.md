@@ -167,6 +167,10 @@ columns
 - decision_id: ID from tb_decision; null for the event of raising an issue
 - action: VARCHAR(10), CREATE, APPROVE, REVOKE, APPLY or SYNC (DecisionAction). SYNC records that the document was updated, with
   the id of the written decision, in the transaction that changes synced_*; it changes no status
+- status: VARCHAR(10), nullable, the status of the decision right after this event: PENDING, DECIDED, APPLIED, REVOKED or OPINION
+  (DecisionStatus). Null for the raising of an issue, and for local test rows written before the column. Never changed afterwards.
+  A decision waited for a person from its CREATE event with status PENDING until its next event, or until now when there is none.
+  It differs from `status` in the answer of `list_decision_events`, which is the status of the decision now
 - channel: VARCHAR(10), WEB, CONSOLE or MCP (DecisionChannel). APPROVE and REVOKE are WEB or CONSOLE, as only a person does them
 - actor_kind: VARCHAR(10), USER or AGENT; USER for CONSOLE
 - actor_id: user ID from tb_user
