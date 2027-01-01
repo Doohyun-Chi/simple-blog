@@ -1,10 +1,12 @@
 import { Button, alert, confirm } from 'design-system'
 import { IconCaretRightFilled, IconExternalLink } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
+import type { IntegrationActivity } from '../model/Decision.ts'
 import { INTEGRATION_INFO, IntegrationType } from '../model/integration.ts'
 import { PostType } from '../model/Post.ts'
 import { useIntegrationSettings } from '../model/useIntegrationSettings.ts'
 import { integrationActivityOf } from '../model/decisionApi.ts'
+import { removalPartsOf, removalWarningOf } from '../model/removalWarning.ts'
 import { IntegrationDialog } from './IntegrationDialog.tsx'
 import './PostEditorIntegrations.css'
 
@@ -40,18 +42,18 @@ async function confirmRemoval(savedSlug: string | null, saved: IntegrationType[]
   if (!removed || savedSlug === null) {
     return true
   }
-  let pending: number
+  let activity: IntegrationActivity
   try {
-    pending = (await integrationActivityOf(savedSlug)).pendingDecisions
+    activity = await integrationActivityOf(savedSlug)
   } catch {
     await alert('연결을 확인하지 못했습니다. 다시 시도해 주세요.')
     return false
   }
-  if (pending === 0) {
+  const warning = removalWarningOf(INTEGRATION_INFO[IntegrationType.ARCHITECTURE].label, removalPartsOf(activity))
+  if (warning === null) {
     return true
   }
-  return confirm(`ARCHITECTURE에 승인을 기다리는 결정 ${pending}개가 있습니다. 연결을 해제하면 에이전트가 더 기록할 수 없습니다. 이미 쌓인 기록은 지워지지 않습니다. 해제할까요?`,
-    { okLabel: '연결 해제', cancelLabel: '취소', danger: true })
+  return confirm(warning, { okLabel: '연결 해제', cancelLabel: '취소', danger: true })
 }
 
 /** The name of one integration: a link to its page when it is saved on a post (not a template), marked as not saved yet otherwise. */

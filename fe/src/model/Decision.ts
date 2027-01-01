@@ -76,7 +76,10 @@ export interface DecisionIssueList {
 
 /** What waits in the integrations of a post (`IntegrationActivity`). */
 export interface IntegrationActivity {
+  /** The decisions that wait for a person's approval. */
   pendingDecisions: number
+  /** The decisions decided but not yet applied. */
+  unappliedDecisions: number
 }
 
 /** The label and tone of each status: the label is always shown, so a status never depends on its colour alone. */
