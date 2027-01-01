@@ -2036,7 +2036,7 @@ components:
       type: object
       required:
         - issueId
-        - number
+        - issueNumber
         - decisionId
         - status
         - eventId
@@ -2045,7 +2045,7 @@ components:
         issueId:
           type: integer
           format: int64
-        number:
+        issueNumber:
           type: integer
           minimum: 1
           description: The number of that issue, the one people see ("#1"), unique only within its post.
