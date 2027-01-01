@@ -6,15 +6,16 @@ info:
     The Model Context Protocol (MCP) server of the blog, so an AI client can read the blog's posts. Draft for review. It
     follows the URL class `/mcp/v{N}/{URI}` of CLAUDE.md and the MCP Streamable HTTP transport, in its simplest form:
     one endpoint that answers every JSON-RPC 2.0 message with a plain JSON response, with no session and no server
-    sent event stream. The first version has tools over tb_post: eight that read posts and templates, three that write
-    posts, and one that reads the source of an image in a post. Deleting, the bookshelf and uploading media are left for later
+    sent event stream. The tools read and write posts and templates, read the source of an image, read and reply to
+    comments, and record architecture decisions. Deleting, the bookshelf and uploading media are left for later
     versions.
 
 
     Who is calling. A client holds the MCP access key of a user (tb_user_setting.mcp_access_key, shown on the
     personalization page and renewed by `PUT /public/api/v1/user/access-token` of apispec.yaml) and sends it as a bearer
-    token. Every call acts as that user: it sees the published posts and the user's own drafts, and the posts it writes
-    are the user's, exactly as when the user is signed in. The key is not a session: there is no cookie and so no CSRF token. Renewing the key makes the
+    token. Every call acts as that user: it reads what the user reads when signed in (the published posts, the user's own
+    drafts, and the private posts of the circles where the user holds VIEW), and the posts it writes are the user's.
+    The key is not a session: there is no cookie and so no CSRF token. Renewing the key makes the
     old one fail with 401 at once.
 
 
@@ -47,7 +48,9 @@ paths:
         Any other method is answered with the JSON-RPC error -32601.
 
 
-        Tools (a post is visible when it is published or when the key's user wrote it):
+        Tools (a post is visible when the key's user may read it, as `GET /public/api/v1/post/{slug}` of apispec.yaml decides:
+        published, the user's own, or a private post of a circle where the user holds VIEW. `list_posts` and `search_posts`
+        list the published posts and the user's own only):
 
 
         - `list_posts` (arguments `ListPostsArguments`): the newest posts, as `GET /public/api/v1/posts` without a query.
@@ -138,6 +141,56 @@ paths:
         apply. It answers `Comment`, the reply, not the thread.
 
 
+        Architecture decision tools. They work only on a post of type post with the ARCHITECTURE integration whose body the
+        key's user may update (PostBody.canEditBody of apispec.yaml), published and circle posts included; they do not change
+        the post. For any other post, issue or decision, existing or not, the tool answers `isError` true with one text, `No
+        architecture document you may edit has this.`. The rights are read at each call. The records and their rules are those
+        of the decision operations of apispec.yaml: an issue has at most one live decision (its latest row that is not an
+        OPINION, unless REVOKED). Only a person approves or revokes; these tools record that only as an answer the person gave
+        in the console, with channel CONSOLE. Every writing tool takes `agentName`, the name of the
+        calling agent. The question, content and rationale are plain text; line breaks are kept. A change is checked against the
+        current state and saved in one transaction; a call that finds another state changes nothing and answers `isError` true
+        with a text that tells the current status, so the agent reads the issue again. Events of one post become visible in id
+        order: once an event is seen, none of that post with a lower id appears afterwards.
+
+        - `create_decision_issue` (`CreateDecisionIssueArguments`): raises a question about the post, with a CREATE event
+        without a decision, channel MCP. It answers `DecisionWrite`.
+
+        - `read_decision_issue` (`ReadDecisionIssueArguments`): one issue with its decisions, opinions and history. It answers
+        `DecisionIssue` of apispec.yaml.
+
+        - `list_decision_issues` (`ListDecisionIssuesArguments`): the issues of a post in the order they were raised, without
+        their threads. It answers `DecisionIssueSummaries`.
+
+        - `create_decision` (`CreateDecisionArguments`): the agent's decision on an issue, DECIDED when it judged on its own and
+        PENDING when a person must approve. `rationale`, `contextAnchor` and `contextVersion` are required. Refused while the
+        issue has a live decision, and for a contextVersion above the post's version. CREATE event, channel MCP. It answers
+        `DecisionWrite`; its `eventId` is the cursor to watch for the person's answer.
+
+        - `create_opinion` (`CreateOpinionArguments`): a comment on an issue; it changes no decision. CREATE event, channel
+        MCP. It answers `DecisionWrite`.
+
+        - `record_decision_answer` (`RecordDecisionAnswerArguments`): what the person answered in the console. With
+        `decisionId`: `status` DECIDED approves a PENDING decision (APPROVE), REVOKED revokes a PENDING, DECIDED or APPLIED
+        one (REVOKE), and `replacement` adds the person's new DECIDED decision in the same transaction (CREATE).
+        `currentStatus` is the status the person answered about; a decision with another status by now, for example answered
+        on the screen, refuses the call. Without `decisionId`: `replacement` is the person's decision on an issue with no live
+        decision (CREATE). Events have channel CONSOLE, actor the key's user, and the recording agent's name; a decision added
+        this way is the person's (authorKind USER, no agentName). It answers `DecisionWrite`.
+
+        - `apply_decision` (`ApplyDecisionArguments`): the decision has been carried out. A DECIDED one becomes APPLIED (APPLY
+        event, channel MCP); any other status refuses the call. It answers `DecisionWrite`.
+
+        - `list_decision_events` (`ListDecisionEventsArguments`): the events of a post with an id above `after`, in id order,
+        without content. It answers `DecisionEvents`, the same as `GET /mcp/v1/post/{slug}/decision-events`.
+
+        - `sync_decision_issue` (`SyncDecisionIssueArguments`): records where the document was updated with the issue's
+        decision, after the post was saved. `decisionId` must be the live decision and APPLIED; `version` is the version of the
+        post that holds the text, not above the current one. Without `decisionId`, `anchor` and `version`, for an issue whose
+        recorded decision was REVOKED and that has no APPLIED live decision, the record is cleared: the document no longer
+        holds one. Either way a SYNC event, channel MCP, is recorded in the same transaction, with the id of the written
+        decision, or of the revoked one whose record is cleared. It answers `DecisionWrite`.
+
         Sections. A section is an ATX heading line of the content (`#` to `######`, a space, the text) and every line
         after it up to the next heading of the same or a higher level (as many `#` or fewer), or the end of the content;
         so a section holds its subsections. A section is named by its heading line exactly as written, with the trailing
@@ -167,7 +220,7 @@ paths:
         among all posts and pages, and a saved post is cached and fed like one written in the editor. `content` is Markdown;
         an image is written as a link to its file URL, and there is no tool that uploads one. Both tools answer what the
         save decided as `PostWrite`, not the post: the client wrote the content, so it is not sent back. A tool lists
-        `annotations.readOnlyHint` in `tools/list`: true for the ten that read.
+        `annotations.readOnlyHint` in `tools/list`: true for the thirteen that read.
 
 
         A tool answers a `ToolResult`: `structuredContent` holds the data, and `content` holds the same data as one JSON
@@ -727,6 +780,51 @@ paths:
                 const: POST
         '401':
           description: The key is missing or not current. The response body is not part of the contract.
+  /mcp/v1/post/{slug}/decision-events:
+    get:
+      summary: Read the decision events of a post after a cursor
+      description: >
+        The read-only endpoint a Monitor script polls from a shell, which cannot call MCP tools. The same answer and the same
+        rights as the tool `list_decision_events`, with the MCP access key; the Origin rule is that of `POST /mcp/v1`. A script
+        reads the key from an environment variable and writes it into no command and no file.
+      operationId: listOfDecisionEvents
+      tags:
+        - MCP
+      security:
+        - mcpAccessKey: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: The post's slug, URL-encoded once.
+          schema:
+            type: string
+        - name: after
+          in: query
+          required: false
+          description: An event id; left out, 0, every event.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: The events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionEvents'
+        '400':
+          description: after is not an integer of 0 or more. The response body is not part of the contract.
+        '401':
+          description: The key is missing or not current. The response body is not part of the contract.
+        '403':
+          description: The Origin is not allowed. The response body is not part of the contract.
+        '404':
+          description: >
+            No post of type post with this slug has the ARCHITECTURE integration and lets the key's user update its body. The
+            response body is not part of the contract.
 components:
   securitySchemes:
     mcpAccessKey:
@@ -805,7 +903,9 @@ components:
             and `update_post`), `PostSectionStructure` (`read_post_section_structure`), `PostSection`
             (`read_post_section`), `PostVersion` (`update_post_section`), `PostChanges` (`read_post_changes`),
             `PostDecisions` (`read_post_decisions`), `MediaSource` (`read_media_source`), `CommentThreadList`
-            (`list_post_comments`) or `Comment` (`reply_post_comment`). Absent when `isError` is true.
+            (`list_post_comments`), `Comment` (`reply_post_comment`), `DecisionIssue` (`read_decision_issue`), `DecisionIssueSummaries`
+            (`list_decision_issues`), `DecisionEvents` (`list_decision_events`) or `DecisionWrite` (the other decision tools).
+            Absent when `isError` is true.
         content:
           type: array
           description: The same data as one JSON text, or the reason of the failure.
@@ -1530,3 +1630,401 @@ components:
         source:
           type: string
           description: The source as text. For drawio the uncompressed draw.io diagram XML, an `mxfile` element.
+    CreateDecisionIssueArguments:
+      type: object
+      required:
+        - slug
+        - question
+        - agentName
+      properties:
+        slug:
+          type: string
+          description: The slug of the architecture document, as for `read_post`.
+        question:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: '\S'
+          description: What has to be decided.
+        agentName:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: '\S'
+          description: The name of the calling agent, such as Architect.
+    ReadDecisionIssueArguments:
+      type: object
+      required:
+        - issueId
+      properties:
+        issueId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The id of the issue.
+    ListDecisionIssuesArguments:
+      type: object
+      required:
+        - slug
+      properties:
+        slug:
+          type: string
+          description: The slug of the architecture document, as for `read_post`.
+        filter:
+          type: string
+          enum:
+            - all
+            - pending
+            - unsynced
+          description: >
+            Left out, all. pending: with a PENDING decision. unsynced: the document has to be updated, because the live decision is
+            APPLIED and not the recorded one, or the recorded one is REVOKED.
+    CreateDecisionArguments:
+      type: object
+      required:
+        - issueId
+        - content
+        - rationale
+        - contextAnchor
+        - contextVersion
+        - status
+        - agentName
+      properties:
+        issueId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The id of the issue.
+        content:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: '\S'
+          description: The decision.
+        rationale:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: '\S'
+          description: Why.
+        contextAnchor:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: '\S'
+          description: The heading line of the section it is decided from.
+        contextVersion:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The version of the post that was read for the decision.
+        status:
+          type: string
+          enum:
+            - PENDING
+            - DECIDED
+          description: PENDING waits for a person.
+        agentName:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: '\S'
+          description: The name of the calling agent, such as Architect.
+    CreateOpinionArguments:
+      type: object
+      required:
+        - issueId
+        - content
+        - agentName
+      properties:
+        issueId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The id of the issue.
+        content:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: '\S'
+          description: The opinion.
+        agentName:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: '\S'
+          description: The name of the calling agent, such as Architect.
+    RecordDecisionAnswerArguments:
+      type: object
+      required:
+        - issueId
+        - agentName
+      properties:
+        issueId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The id of the issue.
+        decisionId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The decision the person answered about; left out for a first decision.
+        currentStatus:
+          type: string
+          enum:
+            - PENDING
+            - DECIDED
+            - APPLIED
+          description: Required with decisionId, not allowed without.
+        status:
+          type: string
+          enum:
+            - DECIDED
+            - REVOKED
+          description: Required with decisionId, not allowed without. DECIDED only from PENDING.
+        replacement:
+          type: object
+          required:
+            - content
+          properties:
+            content:
+              type: string
+              minLength: 1
+              maxLength: 4000
+              pattern: '\S'
+            rationale:
+              type: string
+              maxLength: 4000
+            contextAnchor:
+              type: string
+              maxLength: 255
+          description: >
+            The person's decision. With `decisionId`, allowed with REVOKED only; without it, required. With a contextAnchor, the
+            server stores the post's current version.
+        agentName:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: '\S'
+          description: The name of the calling agent, such as Architect.
+    ApplyDecisionArguments:
+      type: object
+      required:
+        - decisionId
+        - agentName
+      properties:
+        decisionId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The id of the decision.
+        agentName:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: '\S'
+          description: The name of the calling agent, such as Architect.
+    ListDecisionEventsArguments:
+      type: object
+      required:
+        - slug
+      properties:
+        slug:
+          type: string
+          description: The slug of the architecture document, as for `read_post`.
+        after:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+          description: An event id, as `lastEventId` of an earlier answer.
+    SyncDecisionIssueArguments:
+      type: object
+      required:
+        - issueId
+        - agentName
+      properties:
+        issueId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The id of the issue.
+        decisionId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The decision written into the document.
+        anchor:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The heading line of the section. Given together with decisionId and version, or none of the three.
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The version of the post that holds the text.
+        agentName:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: '\S'
+          description: The name of the calling agent, such as Architect.
+    DecisionIssueSummaries:
+      type: object
+      required:
+        - issues
+      properties:
+        issues:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - question
+              - decision
+              - synced
+            properties:
+              id:
+                type: integer
+                format: int64
+              question:
+                type: string
+              decision:
+                oneOf:
+                  - type: object
+                    required:
+                      - id
+                      - content
+                      - status
+                    properties:
+                      id:
+                        type: integer
+                        format: int64
+                      content:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - PENDING
+                          - DECIDED
+                          - APPLIED
+                  - type: 'null'
+                description: The live decision; null when there is none.
+              synced:
+                oneOf:
+                  - type: object
+                    description: As `DecisionSync` of apispec.yaml.
+                    required:
+                      - decisionId
+                      - anchor
+                      - version
+                      - syncedDate
+                    properties:
+                      decisionId:
+                        type: integer
+                        format: int64
+                      anchor:
+                        type: string
+                      version:
+                        type: integer
+                        format: int64
+                      syncedDate:
+                        type: string
+                        format: date-time
+                  - type: 'null'
+    DecisionEvents:
+      type: object
+      required:
+        - events
+        - lastEventId
+      properties:
+        events:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - issueId
+              - decisionId
+              - action
+              - channel
+              - status
+            properties:
+              id:
+                type: integer
+                format: int64
+              issueId:
+                type: integer
+                format: int64
+              decisionId:
+                type:
+                  - integer
+                  - 'null'
+                format: int64
+              action:
+                type: string
+                enum:
+                  - CREATE
+                  - APPROVE
+                  - REVOKE
+                  - APPLY
+                  - SYNC
+              channel:
+                type: string
+                enum:
+                  - WEB
+                  - CONSOLE
+                  - MCP
+              status:
+                oneOf:
+                  - type: string
+                    enum:
+                      - PENDING
+                      - DECIDED
+                      - APPLIED
+                      - REVOKED
+                      - OPINION
+                  - type: 'null'
+                description: The status of that decision now, not at the time of the event; null without a decision.
+        lastEventId:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The highest event id of the post, 0 when it has none. Pass it as `after` next time.
+    DecisionWrite:
+      type: object
+      required:
+        - issueId
+        - decisionId
+        - status
+        - eventId
+      description: What a decision tool saved.
+      properties:
+        issueId:
+          type: integer
+          format: int64
+        decisionId:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: >
+            The decision or opinion saved or changed (with a replacement, the new one); null for a new issue and a cleared sync
+            record.
+        status:
+          oneOf:
+            - type: string
+              enum:
+                - PENDING
+                - DECIDED
+                - APPLIED
+                - REVOKED
+                - OPINION
+            - type: 'null'
+          description: Its status after the call; `sync_decision_issue` changes none.
+        eventId:
+          type: integer
+          format: int64
+          description: The last event the call recorded.

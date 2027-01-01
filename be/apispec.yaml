@@ -908,7 +908,8 @@ paths:
         the slug resolves no more. Only the author of the row (tb_post.author_id) can delete it. A template's row of
         tb_post_template is removed with it. Media items it used are not touched. The bookmarks of the post (tb_bookmark.post_id) are removed with it,
         and so are its likes (tb_post_social, tb_post_social_stat)
-        and its integrations (tb_post_integration).
+        and its integrations (tb_post_integration). Its architecture decisions (tb_decision_issue, tb_decision, tb_decision_event)
+        are kept and shown to nobody.
       operationId: deletePost
       tags:
         - Posts
@@ -2985,7 +2986,227 @@ paths:
           description: >
             No comment has this key, or the requester is not a member of a circle the post is linked to. The response body is not
             part of the contract.
+  /public/api/v1/post/{slug}/decision-issues:
+    parameters:
+      - $ref: '#/components/parameters/ArchitecturePostSlug'
+    get:
+      summary: List the architecture decisions of a post
+      description: >
+        The issues of the post, each with its decisions, opinions and history, in three groups: first those with a PENDING
+        decision; then those an agent raised that have no decision yet (no row but opinions); then all others, among them an
+        issue whose decision was revoked and not replaced. Each group is in the order the issues were raised (id ascending). The
+        first two wait for a person, and a screen counts both. With `after`, only the issues that have
+        an event with an id above it, whole, in the same order, so a screen replaces those it shows; an answer to `after` with
+        no new event has no issue.
+
+
+        `lastEventId` is the highest event id of the post. Everything up to it is in the answer, which may already hold a later
+        change too. Events of one post become visible in id order: once an event is seen, none of that post with a lower id
+        appears afterwards, so polling with `after` = `lastEventId` misses nothing.
+
+
+        Rights of every operation on the decisions of a post: the requester may update the body of the post (PostBody.canEditBody)
+        and the post, of type post, has the ARCHITECTURE integration. Otherwise, and for a slug no post has, the answer is the
+        same 404, also when the post is public. The rights are read at each request.
+      operationId: listOfDecisionIssues
+      tags:
+        - Decisions
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: after
+          in: query
+          required: false
+          description: An event id, as `lastEventId` of an earlier answer. A negative value or one that is not an integer is 400.
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+      responses:
+        '200':
+          description: The issues
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionIssueList'
+        '400':
+          description: after is not an integer of 0 or more. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '404':
+          description: No such post with decisions the requester may see (see above). The response body is not part of the contract.
+    post:
+      summary: Raise an issue
+      description: >
+        A person raises a question about the post. It starts with no decision. Records a CREATE event without a decision, channel
+        WEB. Rights as on the GET.
+      operationId: createDecisionIssue
+      tags:
+        - Decisions
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionIssueInput'
+      responses:
+        '201':
+          description: The new issue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionIssue'
+        '400':
+          description: The question is missing, blank or longer than 1000 characters. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in, but the request has no valid CSRF token. The response body is not part of the contract.
+        '404':
+          description: As on the GET. The response body is not part of the contract.
+  /public/api/v1/post/{slug}/decision-issues/{issueId}/decisions:
+    parameters:
+      - $ref: '#/components/parameters/ArchitecturePostSlug'
+      - $ref: '#/components/parameters/DecisionIssueId'
+    post:
+      summary: Add a decision or an opinion
+      description: >
+        A person adds a DECIDED decision or an OPINION to the issue. An issue has at most one live decision, its latest row that
+        is not an OPINION, unless that one is REVOKED. A DECIDED decision is accepted only while the issue has no live decision;
+        to change one, revoke it with a replacement. An OPINION is always accepted and changes no decision. With contextAnchor,
+        the server stores the post's current version as contextVersion. Records a CREATE event, channel WEB. The check and the
+        save are one transaction. Rights as on the GET of the issues.
+      operationId: createDecision
+      tags:
+        - Decisions
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionInput'
+      responses:
+        '201':
+          description: The issue with the new row
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionIssue'
+        '400':
+          description: A field is missing, blank, too long or not an allowed value. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in, but the request has no valid CSRF token. The response body is not part of the contract.
+        '404':
+          description: As on the GET of the issues, or the post has no such issue. The response body is not part of the contract.
+        '409':
+          description: A DECIDED decision while the issue has a live one. Nothing is saved; the body is the issue as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionIssue'
+  /public/api/v1/post/{slug}/decision-issues/{issueId}/decisions/{decisionId}/status:
+    parameters:
+      - $ref: '#/components/parameters/ArchitecturePostSlug'
+      - $ref: '#/components/parameters/DecisionIssueId'
+      - name: decisionId
+        in: path
+        required: true
+        description: Decision.id, a row of that issue.
+        schema:
+          type: integer
+          format: int64
+    put:
+      summary: Approve or revoke a decision
+      description: >
+        Only a person does this. status DECIDED approves a PENDING decision (an APPROVE event). status REVOKED revokes a PENDING,
+        DECIDED or APPLIED one (a REVOKE event); with `replacement`, a new DECIDED decision of the requester is added in the same
+        transaction (a CREATE event after the REVOKE). The channel is WEB. `currentStatus` is the status the requester saw: when
+        the decision has another one by now, for example answered in the console meanwhile, nothing changes and the answer is
+        409 with the issue as it is. Of two changes of the same decision at once, one is refused this way. An OPINION has no
+        status to change and is answered 409. Rights as on the GET of the issues.
+      operationId: updateDecisionStatus
+      tags:
+        - Decisions
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionStatusInput'
+      responses:
+        '200':
+          description: The issue after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionIssue'
+        '400':
+          description: >
+            A field is missing, blank, too long or not an allowed value, DECIDED is asked with a currentStatus other than
+            PENDING, or replacement is sent with DECIDED. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in, but the request has no valid CSRF token. The response body is not part of the contract.
+        '404':
+          description: As on the GET of the issues, or no such issue of the post or decision of the issue.
+        '409':
+          description: The decision has another status than currentStatus. Nothing changes; the body is the issue as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionIssue'
+  /public/api/v1/post/{slug}/integration-activity:
+    parameters:
+      - $ref: '#/components/parameters/ArchitecturePostSlug'
+    get:
+      summary: Count what is still open in the integrations of a post
+      description: >
+        What the editor reads before the author removes an integration, to ask for confirmation: removing it also makes the
+        agents' records refused. Nothing recorded is deleted by a removal. For the author only, and only while the post, of type
+        post, has the ARCHITECTURE integration; anyone else, and any other post, is answered 404.
+      operationId: integrationActivity
+      tags:
+        - Decisions
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The counts now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationActivity'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '404':
+          description: >
+            No such post of the requester with the ARCHITECTURE integration. The response body is not part of the contract.
 components:
+  parameters:
+    ArchitecturePostSlug:
+      name: slug
+      in: path
+      required: true
+      description: The slug of the post, encoded as in the GET operation of /public/api/v1/post/{slug}.
+      schema:
+        type: string
+    DecisionIssueId:
+      name: issueId
+      in: path
+      required: true
+      description: DecisionIssue.id, an issue of that post.
+      schema:
+        type: integer
+        format: int64
   securitySchemes:
     sessionCookie:
       type: apiKey
@@ -4834,6 +5055,293 @@ components:
             - string
             - 'null'
           description: tb_bookmark.modified_date in the same format; null until the bookmark is renamed
+    AuthorKind:
+      type: string
+      enum:
+        - USER
+        - AGENT
+      description: Whether a person or an agent with a user's MCP key did it.
+    DecisionStatus:
+      type: string
+      enum:
+        - PENDING
+        - DECIDED
+        - APPLIED
+        - REVOKED
+        - OPINION
+      description: >
+        PENDING waits for a person's approval; DECIDED was decided by an agent on its own, or decided or approved by a person;
+        APPLIED has been carried out; REVOKED was rejected or taken back by a person; OPINION is a comment, not a decision.
+    DecisionAction:
+      type: string
+      enum:
+        - CREATE
+        - APPROVE
+        - REVOKE
+        - APPLY
+        - SYNC
+      description: SYNC records that the document was updated with a decision; it changes no status.
+    DecisionChannel:
+      type: string
+      enum:
+        - WEB
+        - CONSOLE
+        - MCP
+      description: >
+        WEB a person on the screen; CONSOLE a person's answer in the agent's console, recorded by the agent; MCP an agent's own
+        record.
+    DecisionIssueList:
+      type: object
+      required:
+        - issues
+        - lastEventId
+      properties:
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/DecisionIssue'
+        lastEventId:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The highest event id of the post, 0 when it has none.
+    DecisionIssue:
+      type: object
+      required:
+        - id
+        - question
+        - authorKind
+        - author
+        - agentName
+        - createdDate
+        - decisions
+        - events
+        - synced
+      properties:
+        id:
+          type: integer
+          format: int64
+        question:
+          type: string
+          description: Plain text; line breaks are kept.
+        authorKind:
+          $ref: '#/components/schemas/AuthorKind'
+        author:
+          type:
+            - string
+            - 'null'
+          description: >
+            The nick name the user, or the owner of the agent's key, has set now; null when none.
+        agentName:
+          type:
+            - string
+            - 'null'
+        createdDate:
+          type: string
+          format: date-time
+          description: KST.
+        decisions:
+          type: array
+          description: The decisions and opinions in id order; empty for a question nobody has answered.
+          items:
+            $ref: '#/components/schemas/Decision'
+        events:
+          type: array
+          description: The history in id order. It tells a CONSOLE approval or revocation from one made on the screen.
+          items:
+            $ref: '#/components/schemas/DecisionEvent'
+        synced:
+          oneOf:
+            - $ref: '#/components/schemas/DecisionSync'
+            - type: 'null'
+          description: Where the document holds the decision; null when it was not written into the document.
+    Decision:
+      type: object
+      required:
+        - id
+        - content
+        - rationale
+        - contextAnchor
+        - contextVersion
+        - status
+        - authorKind
+        - author
+        - agentName
+        - createdDate
+      properties:
+        id:
+          type: integer
+          format: int64
+        content:
+          type: string
+          description: Plain text; line breaks are kept.
+        rationale:
+          type:
+            - string
+            - 'null'
+          description: Plain text; line breaks are kept.
+        contextAnchor:
+          type:
+            - string
+            - 'null'
+          description: The heading line of the section it was decided from, such as `## Decision Log`.
+        contextVersion:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: The version of the post read for it.
+        status:
+          $ref: '#/components/schemas/DecisionStatus'
+        authorKind:
+          $ref: '#/components/schemas/AuthorKind'
+        author:
+          type:
+            - string
+            - 'null'
+        agentName:
+          type:
+            - string
+            - 'null'
+        createdDate:
+          type: string
+          format: date-time
+    DecisionEvent:
+      type: object
+      required:
+        - id
+        - decisionId
+        - action
+        - channel
+        - actorKind
+        - actor
+        - agentName
+        - createdDate
+      properties:
+        id:
+          type: integer
+          format: int64
+        decisionId:
+          type:
+            - integer
+            - 'null'
+          format: int64
+          description: null for the raising of the issue.
+        action:
+          $ref: '#/components/schemas/DecisionAction'
+        channel:
+          $ref: '#/components/schemas/DecisionChannel'
+        actorKind:
+          $ref: '#/components/schemas/AuthorKind'
+        actor:
+          type:
+            - string
+            - 'null'
+          description: The nick name, as DecisionIssue.author.
+        agentName:
+          type:
+            - string
+            - 'null'
+          description: The agent; for CONSOLE the one that recorded the answer.
+        createdDate:
+          type: string
+          format: date-time
+    DecisionSync:
+      type: object
+      required:
+        - decisionId
+        - anchor
+        - version
+        - syncedDate
+      properties:
+        decisionId:
+          type: integer
+          format: int64
+          description: The decision written into the document. When it is REVOKED since, the document has to be updated again.
+        anchor:
+          type: string
+          description: The heading line of the section.
+        version:
+          type: integer
+          format: int64
+          description: The version of the post that holds it.
+        syncedDate:
+          type: string
+          format: date-time
+    DecisionIssueInput:
+      type: object
+      required:
+        - question
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: '\S'
+    DecisionReplacement:
+      type: object
+      required:
+        - content
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          pattern: '\S'
+        rationale:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+          description: Optional for a person; a blank one is kept as null.
+        contextAnchor:
+          type:
+            - string
+            - 'null'
+          maxLength: 255
+          description: Optional for a person; a blank one is kept as null.
+    DecisionInput:
+      allOf:
+        - $ref: '#/components/schemas/DecisionReplacement'
+        - type: object
+          required:
+            - status
+          properties:
+            status:
+              type: string
+              enum:
+                - DECIDED
+                - OPINION
+    DecisionStatusInput:
+      type: object
+      required:
+        - currentStatus
+        - status
+      properties:
+        currentStatus:
+          type: string
+          enum:
+            - PENDING
+            - DECIDED
+            - APPLIED
+          description: The status of the decision as the requester saw it.
+        status:
+          type: string
+          enum:
+            - DECIDED
+            - REVOKED
+        replacement:
+          $ref: '#/components/schemas/DecisionReplacement'
+          description: Optional, with REVOKED only. The decision that takes the place of the revoked one.
+    IntegrationActivity:
+      type: object
+      required:
+        - pendingDecisions
+      properties:
+        pendingDecisions:
+          type: integer
+          minimum: 0
+          description: The PENDING decisions of the post.
     Health:
       type: object
       required:
