@@ -7,7 +7,7 @@ info:
     follows the URL class `/mcp/v{N}/{URI}` of CLAUDE.md and the MCP Streamable HTTP transport, in its simplest form:
     one endpoint that answers every JSON-RPC 2.0 message with a plain JSON response, with no session and no server
     sent event stream. The tools read and write posts and templates, read the source of an image, read and reply to
-    comments, and record architecture decisions. Deleting, the bookshelf and uploading media are left for later
+    comments, and record architecture decisions and the worklog of the work on them. Deleting, the bookshelf and uploading media are left for later
     versions.
 
 
@@ -191,6 +191,32 @@ paths:
         holds one. Either way a SYNC event, channel MCP, is recorded in the same transaction, with the id of the written
         decision, or of the revoked one whose record is cleared. It answers `DecisionWrite`.
 
+        Worklog tools. Their rights and their one refusal text are those of the decision tools, for a worklog too. A change is
+        checked and saved in one transaction, and a refused call changes nothing. A post has at most one OPEN worklog. Entries
+        are never changed or removed. Date-times are RFC 3339 with an offset; fractions of a second are dropped.
+
+        - `open_worklog` (`OpenWorklogArguments`): the OPEN worklog of the post; when there is none, a new one with `title`. It
+        answers `WorklogOpened`: `created` tells which, and an existing one keeps its own title.
+
+        - `record_work` (`RecordWorkArguments`): one interval of work that has ended, of an agent (`AGENT`) or of a person who
+        told the agent (`HUMAN`). The entry, its usage and its references are saved together. Refused: a worklog that is not
+        OPEN; an end that is not after the start, or more than 60 seconds ahead of the server's clock; an AGENT entry that
+        overlaps an AGENT entry of the same `sessionId` in the worklog (touching ends do not overlap), so a retry does not
+        count tokens twice; `activeSeconds` above the length of the interval; and a DECISION reference to no decision of the
+        post. Work done before the worklog was opened is accepted. AGENT requires `sessionId`, `activeSeconds` and `usage`;
+        HUMAN takes none of them, and its `agentName` is the recording agent's. It answers `WorkRecorded`.
+
+        - `read_worklog` (`ReadWorklogArguments`): one worklog with its timeline, its totals, the per-agent times and tokens and,
+        while it is OPEN, the gaps in which nobody worked. It answers `Worklog` of apispec.yaml.
+
+        - `complete_worklog` (`CompleteWorklogArguments`): completes the worklog, as `PUT
+        /public/api/v1/post/{slug}/worklogs/{worklogId}/status` of apispec.yaml. Completion is the decision of a person: call it
+        only when the person has told to in the console. It is recorded with channel CONSOLE and the key's user. The server
+        computes the gaps again and makes the STALLED entries (see `Worklog.gaps` of apispec.yaml). `gapReasons` gives the
+        reason of a gap, matched by its start and end as `read_worklog` answered them; one that matches no gap, for example
+        because work was recorded since, or a second one for the same gap, refuses the call. A gap in which a decision was
+        PENDING is DECISION whatever is given. An already completed worklog refuses the call. It answers `Worklog`.
+
         Sections. A section is an ATX heading line of the content (`#` to `######`, a space, the text) and every line
         after it up to the next heading of the same or a higher level (as many `#` or fewer), or the end of the content;
         so a section holds its subsections. A section is named by its heading line exactly as written, with the trailing
@@ -220,7 +246,7 @@ paths:
         among all posts and pages, and a saved post is cached and fed like one written in the editor. `content` is Markdown;
         an image is written as a link to its file URL, and there is no tool that uploads one. Both tools answer what the
         save decided as `PostWrite`, not the post: the client wrote the content, so it is not sent back. A tool lists
-        `annotations.readOnlyHint` in `tools/list`: true for the thirteen that read.
+        `annotations.readOnlyHint` in `tools/list`: true for the fourteen that read.
 
 
         A tool answers a `ToolResult`: `structuredContent` holds the data, and `content` holds the same data as one JSON
@@ -904,7 +930,8 @@ components:
             (`read_post_section`), `PostVersion` (`update_post_section`), `PostChanges` (`read_post_changes`),
             `PostDecisions` (`read_post_decisions`), `MediaSource` (`read_media_source`), `CommentThreadList`
             (`list_post_comments`), `Comment` (`reply_post_comment`), `DecisionIssue` (`read_decision_issue`), `DecisionIssueSummaries`
-            (`list_decision_issues`), `DecisionEvents` (`list_decision_events`) or `DecisionWrite` (the other decision tools).
+            (`list_decision_issues`), `DecisionEvents` (`list_decision_events`), `DecisionWrite` (the other decision tools),
+            `WorklogOpened` (`open_worklog`), `WorkRecorded` (`record_work`) or `Worklog` (`read_worklog`, `complete_worklog`).
             Absent when `isError` is true.
         content:
           type: array
@@ -2028,3 +2055,238 @@ components:
           type: integer
           format: int64
           description: The last event the call recorded.
+    OpenWorklogArguments:
+      type: object
+      required:
+        - slug
+        - title
+      properties:
+        slug:
+          type: string
+          description: The slug of the architecture document, as for `read_post`.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: '\S'
+          description: The name of the work.
+    RecordWorkArguments:
+      type: object
+      required:
+        - worklogId
+        - kind
+        - stage
+        - summary
+        - startedDate
+        - endedDate
+        - agentName
+      properties:
+        worklogId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The id of the worklog, as `open_worklog` answered it.
+        kind:
+          type: string
+          enum:
+            - AGENT
+            - HUMAN
+          description: Who worked.
+        stage:
+          type: string
+          enum:
+            - DESIGN
+            - SPEC
+            - BE
+            - FE
+            - REVIEW
+            - FIX
+            - USER_CHECK
+            - RELEASE
+            - RETRO
+          description: The stage of the work.
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: '\S'
+          description: What was done, in plain text.
+        startedDate:
+          type: string
+          format: date-time
+          description: The start, with an offset.
+        endedDate:
+          type: string
+          format: date-time
+          description: The end, with an offset.
+        agentName:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: '\S'
+          description: The agent that worked, or that records the work of a person.
+        sessionId:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '\S'
+          description: AGENT only, required there. The id of the session.
+        activeSeconds:
+          type: integer
+          format: int64
+          minimum: 0
+          description: AGENT only, required there. The time the agent was active, without waiting for a decision.
+        usage:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: AGENT only, required there. One item per model; a model twice is invalid params.
+          items:
+            type: object
+            required:
+              - model
+              - callCount
+              - outputTokens
+              - cacheReadTokens
+              - cacheWriteTokens
+              - uncachedInputTokens
+            properties:
+              model:
+                type: string
+                minLength: 1
+                maxLength: 100
+                pattern: '\S'
+                description: The model; the agent's name when it is not known.
+              callCount:
+                type: integer
+                format: int64
+                minimum: 0
+                description: Model calls.
+              outputTokens:
+                type: integer
+                format: int64
+                minimum: 0
+                description: Output tokens.
+              cacheReadTokens:
+                type: integer
+                format: int64
+                minimum: 0
+                description: Cache read tokens.
+              cacheWriteTokens:
+                type: integer
+                format: int64
+                minimum: 0
+                description: Cache write tokens.
+              uncachedInputTokens:
+                type: integer
+                format: int64
+                minimum: 0
+                description: Input tokens not cached.
+        refs:
+          type: array
+          maxItems: 50
+          description: What the work rests on.
+          items:
+            type: object
+            required:
+              - kind
+            properties:
+              kind:
+                type: string
+                enum:
+                  - COMMIT
+                  - PR
+                  - DECISION
+                description: What it is.
+              value:
+                type: string
+                minLength: 1
+                maxLength: 500
+                pattern: '\S'
+                description: The commit hash or the pull request URL; for COMMIT and PR only, and required there.
+              decisionId:
+                type: integer
+                format: int64
+                minimum: 1
+                description: A decision of the post; for DECISION only, and required there.
+    ReadWorklogArguments:
+      type: object
+      required:
+        - worklogId
+      properties:
+        worklogId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The id of the worklog, as `open_worklog` answered it.
+    CompleteWorklogArguments:
+      type: object
+      required:
+        - worklogId
+      properties:
+        worklogId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The id of the worklog, as `open_worklog` answered it.
+        gapReasons:
+          type: array
+          maxItems: 200
+          description: The reasons the agent knows.
+          items:
+            type: object
+            required:
+              - startedDate
+              - endedDate
+              - reason
+            properties:
+              startedDate:
+                type: string
+                format: date-time
+                description: The start of the gap.
+              endedDate:
+                type: string
+                format: date-time
+                description: The end of the gap.
+              reason:
+                type: string
+                enum:
+                  - DECISION
+                  - APPROVAL
+                  - CHECK
+                  - REVIEW
+                description: Why nobody worked.
+    WorklogOpened:
+      type: object
+      required:
+        - worklogId
+        - title
+        - created
+      properties:
+        worklogId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The OPEN worklog.
+        title:
+          type: string
+          description: Its title.
+        created:
+          type: boolean
+          description: true when this call opened it.
+    WorkRecorded:
+      type: object
+      required:
+        - worklogId
+        - entryId
+      properties:
+        worklogId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The worklog.
+        entryId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The new entry.
