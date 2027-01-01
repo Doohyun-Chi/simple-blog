@@ -32,6 +32,13 @@
   gap: 0.5em;
 }
 
+.architecture-list-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  flex-shrink: 0;
+}
+
 .architecture-section-title {
   margin: 0;
   font-size: 1.1rem;
