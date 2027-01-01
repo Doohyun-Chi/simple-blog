@@ -27,15 +27,18 @@
 
 /* On a narrow screen the info area goes below the reading area and the whole area scrolls. */
 @media (max-width: 45em) {
+  /* The side padding is on the children, so the floating 목차 icon can reach into the right margin of the reading area. */
   .contents {
     flex-direction: column;
+    padding: 0;
     overflow-y: auto;
   }
 
   /* Clipped, not hidden: hidden would make the body a scroll container, and a sticky element in it (the front page tabs) would stick to it, not to the scrolling area. */
   .contents-body {
     flex: 0 0 auto;
-    padding-right: 0;
+    padding-right: 2rem;
+    padding-left: 2rem;
     overflow-x: clip;
     overflow-y: visible;
   }

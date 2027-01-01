@@ -195,4 +195,12 @@
   .post-toc-docked .post-toc-anchor {
     position: static;
   }
+
+  /*
+   * The floating icon sits in the right margin of the reading area, 0.25rem from the edge of the scrolling area: the body's 2rem
+   * padding and the article's 1rem margin are the 3rem it moves back over, less the 0.25rem it keeps off the edge.
+   */
+  .post-toc-floating .post-toc-anchor {
+    right: -2.75rem;
+  }
 }

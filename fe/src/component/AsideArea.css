@@ -46,8 +46,10 @@
 
 /* On a narrow screen the info area goes below the reading area and the whole area scrolls, so its content does not scroll itself. */
 @media (max-width: 45em) {
+  /* The margin keeps the info area as wide as it was inside the content area, so its top border does not run to the screen edges. */
   .contents-aside {
     flex: 0 0 auto;
+    margin: 0 2rem;
     padding-left: 0;
     border-top: 1px solid var(--ds-color-border-default);
     border-left: 0;
