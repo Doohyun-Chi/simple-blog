@@ -1,9 +1,10 @@
-import { Button } from 'design-system'
+import { Button, alert, confirm } from 'design-system'
 import { IconCaretRightFilled, IconExternalLink } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
-import { INTEGRATION_INFO, type IntegrationType } from '../model/integration.ts'
+import { INTEGRATION_INFO, IntegrationType } from '../model/integration.ts'
 import { PostType } from '../model/Post.ts'
 import { useIntegrationSettings } from '../model/useIntegrationSettings.ts'
+import { integrationActivityOf } from '../model/decisionApi.ts'
 import { IntegrationDialog } from './IntegrationDialog.tsx'
 import './PostEditorIntegrations.css'
 
@@ -28,6 +29,29 @@ interface PostEditorIntegrationsProps {
   /** Whether the post exists on the backend, so a link to its page can be shown. */
   exists: boolean
   onReplace: (next: IntegrationType[]) => void
+}
+
+/**
+ * Asks before a saved ARCHITECTURE is removed from a post while decisions wait for a person. The count is read now; a removal
+ * with nothing waiting goes through without a question, and a failed read stops it.
+ */
+async function confirmRemoval(savedSlug: string | null, saved: IntegrationType[], chosen: IntegrationType[]): Promise<boolean> {
+  const removed = saved.includes(IntegrationType.ARCHITECTURE) && !chosen.includes(IntegrationType.ARCHITECTURE)
+  if (!removed || savedSlug === null) {
+    return true
+  }
+  let pending: number
+  try {
+    pending = (await integrationActivityOf(savedSlug)).pendingDecisions
+  } catch {
+    await alert('연결을 확인하지 못했습니다. 다시 시도해 주세요.')
+    return false
+  }
+  if (pending === 0) {
+    return true
+  }
+  return confirm(`ARCHITECTURE에 승인을 기다리는 결정 ${pending}개가 있습니다. 연결을 해제하면 에이전트가 더 기록할 수 없습니다. 이미 쌓인 기록은 지워지지 않습니다. 해제할까요?`,
+    { okLabel: '연결 해제', cancelLabel: '취소', danger: true })
 }
 
 /** The name of one integration: a link to its page when it is saved on a post (not a template), marked as not saved yet otherwise. */
@@ -60,6 +84,13 @@ export function PostEditorIntegrations(props: PostEditorIntegrationsProps) {
     return null
   }
   const linkable = contentType === PostType.POST && exists && savedSlug !== null
+  const applyChosen = async (chosen: IntegrationType[]) => {
+    const asked = contentType === PostType.POST ? savedSlug : null
+    if (await confirmRemoval(asked, saved, chosen)) {
+      onReplace(chosen)
+      hide()
+    }
+  }
   return (
     <div className="post-editor-integrations">
       {canEdit ? (
@@ -79,7 +110,7 @@ export function PostEditorIntegrations(props: PostEditorIntegrationsProps) {
       </span>
       {open && (
         <IntegrationDialog contentType={contentType} connected={connected}
-          onApply={(chosen) => { onReplace(chosen); hide() }} onClose={hide} />
+          onApply={applyChosen} onClose={hide} />
       )}
     </div>
   )
