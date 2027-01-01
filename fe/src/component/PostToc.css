@@ -34,15 +34,22 @@
  * Once the date line has scrolled away, it sticks to the upper right of the body, open or closed. It takes no height, so
  * the icon and the panel float over the text.
  */
+/*
+ * A block with no height and no in-flow content, so the margins of the text around it collapse through it as if it were not there.
+ * A flex box here would stop the first paragraph's margin from collapsing, and the text would move down by that margin.
+ */
 .post-toc-floating {
   position: sticky;
   top: 1rem;
   z-index: 5;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
   height: 0;
   font-size: 1rem;
+
+  & .post-toc-anchor {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
 }
 
 /* The panel hangs from the icon. */
