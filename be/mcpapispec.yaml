@@ -147,7 +147,8 @@ paths:
         architecture document you may edit has this.`. The rights are read at each call. The records and their rules are those
         of the decision operations of apispec.yaml: an issue has at most one live decision (its latest row that is not an
         OPINION, unless REVOKED). An issue has an `id` and a `number`: `number` is what people see and say ("#1") and is unique
-        only within its post; the tools take `issueId`, the id. Only a person approves or revokes; these tools record that only as an answer the person gave
+        only within its post; the tools take `issueId`, the id. Only a person
+        approves or revokes; these tools record that only as an answer the person gave
         in the console, with channel CONSOLE. Every writing tool takes `agentName`, the name of the
         calling agent. The question, content and rationale are plain text; line breaks are kept. A change is checked against the
         current state and saved in one transaction; a call that finds another state changes nothing and answers `isError` true
