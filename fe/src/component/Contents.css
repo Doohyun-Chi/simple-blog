@@ -1,5 +1,6 @@
 /* Off-white paper: a warm base colour with fine SVG noise and a soft vignette for texture. */
 .contents {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;

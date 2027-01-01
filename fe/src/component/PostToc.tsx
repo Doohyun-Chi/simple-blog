@@ -1,4 +1,4 @@
-import { IconListDetails, IconX } from '@tabler/icons-react'
+import { IconEdit, IconListDetails, IconX } from '@tabler/icons-react'
 import { IconButton, Text } from 'design-system'
 import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { hintOf, Hotkeys } from '../model/hotkeys.ts'
@@ -13,12 +13,14 @@ interface PostTocProps {
   docked: boolean
   /** The heading the reader is at, which the panel marks. */
   current: HTMLElement | null
+  /** Where the 편집하기 link beside the title goes; without it the panel has no link. */
+  editHref?: string
 }
 
 /**
  * The 목차 icon with the table of contents opening below it, per fe/DESIGN.md. Nothing shows for a body without headings.
  */
-export function PostToc({ entries, open, onToggle, docked, current }: PostTocProps) {
+export function PostToc({ entries, open, onToggle, docked, current, editHref }: PostTocProps) {
   if (entries.length === 0) {
     return null
   }
@@ -27,7 +29,7 @@ export function PostToc({ entries, open, onToggle, docked, current }: PostTocPro
       <div className="post-toc-anchor">
         <IconButton className="post-toc-toggle" icon={IconListDetails} label="목차" title={hintOf('목차', Hotkeys.TOC)} size={docked ? 'sm' : 'md'} aria-expanded={open}
           onClick={() => onToggle(!open)} />
-        {open && <TocPanel entries={entries} current={current} onClose={() => onToggle(false)} />}
+        {open && <TocPanel entries={entries} current={current} onClose={() => onToggle(false)} editHref={editHref} />}
       </div>
     </div>
   )
@@ -42,6 +44,8 @@ interface TocPanelProps {
   onPick?: (entry: TocEntry) => void
   /** Another class for the panel, to place it elsewhere than below the icon. */
   className?: string
+  /** Where the 편집하기 link beside the title goes; the editor's panel has none. */
+  editHref?: string
 }
 
 /** Moves the focus to the previous or next heading of the list with ↑ and ↓, and closes the panel with Esc. */
@@ -54,7 +58,9 @@ function navigate(event: KeyboardEvent<HTMLElement>, onClose: () => void) {
   if (step !== undefined) {
     event.preventDefault()
     const links = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('.post-toc-link'))
-    links[links.indexOf(document.activeElement as HTMLElement) + step]?.focus()
+    const next = links[links.indexOf(document.activeElement as HTMLElement) + step]
+    next?.focus({ preventScroll: true })
+    next?.scrollIntoView({ block: 'nearest' })
   }
 }
 
@@ -87,13 +93,21 @@ function useCurrentFocus(current: HTMLElement | null) {
 }
 
 /** The open table of contents: each heading, indented by its level, scrolls the body to it. */
-export function TocPanel({ entries, current, onClose, onPick = scrollToEntry, className }: TocPanelProps) {
+export function TocPanel({ entries, current, onClose, onPick = scrollToEntry, className, editHref }: TocPanelProps) {
   const panel = useCurrentFocus(current)
   return (
     <nav ref={panel} className={className === undefined ? 'post-toc-panel' : `post-toc-panel ${className}`} aria-label="목차"
       onKeyDown={(event) => navigate(event, onClose)}>
       <div className="post-toc-header">
-        <Text variant="label">목차</Text>
+        <div className="post-toc-title">
+          <Text variant="label">목차</Text>
+          {editHref !== undefined && (
+            <a className="post-article-edit" href={editHref} title={hintOf('편집하기', Hotkeys.TOGGLE_VIEW)}>
+              <IconEdit size="1.1em" aria-hidden="true" />
+              편집하기
+            </a>
+          )}
+        </div>
         <IconButton icon={IconX} label="목차 닫기" variant="ghost" size="sm" onClick={onClose} />
       </div>
       <ol className="post-toc-list">

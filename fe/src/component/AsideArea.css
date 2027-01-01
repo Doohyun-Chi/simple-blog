@@ -1,4 +1,4 @@
-/* The info area is a column: its content scrolls and the hide button keeps its own row under it. */
+/* The info area is a column: its content scrolls, and the hide button is in the row at its foot. */
 .contents-aside {
   flex: 0 0 min(70em, 25%);
   display: flex;
@@ -19,32 +19,15 @@
   overflow-y: auto;
 }
 
-.contents-aside-toggle {
-  flex: none;
-  padding-top: 1em;
-}
-
-/* In the info area, on an opaque button with rounded corners, as the 목차 icon floating over the body; the icon is 2em. */
-.contents-aside .aside-hide {
-  background: var(--ds-color-bg-canvas);
-  border: 1px solid var(--ds-color-border-default);
-  border-radius: 6px;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
-
-  & svg {
-    width: 2em;
-    height: 2em;
-  }
-}
-
 /*
- * The handle at the right edge of the window while the info area is hidden: it sits in the 2rem margin on the right, above
- * 맨 위로 (BackToTop) and clear of the body's scrollbar. Its left corners are rounded, so it looks like a tab on the edge.
+ * The handle at the top right of the content area, just under the header, while the info area is hidden. It sits in the 2rem
+ * margin on the right, clear of the body's scrollbar and of the floating 목차. Its left corners are rounded, so it looks like a tab
+ * on the edge. The icon is 1.5em, and the box is on an opaque button with a border and a shadow, as the floating 목차 icon.
  */
 .aside-show {
-  position: fixed;
+  position: absolute;
+  top: 0;
   right: 0;
-  bottom: 6.5rem;
   z-index: 10;
   width: 2rem;
   padding: 0;

@@ -2,6 +2,20 @@
  * In the date line, at its right end, with the discussion button and the like box after it. Only the first item of that
  * right-hand group pushes to the right end; the rest sit right beside it.
  */
+/*
+ * The 목차 button as tall as the like box beside it (22.5px, the date line's box), with its icon at 1.5em, the size that makes it look
+ * like the bookmark star and the history icon beside it.
+ */
+.post-toc-docked .post-toc-toggle {
+  width: 22.5px;
+  height: 22.5px;
+
+  & svg {
+    width: 1.5em;
+    height: 1.5em;
+  }
+}
+
 .post-toc-docked {
   margin-left: auto;
 
@@ -55,33 +69,46 @@
 
 /*
  * Below the icon, lined up with its right end and opening to the left, so the like box beside the icon stays in view.
- * Taller than the window it never gets: a long list scrolls inside the panel.
+ * Taller than the window it never gets: the title row stays and only the list below it scrolls.
  */
 .post-toc-panel {
   position: absolute;
   top: calc(100% + 0.25rem);
   right: 0;
   z-index: 5;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   font-size: 1rem;
   width: min(20rem, 80vw);
   max-height: 70vh;
   padding: 0.5rem 0.75rem 0.75rem;
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--ds-color-bg-canvas);
   border: 1px solid var(--ds-color-border-default);
   border-radius: 6px;
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.15);
 }
 
+/* The title row, with 편집하기 right after the title, stays above the list whatever its length. */
 .post-toc-header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 0.25rem;
 }
 
+.post-toc-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+}
+
 .post-toc-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   margin: 0;
   padding: 0;
   list-style: none;

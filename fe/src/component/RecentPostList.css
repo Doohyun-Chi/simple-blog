@@ -102,3 +102,25 @@
   gap: 1em;
   min-width: 0;
 }
+
+/*
+ * The hide button, right of the feed logo: an icon of 1.2em in the secondary text colour, with no box, border or shadow, so the
+ * design system's button box is reset.
+ */
+.recent-post-list-all-row .aside-hide {
+  flex: none;
+  /* The size a button has by default, as the feed logo beside it, so the two icons are the same size. */
+  font-size: 13.333px;
+  width: 1.2em;
+  height: 1.2em;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ds-color-text-secondary);
+
+  & svg {
+    width: 1.2em;
+    height: 1.2em;
+  }
+}

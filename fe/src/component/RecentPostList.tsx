@@ -1,11 +1,10 @@
-import { IconList } from '@tabler/icons-react'
 import { type ReactNode, useState } from 'react'
 import type { Bookmark } from '../model/Bookmark.ts'
 import { PostStatus, type PostSummary, PostType, readerSlug } from '../model/Post.ts'
-import { contentPath, LIST_PATH } from '../model/route.ts'
+import { contentPath } from '../model/route.ts'
 import type { Remote } from '../model/useRemote.ts'
 import { AdSlot } from './AdSlot.tsx'
-import { FeedLink } from './FeedLink.tsx'
+import { AllPostsRow } from './AllPostsRow.tsx'
 import './RecentPostList.css'
 
 interface RecentPostListProps {
@@ -82,7 +81,7 @@ function RecentTabs({ tab, signedIn, onSelect }: { tab: Tab; signedIn: boolean; 
 
 /**
  * The info area's list: the tabs with the titles of the recent posts or the names of the recent bookmarks, in a box as high as seven
- * titles, then the link to all posts with the feed logo beside it, and, for a signed-in visitor, the link to the writing area.
+ * titles, then the row with the link to all posts, and the ad once the posts have loaded.
  */
 export function RecentPostList({ posts, bookmarks, signedIn, showAd }: RecentPostListProps) {
   const [tab, updateTab] = useState<Tab>(TABS.POSTS)
@@ -92,14 +91,7 @@ export function RecentPostList({ posts, bookmarks, signedIn, showAd }: RecentPos
       <div className="recent-post-list-panel" role="tabpanel">
         {tab === TABS.POSTS ? <PostTitles posts={posts} /> : <BookmarkTitles bookmarks={bookmarks} signedIn={signedIn} />}
       </div>
-      <ul className="recent-post-list recent-post-list-links">
-        <li className="recent-post-list-all-row">
-          <a className="recent-post-list-link recent-post-list-all" href={LIST_PATH}>
-            <IconList className="recent-post-list-icon" size="1em" aria-hidden="true" /> 전체 글 목록
-          </a>
-          <FeedLink />
-        </li>
-      </ul>
+      <AllPostsRow />
       {showAd && <AdSlot position="aside" />}
     </>
   )

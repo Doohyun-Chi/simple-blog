@@ -111,7 +111,9 @@ export function PostArticle({
     [Hotkeys.TOGGLE_VIEW, () => editHref !== undefined && window.location.assign(editHref)],
   ])
   const components = useMemo(() => ({ ...ARTICLE_COMPONENTS, a: articleLinkOf(entries) }), [entries])
-  const toc = (docked: boolean) => <PostToc entries={entries} open={tocOpen} onToggle={updateTocOpen} docked={docked} current={current} />
+  const toc = (docked: boolean) => (
+    <PostToc entries={entries} open={tocOpen} onToggle={updateTocOpen} docked={docked} current={current} editHref={editHref} />
+  )
   return (
     <article className="post-article">
       <h1 className="post-article-title">{post.title}</h1>
