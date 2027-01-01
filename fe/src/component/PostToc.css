@@ -174,3 +174,18 @@
   font-weight: 600;
   color: var(--ds-color-accent-default);
 }
+
+/*
+ * On a phone the docked panel is placed from the date line, not from the icon: the icon sits well left of the date line's right
+ * end, so a panel lined up with it ran off the left edge of the window. Lined up with the date line, the panel stays in the window
+ * at 360px and 390px, as it does on wider screens from the icon.
+ */
+@media (max-width: 45em) {
+  .post-article-meta {
+    position: relative;
+  }
+
+  .post-toc-docked .post-toc-anchor {
+    position: static;
+  }
+}
