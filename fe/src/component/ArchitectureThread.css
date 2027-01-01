@@ -190,7 +190,8 @@
     padding-left: 0;
   }
 
-  .architecture-thread-actions > button {
+  .architecture-thread-actions > button,
+  .architecture-row-summary > button {
     min-height: 44px;
   }
 }

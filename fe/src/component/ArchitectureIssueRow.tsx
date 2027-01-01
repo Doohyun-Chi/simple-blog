@@ -2,7 +2,7 @@ import { Button } from 'design-system'
 import { IconArrowUp } from '@tabler/icons-react'
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react'
 import type { DecisionIssue } from '../model/Decision.ts'
-import { kstDateTimeOf, rowStatusOf, summaryOf } from '../model/decisionRules.ts'
+import { kstDateTimeOf, rowStatusOf, rowSummaryOf } from '../model/decisionRules.ts'
 import { ArchitectureStatus } from './ArchitectureStatus.tsx'
 import { ArchitectureThread } from './ArchitectureThread.tsx'
 
@@ -25,7 +25,7 @@ function showAnswerCard(issueId: number): void {
 export function ArchitectureIssueRow({ issue, expanded, answering, onToggle }: ArchitectureIssueRowProps) {
   const status = rowStatusOf(issue)
   const open = expanded && !answering
-  const summary = summaryOf(issue)
+  const summary = rowSummaryOf(issue, open)
   return (
     <li className="architecture-row">
       <div className="architecture-row-head">

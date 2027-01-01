@@ -100,13 +100,19 @@ export function rowStatusOf(issue: DecisionIssue): StatusLabel | null {
   return answerKindOf(issue) === AnswerKind.QUESTION ? { label: '답변 필요', tone: 'warning' } : null
 }
 
-/** The first line of the latest decision, for a row; the text that there is no decision in force when it was revoked. */
-export function summaryOf(issue: DecisionIssue): string | null {
+/**
+ * What a row shows under its question: the first line of the latest decision while the row is closed, since an open row
+ * shows the same content in its thread. The text that there is no decision in force stays in both states.
+ */
+export function rowSummaryOf(issue: DecisionIssue, open: boolean): string | null {
   const latest = latestDecisionOf(issue)
   if (latest === null) {
     return null
   }
-  return latest.status === DecisionStatus.REVOKED ? NO_LIVE_TEXT : latest.content.split('\n')[0].trim()
+  if (latest.status === DecisionStatus.REVOKED) {
+    return NO_LIVE_TEXT
+  }
+  return open ? null : latest.content.split('\n')[0].trim()
 }
 
 /** How long a turn has waited, in words such as `12분째 대기`. */
