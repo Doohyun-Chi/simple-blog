@@ -118,6 +118,64 @@ indexes
 
 No foreign key holds post_id. Deleting a post removes its rows. The DDL is applied to production by hand.
 
+## Architecture decision schema
+See the blog post `architecture-for-decision-records`. The questions of an architecture document, the decisions and opinions
+on them and the history of both. All datetimes are KST. No foreign key and no CHECK constraint hold any column. Deleting the
+post keeps the rows of all three tables; they are then shown to nobody. The DDL is applied to production by hand.
+
+table name: tb_decision_issue, one row per question; the start of a thread of decisions
+columns
+- id: unique identifier
+- post_id: ID of the architecture document from tb_post
+- post_title: VARCHAR(130), the title of the post when the issue was raised
+- question: VARCHAR(1000), what has to be decided
+- author_kind: VARCHAR(10), USER or AGENT (AuthorKind)
+- author_id: user ID from tb_user: the user, or the owner of the MCP key
+- agent_name: VARCHAR(50), the agent that raised it; null for a person
+- created_datetime: datetime
+- synced_decision_id: ID from tb_decision of the decision written into the document; null before that
+- synced_anchor: VARCHAR(255), the heading line of the section it was written into; null before that
+- synced_version: the version of the post that holds it; null before that
+- synced_datetime: datetime it was recorded; null means not written into the document
+
+indexes
+- unique index for id as the primary key
+- index for post_id: lists the issues of a post
+
+table name: tb_decision, one row per decision or opinion of an issue, read in id order. Only status ever changes
+columns
+- id: unique identifier
+- issue_id: ID from tb_decision_issue
+- content: text, the decision or the opinion
+- rationale: text, why; required of an agent's decision, otherwise may be null
+- context_anchor: VARCHAR(255), the heading line of the section it was decided from; required of an agent's decision
+- context_version: the version of the post read for it; null when context_anchor is null
+- status: VARCHAR(10), PENDING, DECIDED, APPLIED, REVOKED or OPINION (DecisionStatus). An OPINION stays one
+- author_kind: VARCHAR(10), USER or AGENT
+- author_id: user ID from tb_user
+- agent_name: VARCHAR(50), null for a person
+- created_datetime: datetime
+
+indexes
+- unique index for id as the primary key
+- index for issue_id: reads the thread of an issue
+
+table name: tb_decision_event, the history of issues and decisions; a row is never changed or removed
+columns
+- id: unique identifier, ascending; the cursor of a reader following a post. The events of one post are committed in id order
+- issue_id: ID from tb_decision_issue
+- decision_id: ID from tb_decision; null for the event of raising an issue
+- action: VARCHAR(10), CREATE, APPROVE, REVOKE or APPLY (DecisionAction)
+- channel: VARCHAR(10), WEB, CONSOLE or MCP (DecisionChannel). APPROVE and REVOKE are WEB or CONSOLE, as only a person does them
+- actor_kind: VARCHAR(10), USER or AGENT; USER for CONSOLE
+- actor_id: user ID from tb_user
+- agent_name: VARCHAR(50), the agent, also the one recording a CONSOLE answer; null for WEB
+- created_datetime: datetime
+
+indexes
+- unique index for id as the primary key
+- index for issue_id: reads the events of an issue and the new events of a post
+
 ## Bookmark schema
 table name: tb_bookmark
 columns
