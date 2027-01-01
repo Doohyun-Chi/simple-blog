@@ -193,7 +193,8 @@ paths:
 
         Worklog tools. Their rights and their one refusal text are those of the decision tools, for a worklog too. A change is
         checked and saved in one transaction, and a refused call changes nothing. A post has at most one OPEN worklog. Entries
-        are never changed or removed. Date-times are RFC 3339 with an offset; fractions of a second are dropped.
+        are never changed or removed. Date-times are RFC 3339 with an offset, except in `gapReasons` of `complete_worklog`, where
+        one without an offset is read as KST; fractions of a second are dropped.
 
         - `open_worklog` (`OpenWorklogArguments`): the OPEN worklog of the post; when there is none, a new one with `title`. It
         answers `WorklogOpened`: `created` tells which, and an existing one keeps its own title.
@@ -2245,12 +2246,12 @@ components:
             properties:
               startedDate:
                 type: string
-                format: date-time
-                description: The start of the gap.
+                description: >
+                  The start of the gap, as `read_worklog` answered it. An RFC 3339 date-time; without an offset it is read as KST.
               endedDate:
                 type: string
-                format: date-time
-                description: The end of the gap.
+                description: >
+                  The end of the gap, as `read_worklog` answered it. An RFC 3339 date-time; without an offset it is read as KST.
               reason:
                 type: string
                 enum:
