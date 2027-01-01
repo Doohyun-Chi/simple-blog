@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react'
 import type { WorklogSummary } from './worklog.ts'
 import { initialExpandedOf } from './worklogView.ts'
 
+const NONE: ReadonlySet<number> = new Set<number>()
+
 /** Toggles one id in a set of expanded ids. */
 function toggledSet(expanded: ReadonlySet<number>, worklogId: number): ReadonlySet<number> {
   const next = new Set(expanded)
@@ -24,7 +26,7 @@ export function useWorklogExpanded(worklogs: WorklogSummary[]): { expanded: Read
   if (starting === null && worklogs.length > 0) {
     updateStarting(initialExpandedOf(worklogs))
   }
-  const base = starting ?? new Set<number>()
+  const base = starting ?? NONE
   const toggle = useCallback((worklogId: number) => {
     updateChosen((prev) => toggledSet(prev ?? base, worklogId))
   }, [base])
