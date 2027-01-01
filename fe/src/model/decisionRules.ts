@@ -12,6 +12,9 @@ const DAY_MS = 24 * HOUR_MS
 export const QUESTION_MAX = 1000
 export const CONTENT_MAX = 4000
 
+/** What a write says when the session expired: it is not saved, and the text stays in the form. */
+export const SIGNED_OUT_TEXT = '로그인이 만료되었습니다. 다시 로그인한 뒤 보내 주세요.'
+
 /** What a failed write says in place of the change it tried to make. */
 export const FAILED_WRITE_TEXT = '저장하지 못했습니다. 다시 시도해 주세요.'
 
@@ -181,9 +184,19 @@ function eventSummaryOf(event: DecisionEventRecord): string {
   return [DECISION_ACTION_LABEL[event.action], actor, CHANNEL_NAME[event.channel]].join(' · ')
 }
 
-/** The latest change of the issue, as the line that says a decision was taken elsewhere, such as `승인 · 이름 · 콘솔 답변`. */
+/** Whether an event changed a decision in force or history; an opinion's event does not. */
+function changedDecisionOf(issue: DecisionIssue, event: DecisionEventRecord): boolean {
+  if (event.decisionId === null) {
+    return false
+  }
+  const row = issue.decisions.find((decision) => decision.id === event.decisionId)
+  return row !== undefined && row.status !== DecisionStatus.OPINION
+}
+
+/** The latest change of a decision, as the line that says it was taken elsewhere, such as `승인 · 이름 · 콘솔 답변`. */
 export function conflictSummaryOf(issue: DecisionIssue): string | null {
-  const last = issue.events[issue.events.length - 1]
+  const changes = issue.events.filter((event) => changedDecisionOf(issue, event))
+  const last = changes[changes.length - 1]
   return last === undefined ? null : eventSummaryOf(last)
 }
 
@@ -209,15 +222,48 @@ export function historyLineOf(event: DecisionEventRecord): string {
   return parts.join(' · ')
 }
 
-/** The event that created a decision in the console, when it did; such a decision is shown as the console's answer. */
-export function consoleCreatorOf(issue: DecisionIssue, decisionId: number): DecisionEventRecord | null {
-  const found = issue.events.find((event) => event.decisionId === decisionId && event.action === DecisionAction.CREATE)
-  return found !== undefined && found.channel === DecisionChannel.CONSOLE ? found : null
+/** The last event of a decision made in the console (its creation, an approval, a revocation), or null when none was. */
+export function consoleEventOf(issue: DecisionIssue, decisionId: number): DecisionEventRecord | null {
+  const found = issue.events.filter((event) => event.decisionId === decisionId && event.channel === DecisionChannel.CONSOLE)
+  return found[found.length - 1] ?? null
 }
 
-/** Puts issues that a refresh or a write returned into the ones the screen holds, by id. */
+/** The highest event id of an issue, 0 when it has none: a later state of the issue has the higher one. */
+export function lastEventIdOf(issue: DecisionIssue): number {
+  return issue.events.reduce((highest, event) => Math.max(highest, event.id), 0)
+}
+
+/** Puts issues that a refresh or a write returned into the ones the screen holds, by id; the state with the later event wins. */
 export function mergedIssuesOf(current: DecisionIssue[], incoming: DecisionIssue[]): DecisionIssue[] {
   const byId = new Map<number, DecisionIssue>(current.map((issue): [number, DecisionIssue] => [issue.id, issue]))
-  incoming.forEach((issue) => byId.set(issue.id, issue))
+  incoming.forEach((issue) => {
+    const held = byId.get(issue.id)
+    if (held === undefined || lastEventIdOf(issue) >= lastEventIdOf(held)) {
+      byId.set(issue.id, issue)
+    }
+  })
   return [...byId.values()]
+}
+
+/** The issues of the answer section: those a person has to answer, then those with a form open, which stay until it closes. */
+export function answerCardsOf(issues: DecisionIssue[], pinned: ReadonlySet<number>): DecisionIssue[] {
+  const answering = answerListOf(issues)
+  const answeringIds = new Set(answering.map((issue) => issue.id))
+  const extra = issues.filter((issue) => pinned.has(issue.id) && !answeringIds.has(issue.id))
+  return [...answering, ...extra.sort((left, right) => left.id - right.id)]
+}
+
+/** The issues to open and focus after they left the answer section: only those this reader handled on the screen. */
+export function handoffIdsOf(left: number[], handled: ReadonlySet<number>): number[] {
+  return left.filter((issueId) => handled.has(issueId))
+}
+
+/** The decide form is offered while no decision is in force, and stays on the thread while it is open. */
+export function decideFormShownOf(live: boolean, open: boolean): boolean {
+  return !live || open
+}
+
+/** The revoke form is on a decision in force, and stays while it is open, as the decision may have been revoked meanwhile. */
+export function revokeFormShownOf(live: boolean, open: boolean): boolean {
+  return live || open
 }

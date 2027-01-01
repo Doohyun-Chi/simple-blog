@@ -133,6 +133,10 @@
   overflow-wrap: anywhere;
 }
 
+.architecture-rationale {
+  white-space: pre-wrap;
+}
+
 .architecture-rationale,
 .architecture-basis,
 .architecture-synced,

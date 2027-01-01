@@ -65,8 +65,8 @@ export function useDecisionIssues(slug: string, intervalMs: number): DecisionBoa
     stopped.current = true
   }, [])
 
-  const poll = useCallback(async () => {
-    if (inFlight.current || stopped.current) {
+  const poll = useCallback(async (force: boolean) => {
+    if (inFlight.current || (stopped.current && !force)) {
       return
     }
     inFlight.current = true
@@ -88,20 +88,25 @@ export function useDecisionIssues(slug: string, intervalMs: number): DecisionBoa
   }, [slug])
 
   useEffect(() => {
-    void poll()
+    void poll(false)
   }, [poll])
 
   useEffect(() => {
     if (intervalMs === 0) {
       return undefined
     }
-    const timer = window.setInterval(() => void poll(), intervalMs)
+    const timer = window.setInterval(() => void poll(false), intervalMs)
     return () => window.clearInterval(timer)
   }, [intervalMs, poll])
 
-  const refresh = useCallback(() => void poll(), [poll])
+  // A manual refresh tries again even after the session expired; a saved write shows the session works again.
+  const refresh = useCallback(() => void poll(true), [poll])
   const merge = useCallback((issue: DecisionIssue) => {
-    updateState((prev) => ({ ...prev, issues: mergedIssuesOf(prev.issues, [issue]) }))
+    updateState((prev) => ({
+      ...prev,
+      status: prev.status === BoardStatus.SIGNED_OUT ? BoardStatus.READY : prev.status,
+      issues: mergedIssuesOf(prev.issues, [issue]),
+    }))
   }, [])
   const expire = useCallback(() => updateState((prev) => ({ ...prev, status: BoardStatus.SIGNED_OUT })), [])
 

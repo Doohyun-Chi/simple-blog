@@ -1,9 +1,13 @@
 import { useCallback, useState } from 'react'
 
-/** A form the reader has open: its text, and the state of the decision it was opened on (see basisOf). */
+/**
+ * A form the reader has open: its text, the state of the decision it was opened on (see basisOf), and the issue it belongs to
+ * (null for a new question).
+ */
 export interface Draft {
   text: string
   basis: string
+  issueId: number | null
 }
 
 /** The open forms of the ADR screen. They live here, not in the forms, so that a refresh never loses what was typed. */
@@ -14,6 +18,8 @@ export interface DecisionDrafts {
   changeText: (key: string, text: string) => void
   /** Whether a form holds text, which the reader would lose by leaving the screen. */
   isDirty: boolean
+  /** The issues with a form open: they stay in the answer section until the form closes. */
+  openIssueIds: ReadonlySet<number>
 }
 
 function withDraft(drafts: Record<string, Draft>, key: string, draft: Draft | null): Record<string, Draft> {
@@ -43,5 +49,6 @@ export function useDecisionDrafts(): DecisionDrafts {
     return found ?? null
   }
   const isDirty = Object.values(drafts).some((draft) => draft.text.trim() !== '')
-  return { draftOf, setDraft, changeText, isDirty }
+  const openIssueIds = new Set(Object.values(drafts).flatMap((draft) => (draft.issueId === null ? [] : [draft.issueId])))
+  return { draftOf, setDraft, changeText, isDirty, openIssueIds }
 }

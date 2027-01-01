@@ -4,17 +4,20 @@ import { DecisionStatus } from '../model/Decision.ts'
 import { CONTENT_MAX } from '../model/decisionRules.ts'
 import { useDecisionScreen } from '../model/decisionScreen.ts'
 import type { DecisionWrites } from '../model/useDecisionWrites.ts'
-import { ArchitectureFormSlot, type FormSpec } from './ArchitectureFormSlot.tsx'
+import { ArchitectureFormOpener, ArchitectureFormSlot, type FormSpec } from './ArchitectureFormSlot.tsx'
 
 interface ArchitectureDecisionActionsProps {
   issue: DecisionIssue
   decision: DecisionRecord
+  /** Whether the decision is in force; only then its approve and revoke buttons show. */
+  live: boolean
 }
 
-/** The actions on the decision in force: approve it while it waits for a person, and revoke it, with an optional new one. */
-export function ArchitectureDecisionActions({ issue, decision }: ArchitectureDecisionActionsProps) {
+/** The actions on a decision: approve it while it waits for a person, and revoke it, with an optional new one. */
+export function ArchitectureDecisionActions({ issue, decision, live }: ArchitectureDecisionActionsProps) {
   const { writes } = useDecisionScreen()
-  const waiting = decision.status === DecisionStatus.PENDING
+  const waiting = live && decision.status === DecisionStatus.PENDING
+  const revokeKey = `revoke:${decision.id}`
   return (
     <div className="architecture-decision-actions">
       {waiting && (
@@ -23,8 +26,8 @@ export function ArchitectureDecisionActions({ issue, decision }: ArchitectureDec
           승인
         </Button>
       )}
-      <ArchitectureFormSlot draftKey={`revoke:${decision.id}`} openLabel="되돌리기" issue={issue}
-        form={revokeFormOf(issue, decision, writes)} />
+      {live && <ArchitectureFormOpener draftKey={revokeKey} openLabel="되돌리기" issue={issue} />}
+      <ArchitectureFormSlot draftKey={revokeKey} issue={issue} form={revokeFormOf(issue, decision, writes)} />
     </div>
   )
 }
@@ -33,7 +36,8 @@ export function ArchitectureDecisionActions({ issue, decision }: ArchitectureDec
 function revokeFormOf(issue: DecisionIssue, decision: DecisionRecord, writes: DecisionWrites): FormSpec {
   const applied = decision.status === DecisionStatus.APPLIED
   const note = applied
-    ? '이미 반영된 결정이면 실행한 내용도 되돌리거나 다시 작업해야 합니다. 비워 두면 에이전트가 다른 안을 제안합니다.'
+    ? '이미 반영된 결정이면 실행한 내용도 되돌리거나 다시 작업해야 합니다. '
+      + '비워 두면 에이전트가 다른 안을 제안합니다.'
     : '비워 두면 에이전트가 다른 안을 제안합니다.'
   return {
     label: '새 결정 (선택)',

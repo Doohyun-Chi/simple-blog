@@ -3,7 +3,9 @@ import { useState } from 'react'
 import type { DecisionIssue } from '../model/Decision.ts'
 import type { DecisionWrite } from '../model/decisionApi.ts'
 import { useDecisionScreen } from '../model/decisionScreen.ts'
-import { basisOf, conflictTextOf, FAILED_WRITE_TEXT, textProblemOf } from '../model/decisionRules.ts'
+import {
+  basisOf, conflictTextOf, FAILED_WRITE_TEXT, SIGNED_OUT_TEXT, textProblemOf,
+} from '../model/decisionRules.ts'
 import type { Draft } from '../model/useDecisionDrafts.ts'
 import './ArchitectureFormSlot.css'
 
@@ -22,45 +24,57 @@ export interface FormSpec {
   onSubmit: (text: string) => Promise<DecisionWrite>
 }
 
-interface ArchitectureFormSlotProps {
+interface OpenerProps {
   draftKey: string
   openLabel: string
+  /** The issue the form is on; null for a new question. */
+  issue: DecisionIssue | null
+}
+
+/** The button that opens a form. It shows only while the form is closed. */
+export function ArchitectureFormOpener({ draftKey, openLabel, issue }: OpenerProps) {
+  const { drafts } = useDecisionScreen()
+  if (drafts.draftOf(draftKey) !== null) {
+    return null
+  }
+  const draft: Draft = { text: '', basis: issue === null ? '' : basisOf(issue), issueId: issue?.id ?? null }
+  return <Button size="sm" onClick={() => drafts.setDraft(draftKey, draft)}>{openLabel}</Button>
+}
+
+interface ArchitectureFormSlotProps {
+  draftKey: string
   /** The issue the form is on; a decision-bound form compares its state with this. */
-  issue?: DecisionIssue
+  issue: DecisionIssue | null
   form: FormSpec
 }
 
-/** A button that opens the form, or the form itself while it is open. Its text is kept in the screen's drafts. */
-export function ArchitectureFormSlot({ draftKey, openLabel, issue, form }: ArchitectureFormSlotProps) {
+/** The form itself while it is open; nothing while it is closed. Its text is kept in the screen's drafts, so it survives any refresh. */
+export function ArchitectureFormSlot({ draftKey, issue, form }: ArchitectureFormSlotProps) {
   const { drafts } = useDecisionScreen()
   const draft = drafts.draftOf(draftKey)
-  if (draft === null) {
-    const basis = issue === undefined ? '' : basisOf(issue)
-    return <Button size="sm" onClick={() => drafts.setDraft(draftKey, { text: '', basis })}>{openLabel}</Button>
-  }
-  return <DraftForm draftKey={draftKey} draft={draft} issue={issue} form={form} />
+  return draft === null ? null : <DraftForm draftKey={draftKey} draft={draft} issue={issue} form={form} />
 }
 
 interface DraftFormProps {
   draftKey: string
   draft: Draft
-  issue?: DecisionIssue
+  issue: DecisionIssue | null
   form: FormSpec
 }
 
-/** The text of an open form, with its validation, the conflict line when another channel decided first, and its buttons. */
+/** The text of an open form, with its validation, the reason a send failed, the conflict line, and its buttons. */
 function DraftForm({ draftKey, draft, issue, form }: DraftFormProps) {
   const { drafts } = useDecisionScreen()
   const [attempted, updateAttempted] = useState(false)
   const [sending, updateSending] = useState(false)
-  const [failed, updateFailed] = useState(false)
-  const conflict = form.decisionBound && issue !== undefined && draft.basis !== basisOf(issue) ? conflictTextOf(issue) : null
+  const [failure, updateFailure] = useState<string | null>(null)
+  const conflict = form.decisionBound && issue !== null && draft.basis !== basisOf(issue) ? conflictTextOf(issue) : null
   const problem = textProblemOf(draft.text, form.maxLength, form.emptyText)
   const close = () => drafts.setDraft(draftKey, null)
 
   const submit = async () => {
     updateAttempted(true)
-    updateFailed(false)
+    updateFailure(null)
     if (problem !== null || conflict !== null || sending) {
       return
     }
@@ -70,11 +84,13 @@ function DraftForm({ draftKey, draft, issue, form }: DraftFormProps) {
     if (write.state === 'saved') {
       close()
     } else if (write.state === 'failed') {
-      updateFailed(true)
+      updateFailure(FAILED_WRITE_TEXT)
+    } else if (write.state === 'signedOut') {
+      updateFailure(SIGNED_OUT_TEXT)
     }
   }
 
-  const error = failed ? FAILED_WRITE_TEXT : attempted ? problem : null
+  const error = failure ?? (attempted ? problem : null)
   return (
     <div className="architecture-form">
       <Field label={form.label} hint={form.note} error={error ?? undefined}>

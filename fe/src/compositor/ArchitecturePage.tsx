@@ -1,4 +1,4 @@
-import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react'
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react'
 import { ArchitectureAnswerSection } from '../component/ArchitectureAnswerSection.tsx'
 import { ArchitectureIssueSection } from '../component/ArchitectureIssueSection.tsx'
 import { ArchitectureRefreshBar } from '../component/ArchitectureRefreshBar.tsx'
@@ -6,7 +6,7 @@ import { ArchitectureTabs } from '../component/ArchitectureTabs.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
 import { ArchitectureTab } from '../model/Decision.ts'
 import { postBody } from '../model/postApi.ts'
-import { answerListOf } from '../model/decisionRules.ts'
+import { answerCardsOf, answerListOf, handoffIdsOf } from '../model/decisionRules.ts'
 import { saveInterval, savedIntervalOf } from '../model/decisionRefresh.ts'
 import { DecisionScreenContext } from '../model/decisionScreen.ts'
 import { useLeaveGuard } from '../model/useLeaveGuard.ts'
@@ -64,7 +64,7 @@ function statusTextOf(board: DecisionBoard): string | null {
   return board.failed ? '새로고침하지 못했습니다.' : '불러오는 중…'
 }
 
-/** Opens the issues that left the answer section, and focuses the first one, so the reader stays on it. */
+/** Opens the issues this reader handled that left the answer section, and focuses the first, so the reader stays on it. */
 function handOffTo(issueIds: number[], updateExpanded: Dispatch<SetStateAction<ReadonlySet<number>>>): void {
   updateExpanded((prev) => new Set([...prev, ...issueIds]))
   window.requestAnimationFrame(() => document.getElementById(`row-${issueIds[0]}`)?.focus())
@@ -79,14 +79,19 @@ interface ArchitectureScreenProps {
 /** The screen itself: its board, the open forms, the writes, and the title of the browser tab. */
 function ArchitectureScreen({ slug, title, tab }: ArchitectureScreenProps) {
   const [intervalMs, updateIntervalMs] = useState(savedIntervalOf)
+  const handled = useRef(new Set<number>())
+  const markHandled = useCallback((issueId: number) => {
+    handled.current.add(issueId)
+  }, [])
   const board = useDecisionIssues(slug, intervalMs)
   const drafts = useDecisionDrafts()
-  const writes = useDecisionWrites({ slug, merge: board.merge, expire: board.expire })
+  const writes = useDecisionWrites({ slug, merge: board.merge, expire: board.expire, handled: markHandled })
   const now = useNow(NOW_EVERY_MS)
   const [expanded, updateExpanded] = useState<ReadonlySet<number>>(() => new Set())
   const answering = answerListOf(board.issues)
-  const answerKey = answering.map((issue) => issue.id).join(',')
-  const previousKey = useRef(answerKey)
+  const cards = answerCardsOf(board.issues, drafts.openIssueIds)
+  const cardKey = cards.map((issue) => issue.id).join(',')
+  const previousKey = useRef(cardKey)
   const originalTitle = useRef(document.title)
 
   useLeaveGuard(drafts.isDirty)
@@ -97,14 +102,15 @@ function ArchitectureScreen({ slug, title, tab }: ArchitectureScreenProps) {
     document.title = `${answering.length > 0 ? `(${answering.length}) ` : ''}ADR · ${title}`
   }, [answering.length, title])
   useEffect(() => {
-    const previous = idsOf(previousKey.current)
-    const current = new Set(idsOf(answerKey))
-    previousKey.current = answerKey
-    const left = previous.filter((issueId) => !current.has(issueId))
-    if (left.length > 0) {
-      handOffTo(left, updateExpanded)
+    const current = new Set(idsOf(cardKey))
+    const left = idsOf(previousKey.current).filter((issueId) => !current.has(issueId))
+    previousKey.current = cardKey
+    const opened = handoffIdsOf(left, handled.current)
+    opened.forEach((issueId) => handled.current.delete(issueId))
+    if (opened.length > 0) {
+      handOffTo(opened, updateExpanded)
     }
-  }, [answerKey])
+  }, [cardKey])
 
   if (board.status === BoardStatus.NOT_FOUND) {
     return <StatusMessage>글을 찾을 수 없습니다.</StatusMessage>
@@ -114,6 +120,7 @@ function ArchitectureScreen({ slug, title, tab }: ArchitectureScreenProps) {
     updateIntervalMs(value)
   }
   const statusText = statusTextOf(board)
+  const cardIds = new Set(cards.map((issue) => issue.id))
   return (
     <DecisionScreenContext.Provider value={{ slug, now, drafts, writes }}>
       <article className="architecture-page">
@@ -127,8 +134,8 @@ function ArchitectureScreen({ slug, title, tab }: ArchitectureScreenProps) {
         {statusText === null && tab === ArchitectureTab.WORKLOG && <StatusMessage>아직 작업 기록이 없습니다.</StatusMessage>}
         {statusText === null && tab === ArchitectureTab.ADR && (
           <>
-            <ArchitectureAnswerSection issues={answering} />
-            <ArchitectureIssueSection issues={board.issues} expanded={expanded} answeringIds={new Set(answering.map((i) => i.id))}
+            <ArchitectureAnswerSection issues={cards} count={answering.length} />
+            <ArchitectureIssueSection issues={board.issues} expanded={expanded} answeringIds={cardIds}
               onToggle={(issueId) => updateExpanded((prev) => toggledOf(prev, issueId))} />
           </>
         )}
