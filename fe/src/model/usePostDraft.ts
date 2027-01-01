@@ -246,8 +246,14 @@ export function usePostDraft({ initial, existing, circle: startCircle, saveState
     removeFailure: removal.removeFailure,
     save: () => saveWith(),
     /** Saves over the latest post, whose integrations are `server`: the writer's change (if any) merged over them, see mergedIntegrations. */
-    saveOver: (server: IntegrationType[]) => sendWith(undefined, mergedIntegrations(list.connected, record.saved.integrations ?? [], server),
-      server),
+    saveOver: async (server: IntegrationType[]) => {
+      const merged = mergedIntegrations(list.connected, record.saved.integrations ?? [], server)
+      const saved = await sendWith(undefined, merged, server)
+      if (saved) {
+        list.replace(merged)
+      }
+      return saved
+    },
     publish: () => saveWith(circle === null ? PostStatus.PUBLISH : PostStatus.PRIVATE),
     unpublish: async (confirmed: () => Promise<boolean>) => {
       if (!saving && await confirmed()) {

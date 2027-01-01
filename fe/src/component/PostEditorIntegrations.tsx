@@ -1,9 +1,8 @@
 import { IconCaretRight, IconExternalLink } from '@tabler/icons-react'
 import type { ReactNode } from 'react'
-import { INTEGRATION_INFO, type IntegrationType, sameIntegrations } from '../model/integration.ts'
+import { INTEGRATION_INFO, type IntegrationType } from '../model/integration.ts'
 import { PostType } from '../model/Post.ts'
 import { useIntegrationSettings } from '../model/useIntegrationSettings.ts'
-import { FieldHint } from './PostEditorNotes.tsx'
 import { IntegrationDialog } from './IntegrationDialog.tsx'
 import './PostEditorIntegrations.css'
 
@@ -30,7 +29,7 @@ interface PostEditorIntegrationsProps {
   onReplace: (next: IntegrationType[]) => void
 }
 
-/** The name of one integration: a link to its page when the post is saved and a post (not a template), marked as not saved yet otherwise. */
+/** The name of one integration: a link to its page when it is saved on a post (not a template), marked as not saved yet otherwise. */
 function nameOf(kind: IntegrationType, linked: string | null, saved: boolean): ReactNode {
   const label = INTEGRATION_INFO[kind].label
   if (linked !== null) {
@@ -60,24 +59,22 @@ export function PostEditorIntegrations(props: PostEditorIntegrationsProps) {
     return null
   }
   const linkable = contentType === PostType.POST && exists && savedSlug !== null
-  const changed = !sameIntegrations(connected, saved)
   return (
     <div className="post-editor-integrations">
       <span className="post-editor-integrations-label">Integrations</span>
       {canEdit && (
-        <button ref={buttonRef} type="button" className="post-editor-integrations-settings" onClick={show}>
+        <button ref={buttonRef} type="button" className="post-editor-integrations-settings" aria-label="Integration 설정"
+          title="Integration 설정" onClick={show}>
           <IconCaretRight size="1em" aria-hidden="true" />
-          Integration 설정
         </button>
       )}
       <span className="post-editor-integrations-names">
         {connected.length === 0 && <span className="post-editor-integrations-empty">연결 없음</span>}
         {connected.map((kind) => {
           const linked = linkable && saved.includes(kind) ? INTEGRATION_INFO[kind].pathOf(savedSlug) : null
-          return <span key={kind}>{nameOf(kind, linked, saved.includes(kind) || !exists)}</span>
+          return <span key={kind}>{nameOf(kind, linked, exists && saved.includes(kind))}</span>
         })}
       </span>
-      {canEdit && changed && <FieldHint note="저장하지 않은 변경이 있습니다." />}
       {open && (
         <IntegrationDialog contentType={contentType} connected={connected}
           onApply={(chosen) => { onReplace(chosen); hide() }} onClose={hide} />
