@@ -3171,7 +3171,8 @@ paths:
       summary: Count what is still open in the integrations of a post
       description: >
         What the editor reads before the author removes an integration, to ask for confirmation: removing it also makes the
-        agents' records refused. Nothing recorded is deleted by a removal. For the author only, and only while the post, of type
+        agents' records refused, so a PENDING decision can no longer be answered and a DECIDED one can no longer be marked as
+        applied. Both are open work. Nothing recorded is deleted by a removal. For the author only, and only while the post, of type
         post, has the ARCHITECTURE integration; anyone else, and any other post, is answered 404.
       operationId: integrationActivity
       tags:
@@ -5337,11 +5338,16 @@ components:
       type: object
       required:
         - pendingDecisions
+        - unappliedDecisions
       properties:
         pendingDecisions:
           type: integer
           minimum: 0
           description: The PENDING decisions of the post.
+        unappliedDecisions:
+          type: integer
+          minimum: 0
+          description: The DECIDED decisions of the post, decided but not yet applied. APPLIED, REVOKED and OPINION are not counted.
     Health:
       type: object
       required:
