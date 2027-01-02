@@ -14,9 +14,13 @@
   cursor: pointer;
 }
 
+.message-row > svg {
+  flex: 0 0 auto;
+}
+
 .message-row-text {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   flex-direction: column;
   min-width: 0;
 }
@@ -40,7 +44,16 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 0.5rem 0 1rem 1.5rem;
+  padding: 0.5rem 0 1rem 2rem;
+}
+
+/* The text lines up with the title (the chevron's 24px and the 8px gap); its outer paragraph margins are left out. */
+.message-body-text > :first-child {
+  margin-top: 0;
+}
+
+.message-body-text > :last-child {
+  margin-bottom: 0;
 }
 
 .message-body-actions {
@@ -87,7 +100,7 @@
 
   .message-row-time {
     flex-basis: 100%;
-    padding-inline-start: 1.5rem;
+    padding-inline-start: 2rem;
   }
 
   .message-body-actions button {
