@@ -5,11 +5,11 @@ import { MESSAGE_PAGE_SIZE } from './Notification.ts'
 
 /**
  * The position the reader left the inbox with, read once per page: back to the inbox shows as many messages and the same place.
- * `startCount` is how many the first load takes: that count when it comes back, else the first page of 20.
+ * `startCount` is how many the first load takes: that count when it comes back, and never less than the first page of 20.
  */
 export function useRememberedInbox(): { remembered: ListPosition | null; startCount: number } {
   const [remembered] = useState(() => rememberedListPosition(currentListPath()))
-  return { remembered, startCount: remembered === null ? MESSAGE_PAGE_SIZE : remembered.count }
+  return { remembered, startCount: Math.max(remembered?.count ?? 0, MESSAGE_PAGE_SIZE) }
 }
 
 interface InboxListPositionOptions {
