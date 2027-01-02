@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { MESSAGE_PAGE_SIZE, type Notification } from './Notification.ts'
 import { listOfNotifications } from './notificationApi.ts'
 
+/** The most messages one request may ask for; the notifications API takes 1 to 100 (be/apispec.yaml). */
+const REQUEST_LIMIT_MAX = 100
+
 export type ListPhase = 'loading' | 'loaded' | 'failed'
 export type MorePhase = 'idle' | 'loading' | 'failed'
 
@@ -43,9 +46,33 @@ function newOf(current: Notification[], page: Notification[]): Notification[] {
   return page.filter((item) => !seen.has(item.id))
 }
 
-/** The message list of the filter: the first page when it is shown, and the next page with new messages on request. */
-export function useMessageList(unread: boolean): MessageList {
+/**
+ * The first messages of a filter: `count` of them, or fewer when no more follow, asked for at most 100 a request. A message already
+ * taken is not taken again, and a page of only such messages moves the offset on (the same rule as `fetchNew`).
+ */
+async function messagesFrom(unread: boolean, count: number, signal?: AbortSignal): Promise<{ items: Notification[]; hasNext: boolean }> {
+  let items: Notification[] = []
+  let hasNext = true
+  let offset = 0
+  while (hasNext && items.length < count) {
+    const limit = Math.min(REQUEST_LIMIT_MAX, count - items.length)
+    const list = await listOfNotifications({ unread, limit, offset }, signal)
+    const added = newOf(items, list.notifications)
+    items = [...items, ...added]
+    hasNext = list.hasNext && list.notifications.length > 0
+    offset = added.length > 0 ? items.length : offset + list.notifications.length
+  }
+  return { items, hasNext }
+}
+
+/**
+ * The message list of the filter: the first page when it is shown, and the next page with new messages on request. `initialCount` is
+ * how many messages the first load takes (the count the reader left with, when they come back); later filters take 20.
+ */
+export function useMessageList(unread: boolean, initialCount = MESSAGE_PAGE_SIZE): MessageList {
   const [stored, setStored] = useState<ListData>(() => loadingOf(unread))
+  // The count the next first load takes: the reader's own count until the first list is shown, then 20 for any filter.
+  const startCount = useRef<number | null>(initialCount)
   // A list of another filter is not shown: the filter changed, so this one waits for its own first page.
   const data = stored.forUnread === unread ? stored : loadingOf(unread)
   const itemsRef = useRef<Notification[]>([])
@@ -58,11 +85,12 @@ export function useMessageList(unread: boolean): MessageList {
     loadingRef.current = false
     itemsRef.current = []
     const controller = new AbortController()
-    listOfNotifications({ unread, limit: MESSAGE_PAGE_SIZE, offset: 0 }, controller.signal)
+    messagesFrom(unread, startCount.current ?? MESSAGE_PAGE_SIZE, controller.signal)
       .then((list) => {
         if (runRef.current === run) {
-          itemsRef.current = list.notifications
-          setStored({ forUnread: unread, phase: 'loaded', more: 'idle', items: list.notifications, hasNext: list.hasNext })
+          startCount.current = null
+          itemsRef.current = list.items
+          setStored({ forUnread: unread, phase: 'loaded', more: 'idle', items: list.items, hasNext: list.hasNext })
         }
       })
       .catch(() => {
