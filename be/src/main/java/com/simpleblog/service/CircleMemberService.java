@@ -10,6 +10,8 @@ import com.simpleblog.component.CircleAccess.Membership;
 import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.LikePattern;
 import com.simpleblog.dto.AuditEvent;
+import com.simpleblog.dto.ChangeActor;
+import com.simpleblog.dto.ChangeEvent;
 import com.simpleblog.dto.CircleMemberCandidate;
 import com.simpleblog.dto.CircleMemberCandidateList;
 import com.simpleblog.dto.CircleMemberInfo;
@@ -103,6 +105,7 @@ public class CircleMemberService {
 		CircleMember member = this.memberRepository.save(
 				CircleMember.of(circleId, newUserId, CircleRole.CREW, group, extra, siteNow()));
 		this.events.publishEvent(AuditEvent.ofCircle(userId, circleId, AuditAction.MEMBER_JOIN, newUserId));
+		this.events.publishEvent(new ChangeEvent.CircleMemberJoined(circleId, newUserId, true, ChangeActor.current(userId)));
 		this.events.publishEvent(welcomeOf(membership.circle(), newUserId, user.email(), userId));
 		return infoOf(member, membership.member().isCaptain() ? user.email() : null);
 	}

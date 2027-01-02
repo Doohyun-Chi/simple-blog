@@ -25,6 +25,8 @@ public interface CircleMemberRepository extends Repository<CircleMember, Long> {
 
 	boolean existsByCircleIdAndUserId(Long circleId, Long userId);
 
+	List<CircleMember> findAllByCircleId(Long circleId);
+
 	List<CircleMember> findAllByUserId(Long userId);
 
 	long countByCircleIdAndRole(Long circleId, CircleRole role);

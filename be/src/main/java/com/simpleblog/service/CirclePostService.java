@@ -11,6 +11,8 @@ import com.simpleblog.component.PostAuthorship;
 import com.simpleblog.component.PostLikes;
 import com.simpleblog.component.PostListRows;
 import com.simpleblog.dto.AuditEvent;
+import com.simpleblog.dto.ChangeActor;
+import com.simpleblog.dto.ChangeEvent;
 import com.simpleblog.dto.CircleCoedit;
 import com.simpleblog.dto.CircleCoeditInput;
 import com.simpleblog.dto.CirclePostInput;
@@ -91,6 +93,7 @@ public class CirclePostService {
 		LocalDateTime now = siteNow();
 		this.linkRepository.save(CirclePost.of(circleId, postId, now, membership.circle().allowCoedit()));
 		this.events.publishEvent(AuditEvent.ofCirclePost(userId, circleId, postId, AuditAction.POST_LINK));
+		this.events.publishEvent(new ChangeEvent.CirclePostShared(circleId, postId, ChangeActor.current(userId)));
 		post.moveTo(PostStatus.PRIVATE, now);
 		return summaryOf(post).withCanEdit(true);
 	}

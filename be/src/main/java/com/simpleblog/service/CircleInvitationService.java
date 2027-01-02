@@ -12,6 +12,8 @@ import java.util.regex.Pattern;
 import com.simpleblog.component.CircleInvitationMailer;
 import com.simpleblog.component.CircleInvitationTokens;
 import com.simpleblog.dto.AuditEvent;
+import com.simpleblog.dto.ChangeActor;
+import com.simpleblog.dto.ChangeEvent;
 import com.simpleblog.dto.CircleInfo;
 import com.simpleblog.dto.CircleInvitationInfo;
 import com.simpleblog.dto.CircleInvitationInput;
@@ -113,6 +115,7 @@ public class CircleInvitationService {
 				CircleMember.of(circle.id(), userId, CircleRole.CREW, CirclePermissionGroup.EDITOR, EnumSet.noneOf(CirclePermission.class), now));
 		invitation.markUsed(now);
 		this.events.publishEvent(AuditEvent.ofCircle(userId, circle.id(), AuditAction.MEMBER_JOIN, userId));
+		this.events.publishEvent(new ChangeEvent.CircleMemberJoined(circle.id(), userId, false, ChangeActor.current(userId)));
 		return CircleInfo.of(circle, member);
 	}
 
