@@ -3,7 +3,7 @@ import { type PostQueryType, postQueryTypeOf, type PostStarter, PostType } from 
 import { CircleTab } from './Circle.ts'
 import { ArchitectureTab } from './Decision.ts'
 import {
-  BOOKMARK_PATH, BOOKS_PATH, CIRCLE_GATE_PATH, CIRCLE_PATH, CIRCLE_TAB_SUFFIX, LIST_PATH, TAGS_PATH, USER_PATH, WRITE_PATH,
+  BOOKMARK_PATH, BOOKS_PATH, CIRCLE_GATE_PATH, CIRCLE_PATH, CIRCLE_TAB_SUFFIX, LIST_PATH, MESSAGES_PATH, TAGS_PATH, USER_PATH, WRITE_PATH,
 } from './routePath.ts'
 
 export type Route =
@@ -13,6 +13,7 @@ export type Route =
   | { kind: 'write'; starter: PostStarter | null; template: string | null; circle: string | null }
   | { kind: 'books' }
   | { kind: 'user' }
+  | { kind: 'messages'; messageId: number | null; unread: boolean }
   | { kind: 'bookmark' }
   | { kind: 'tags' }
   | { kind: 'circles' }
@@ -34,6 +35,19 @@ const ARCHITECTURE_PATH = /^\/post\/([^/]+)\/architecture\/?$/
 /** The tab of the ADR screen: `?tab=worklog` opens Worklog, anything else the ADR tab. */
 function architectureTabOf(search: string): ArchitectureTab {
   return new URLSearchParams(search).get('tab') === ArchitectureTab.WORKLOG ? ArchitectureTab.WORKLOG : ArchitectureTab.ADR
+}
+
+/** Matches /user/messages, with an optional message id (/user/messages/{id}) and an optional trailing slash. */
+const MESSAGES_ID_PATH = new RegExp(`^${MESSAGES_PATH}(?:/([^/]+))?/?$`)
+
+/** The message inbox route: the id of the message open (null for the list) and whether only unread messages are listed. */
+function messagesRoute(pathname: string, search: string): Route | null {
+  const match = MESSAGES_ID_PATH.exec(pathname)
+  if (!match) {
+    return null
+  }
+  const id = match[1] !== undefined && /^\d+$/.test(match[1]) ? Number(match[1]) : null
+  return { kind: 'messages', messageId: id, unread: new URLSearchParams(search).get('unread') === 'true' }
 }
 
 /** Matches /circle/{slug} (the main page), /circle/{slug}/settings, /members, /posts and /audit, with an optional trailing slash. */
@@ -120,6 +134,7 @@ const ROUTE_MATCHERS: RouteMatcher[] = [
   fixedRoute(BOOKS_PATH, 'books'),
   fixedRoute(USER_PATH, 'user'),
   fixedRoute(BOOKMARK_PATH, 'bookmark'),
+  messagesRoute,
   fixedRoute(TAGS_PATH, 'tags'),
   fixedRoute(CIRCLE_PATH, 'circles'),
   fixedRoute(CIRCLE_GATE_PATH, 'circleGate'),

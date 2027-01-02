@@ -4,6 +4,7 @@ import {
   IconBriefcase,
   IconEdit,
   IconFilePlus,
+  IconInbox,
   IconList,
   IconLogin,
   IconSettings,
@@ -28,6 +29,7 @@ const MENU_ICONS = new Map<string, TablerIcon>([
   ['briefcase', IconBriefcase],
   ['settings', IconSettings],
   ['login', IconLogin],
+  ['inbox', IconInbox],
 ])
 
 /** The icon component for a menu `icon` name, or undefined when the name is unknown. */

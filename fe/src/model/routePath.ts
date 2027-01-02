@@ -17,6 +17,9 @@ export const USER_PATH = '/user'
 /** The management page of the signed-in user's bookmarks, linked as `책갈피` from the navigation. */
 export const BOOKMARK_PATH = '/bookmark'
 
+/** The message inbox, linked as `메시지 함` from the Profile entries of the menu; /user/messages/{id} opens one message. */
+export const MESSAGES_PATH = '/user/messages'
+
 /** The tag cloud, linked as `태그` from the navigation. */
 export const TAGS_PATH = '/tags'
 
@@ -73,6 +76,12 @@ export function circleMainTabPath(slug: string, tab: HomeTab): string {
 /** Builds the URL path for revising a post, encoding the slug like contentPath. */
 export function editPath(slug: string): string {
   return `/edit/${encodeURIComponent(slug)}`
+}
+
+/** Builds the URL path of the message inbox: the message open (by id) and the unread filter, which is `?unread=true` when on. */
+export function messagesPathOf(place: { id: number | null; unread: boolean }): string {
+  const path = place.id === null ? MESSAGES_PATH : `${MESSAGES_PATH}/${place.id}`
+  return place.unread ? `${path}?unread=true` : path
 }
 
 /** Builds the URL path for a post search. The default query type is left out to keep the URL short. */
