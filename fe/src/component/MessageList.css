@@ -80,6 +80,11 @@
     flex-wrap: wrap;
   }
 
+  /* Starts from no width, so a long one-line preview is cut beside the chevron instead of pushing the text below it. */
+  .message-row-text {
+    flex: 1 1 0;
+  }
+
   .message-row-time {
     flex-basis: 100%;
     padding-inline-start: 1.5rem;
