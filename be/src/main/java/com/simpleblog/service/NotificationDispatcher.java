@@ -6,10 +6,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Takes a change after its transaction committed, on the single notification thread, and hands it to the processor of its kind
@@ -29,20 +30,23 @@ public class NotificationDispatcher {
 
 	private final CircleChangeProcessor circles;
 
+	private final TransactionTemplate transaction;
+
 	public NotificationDispatcher(PostChangeProcessor posts, CommentChangeProcessor comments, DecisionChangeProcessor decisions,
-			CircleChangeProcessor circles) {
+			CircleChangeProcessor circles, PlatformTransactionManager transactions) {
 		this.posts = posts;
 		this.comments = comments;
 		this.decisions = decisions;
 		this.circles = circles;
+		this.transaction = new TransactionTemplate(transactions);
+		this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 	}
 
 	@Async(AsyncConfig.NOTIFICATION_EXECUTOR)
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public void onChange(ChangeEvent event) {
 		try {
-			route(event);
+			this.transaction.executeWithoutResult((status) -> route(event));
 		}
 		catch (RuntimeException ex) {
 			log.warn("A notification for a {} was not written; the change is kept ({})", event.getClass().getSimpleName(),
