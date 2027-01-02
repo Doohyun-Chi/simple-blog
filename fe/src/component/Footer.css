@@ -18,3 +18,8 @@
   text-overflow: ellipsis;
   color: var(--ds-color-text-secondary);
 }
+
+/* The link takes the footer's colour, not the browser's default link blue. It keeps its underline, so it still reads as a link. */
+.footer-text a {
+  color: inherit;
+}
