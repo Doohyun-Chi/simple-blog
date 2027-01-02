@@ -83,6 +83,7 @@ BE는 `signedIn`이 true인 항목(예: 새글)을 로그인하지 않은 방문
 | How-To | `list` | `collection` | | 하위 항목: |
 | ㄴ Writing | `edit` | `slug` | `how-to-use-for-your-effectiveness` | |
 | ㄴ Architecture | `sitemap` | `slug` | `architecture-oriented-dev-with-ai-agents` | |
+| ㄴ Circle and Collaboration | `users` | `slug` | `how-to-use-circle-for-collaboration` | |
 | Profile | `user` | `collection` | | 이름은 로그인한 사용자에게 닉네임이고 기본값이 `Profile`이다. 하위 항목: |
 | ㄴ About | `user` | `slug` | `about` | |
 | ㄴ Career | `briefcase` | `slug` | `my-working-places` | |
@@ -90,7 +91,7 @@ BE는 `signedIn`이 true인 항목(예: 새글)을 로그인하지 않은 방문
 
 #### 메뉴 아이콘
 `icon`은 Tabler Icons의 이름(kebab-case)이며 FE는 이름을 컴포넌트에 대응시킨다. 아이콘만 보일 때는 `title`과 `aria-label`로 이름을 붙인다.
-로그인한 사용자에게만 보이는 `써클` 항목은 `users`를 써서 Profile의 `user`와 구분한다(#127).
+로그인한 사용자에게만 보이는 `써클` 항목은 `users`를 써서 Profile의 `user`와 구분한다(#127). How-To의 `Circle and Collaboration`도 `users`를 쓰며, 이 항목은 모든 방문자에게 보인다.
 
 | icon | 컴포넌트 |
 | --- | --- |
