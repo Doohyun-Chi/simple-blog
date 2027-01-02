@@ -49,6 +49,13 @@ function useFocusBackOnExpiry(wrapper: RefObject<HTMLSpanElement | null>, logged
   })
 }
 
+/** An expired login closes the layer, whichever request found it out, so that it does not open again by itself after a new sign-in. */
+function useCloseOnExpiry(open: boolean, loggedIn: boolean, setOpen: Dispatch<SetStateAction<boolean>>): void {
+  if (open && !loggedIn) {
+    setOpen(false)
+  }
+}
+
 /** Adds the three listeners of an open layer, and returns the function that removes them. */
 function listenWhileOpen(onPointerDown: (event: PointerEvent) => void, onKeyDown: (event: KeyboardEvent) => void,
   onFocusIn: (event: FocusEvent) => void): () => void {
@@ -62,6 +69,27 @@ function listenWhileOpen(onPointerDown: (event: PointerEvent) => void, onKeyDown
   }
 }
 
+/** A press outside the bell closes the layer. */
+function closeOnOutsidePress(event: PointerEvent, wrapper: RefObject<HTMLSpanElement | null>,
+  setOpen: Dispatch<SetStateAction<boolean>>): void {
+  if (!wrapper.current?.contains(event.target as Node)) {
+    setOpen(false)
+  }
+}
+
+/** Esc closes the layer and focuses the icon. */
+function closeOnEscape(event: KeyboardEvent, wrapper: RefObject<HTMLSpanElement | null>, setOpen: Dispatch<SetStateAction<boolean>>): void {
+  if (event.key === 'Escape') {
+    setOpen(false)
+    focusBellButton(wrapper)
+  }
+}
+
+/** Focus moved: it is inside the layer or not, and that is remembered for an expiry. */
+function rememberFocus(event: FocusEvent, focus: LayerFocus): void {
+  focus.set(event.target instanceof Element && event.target.closest('.notification-layer') !== null)
+}
+
 /** While the layer is open: a press outside closes it, Esc closes it and focuses the icon, and focus inside the layer is remembered. */
 function useLayerDismissal(open: boolean, setOpen: Dispatch<SetStateAction<boolean>>, wrapper: RefObject<HTMLSpanElement | null>,
   focus: LayerFocus): void {
@@ -70,20 +98,9 @@ function useLayerDismissal(open: boolean, setOpen: Dispatch<SetStateAction<boole
       return undefined
     }
     return listenWhileOpen(
-      (event) => {
-        if (!wrapper.current?.contains(event.target as Node)) {
-          setOpen(false)
-        }
-      },
-      (event) => {
-        if (event.key === 'Escape') {
-          setOpen(false)
-          focusBellButton(wrapper)
-        }
-      },
-      (event) => {
-        focus.set(event.target instanceof Element && event.target.closest('.notification-layer') !== null)
-      },
+      (event) => closeOnOutsidePress(event, wrapper, setOpen),
+      (event) => closeOnEscape(event, wrapper, setOpen),
+      (event) => rememberFocus(event, focus),
     )
   }, [open, setOpen, wrapper, focus])
 }
@@ -97,10 +114,7 @@ export function useBellLayer(signedIn: boolean | null): BellLayer {
   useUnreadCountPolling(signedIn === true)
   const loggedIn = signedIn === true && unread.status !== 'signedOut'
 
-  // An expired login closes the layer, whichever request found it out, so that it does not open again by itself after a new sign-in.
-  if (open && !loggedIn) {
-    setOpen(false)
-  }
+  useCloseOnExpiry(open, loggedIn, setOpen)
   useFocusBackOnExpiry(wrapper, loggedIn, open, focus)
   useLayerDismissal(open, setOpen, wrapper, focus)
   return {
