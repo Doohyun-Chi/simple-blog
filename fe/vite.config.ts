@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 /**
  * Vendor code is grouped by who loads it, so that the page everybody opens stays small and the editor, which only the
@@ -23,6 +23,12 @@ const VENDOR_GROUPS = [
 // The backend endpoint is configured per mode in .env.development / .env.production (VITE_API_BASE_URL).
 export default defineConfig({
   plugins: [react()],
+  // Tests are the *.test.ts(x) files next to the code; the build never imports them. A browser-like page for the hooks.
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
+    environmentOptions: { jsdom: { pretendToBeVisual: true } },
+  },
   build: {
     rolldownOptions: {
       output: { codeSplitting: { groups: VENDOR_GROUPS } },
