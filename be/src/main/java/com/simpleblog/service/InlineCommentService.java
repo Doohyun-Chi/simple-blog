@@ -108,6 +108,13 @@ public class InlineCommentService {
 		long viewerId = this.userService.currentViewerId();
 		requireCreateInput(input);
 		Post post = this.access.lockedForWrite(slug, viewerId);
+		int place = placeOf(post, input);
+		PostInlineComment saved = saveRoot(post, input, viewerId, place);
+		return new CommentCreation(rootView(saved, viewerId), post.version());
+	}
+
+	/** The place of the anchor in the body, when the client's version is the one the row has now and the text identifies one place. */
+	private int placeOf(Post post, CommentInput input) {
 		if (!input.version().equals(post.version())) {
 			throw new PostConflictException(this.postService.latestOf(post.id()));
 		}
@@ -115,15 +122,20 @@ public class InlineCommentService {
 		if (place.isEmpty()) {
 			throw new PostConflictException(this.postService.latestOf(post.id()));
 		}
+		return place.get();
+	}
+
+	/** Wraps the anchor in the body with the comment's link, saves the root comment, and publishes its events and refreshes the caches. */
+	private PostInlineComment saveRoot(Post post, CommentInput input, long viewerId, int place) {
 		String key = this.keyGenerator.key();
-		this.postRepository.changeContentKeepingVersion(post.id(), CommentAnchors.wrap(post.content(), place.get(), input.anchorText(),
+		this.postRepository.changeContentKeepingVersion(post.id(), CommentAnchors.wrap(post.content(), place, input.anchorText(),
 				this.commentLinks.urlOf(key)));
 		PostInlineComment saved = this.commentRepository.save(PostInlineComment.root(post.id(), key, input.anchorText(), AuthorKind.USER,
 				viewerId, input.comment(), siteNow()));
 		this.events.publishEvent(AuditEvent.ofComment(viewerId, post.id(), saved.id(), AuditAction.COMMENT_CREATE));
 		this.events.publishEvent(new ChangeEvent.CommentPosted(post.id(), saved.id(), new ChangeActor(viewerId, AuthorKind.USER)));
 		this.cacheRefresh.afterPostChange();
-		return new CommentCreation(rootView(saved, viewerId), post.version());
+		return saved;
 	}
 
 	/** Adds a reply to a root comment by a signed-in user; a reply to a reply is refused. The body does not change. */
