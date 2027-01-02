@@ -40,15 +40,25 @@ public class MenuResolver {
 
 	private MenuItem resolved(MenuTemplateItem item, UserSetting setting, boolean anonymous) {
 		if (anonymous && item.anonymous() != null) {
-			return new MenuItem(
-					item.anonymous().icon(),
-					item.anonymous().label(),
-					MenuType.LOGIN,
-					null,
-					null,
-					null,
-					null);
+			return loginOf(item);
 		}
+		return filledOf(item, setting, anonymous);
+	}
+
+	/** The login item a visitor sees in place of an item that has an anonymous replacement. */
+	private static MenuItem loginOf(MenuTemplateItem item) {
+		return new MenuItem(
+				item.anonymous().icon(),
+				item.anonymous().label(),
+				MenuType.LOGIN,
+				null,
+				null,
+				null,
+				null);
+	}
+
+	/** The item with its placeholders filled for the user, and its collection resolved the same way. */
+	private MenuItem filledOf(MenuTemplateItem item, UserSetting setting, boolean anonymous) {
 		Map<String, String> defaults = Objects.requireNonNullElse(item.defaults(), Map.of());
 		List<MenuItem> collection = item.collection() == null ? null : resolve(item.collection(), setting, anonymous);
 		return new MenuItem(
