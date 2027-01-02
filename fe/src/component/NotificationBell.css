@@ -1,14 +1,25 @@
-/* The bell sits at the end of the header row, 2rem after the menu; it is the anchor of the layer. */
+/* The bell sits at the end of the header row, 2rem after the menu; it is the anchor of the layer. The header's gap of 1em comes
+   first, so the bell's own margin takes the rest. */
 .notification-bell {
   position: relative;
   flex: 0 0 auto;
   display: inline-flex;
-  margin-inline-start: 2rem;
+  margin-inline-start: calc(2rem - 1em);
 }
 
-/* While the session is checked the bell's place is kept, so the menu does not move when it appears. */
-.notification-bell-pending {
-  width: 1.5rem;
+/* Signed in, the bell is the menu's text colour; it takes the accent on hover and focus. */
+.notification-bell-button {
+  color: var(--ds-color-text-secondary);
+}
+
+.notification-bell-button:hover,
+.notification-bell-button:focus-visible {
+  color: var(--ds-color-accent-default);
+}
+
+/* While the session is checked the real button is drawn hidden in its place, so the menu does not move when it appears. */
+.notification-bell-checking {
+  visibility: hidden;
 }
 
 /* A dimmed bell for a visitor without a session: still pressable, so it starts the sign-in. */
@@ -38,7 +49,8 @@
   pointer-events: none;
 }
 
-/* The layer, with the look of the menu's collection layer; it opens under the bell and keeps its right edge on the bell. */
+/* The layer, with the look of the menu's collection layer; it opens under the bell and keeps its right edge on the bell.
+   At most 60% of the screen, the list scrolling inside it and the link to the inbox staying in view. */
 .notification-layer {
   position: absolute;
   top: 100%;
@@ -48,6 +60,7 @@
   flex-direction: column;
   width: 22rem;
   max-width: calc(100vw - 2rem);
+  max-height: 60vh;
   margin-top: 0.5rem;
   background: var(--ds-color-bg-surface);
   border: 1px solid var(--ds-color-border-default);
@@ -55,12 +68,13 @@
   box-shadow: var(--ds-shadow-md);
 }
 
-/* Up to 60% of the screen; the list scrolls, and the link to the inbox below it stays in view. */
+/* The rest of the layer's height after the link to the inbox; the list scrolls. */
 .notification-layer-list {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 0.5rem;
-  max-height: 60vh;
+  min-height: 0;
   overflow-y: auto;
   padding: 0.5rem 0.75rem;
 }
@@ -94,12 +108,12 @@
 /* On a phone the layer spans the screen below the header, with 1rem on each side. */
 @media (max-width: 45em) {
   .notification-bell {
-    margin-inline-start: 1rem;
+    margin-inline-start: calc(1rem - 1em);
   }
 
   .notification-layer {
     position: fixed;
-    top: 4.5rem;
+    top: 2.875rem;
     right: 1rem;
     left: 1rem;
     width: auto;

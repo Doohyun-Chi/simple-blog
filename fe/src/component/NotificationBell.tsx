@@ -48,7 +48,12 @@ export function NotificationBell({ signedIn }: NotificationBellProps) {
   }, [open])
 
   if (signedIn === null) {
-    return <span className="notification-bell notification-bell-pending" aria-hidden="true" />
+    return (
+      <span className="notification-bell" inert>
+        <IconButton className="notification-bell-button notification-bell-checking" icon={IconBell} label="알림" variant="ghost"
+          size="sm" onClick={() => undefined} />
+      </span>
+    )
   }
   if (!loggedIn) {
     return (
