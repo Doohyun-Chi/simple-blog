@@ -2,19 +2,20 @@ import { useCallback, useState } from 'react'
 import type { DecisionIssue, DecisionRecord } from './Decision.ts'
 import { DecisionStatus } from './Decision.ts'
 import { addDecision, approveDecision, type DecisionWrite, raiseIssue, revokeDecision } from './decisionApi.ts'
-import { conflictTextOf, FAILED_WRITE_TEXT, SIGNED_OUT_TEXT } from './decisionRules.ts'
+import { FAILED_WRITE_TEXT, SIGNED_OUT_TEXT } from './decisionRules.ts'
+import type { HandoffMark } from './useAnswerHandoff.ts'
 
 /** The writes of the ADR screen. Each answers with what happened; a saved or refused write puts its issue into the board. */
 export interface DecisionWrites {
-  /** Approves a PENDING decision. Its outcome shows as a line on the issue. */
-  approve: (issue: DecisionIssue, decision: DecisionRecord) => Promise<void>
+  /** Approves a PENDING decision. A refused approval is an alert; a signed-out or failed one shows as a line on the issue. */
+  approve: (issue: DecisionIssue, decision: DecisionRecord) => Promise<DecisionWrite>
   revoke: (issue: DecisionIssue, decision: DecisionRecord, replacement: string | null) => Promise<DecisionWrite>
   decide: (issue: DecisionIssue, content: string) => Promise<DecisionWrite>
   opine: (issue: DecisionIssue, content: string) => Promise<DecisionWrite>
   raise: (question: string) => Promise<DecisionWrite>
   /** Whether a write with this key is in flight. */
   busy: (key: string) => boolean
-  /** The line an issue shows about its last approval, such as that another channel answered first; null for none. */
+  /** The line an issue shows about its last approval that failed or needs a sign-in; null for none. A refused approval is an alert. */
   noticeOf: (issueId: number) => string | null
 }
 
@@ -23,17 +24,25 @@ interface WriteOptions {
   merge: (issue: DecisionIssue) => void
   expire: () => void
   /**
-   * Called with the issue a write was made on, as it was before the write, when this reader saved or had refused a change to it:
-   * the issue then opens in the list when it leaves the answers.
+   * Called with the issue a write was made on, as it was before the write, when this reader saved a change to it (`saved`) or had
+   * an approval refused (`refused`): the issue then moves out of the answers, and a saved one is announced.
    */
-  handled: (issue: DecisionIssue) => void
+  handled: (issue: DecisionIssue, mark: HandoffMark) => void
 }
 
-/** What an approval that did not go through says on its issue; a saved approval says nothing. */
-function noticeOfWrite(write: DecisionWrite): string | null {
-  if (write.state === 'conflict') {
-    return conflictTextOf(write.issue)
+/** How a write of this reader handled its issue, or null when it did not change the answers. */
+function handoffOf(write: DecisionWrite, key: string, issue: DecisionIssue | null): HandoffMark | null {
+  if (issue === null) {
+    return null
   }
+  if (write.state === 'saved' && key !== `opinion:${issue.id}`) {
+    return 'saved'
+  }
+  return write.state === 'conflict' && key.startsWith('approve:') ? 'refused' : null
+}
+
+/** What an approval that did not go through says on its issue; a saved or refused approval says nothing there. */
+function noticeOfWrite(write: DecisionWrite): string | null {
   if (write.state === 'signedOut') {
     return SIGNED_OUT_TEXT
   }
@@ -62,10 +71,9 @@ export function useDecisionWrites({ slug, merge, expire, handled }: WriteOptions
     if (write.state === 'saved' || write.state === 'conflict') {
       merge(write.issue)
     }
-    const savedHere = write.state === 'saved' && issue !== null && key !== `opinion:${issue.id}`
-    const refusedApproval = write.state === 'conflict' && key.startsWith('approve:')
-    if (issue !== null && (savedHere || refusedApproval)) {
-      handled(issue)
+    const mark = handoffOf(write, key, issue)
+    if (issue !== null && mark !== null) {
+      handled(issue, mark)
     }
     if (write.state === 'signedOut') {
       expire()
@@ -76,6 +84,7 @@ export function useDecisionWrites({ slug, merge, expire, handled }: WriteOptions
   const approve = useCallback(async (issue: DecisionIssue, decision: DecisionRecord) => {
     const write = await run(`approve:${decision.id}`, issue, () => approveDecision(slug, issue.id, decision.id))
     updateNotices((prev) => withNotice(prev, issue.id, noticeOfWrite(write)))
+    return write
   }, [run, slug])
 
   const revoke = useCallback((issue: DecisionIssue, decision: DecisionRecord, replacement: string | null) => run(

@@ -206,11 +206,15 @@ export function conflictSummaryOf(issue: DecisionIssue): string | null {
   return last === undefined ? null : eventSummaryOf(last)
 }
 
-/** The message for a change that another channel made first: it says what was done, and that the text cannot be sent. */
-export function conflictTextOf(issue: DecisionIssue): string {
+/** What was done in another channel first, such as `다른 곳에서 먼저 처리되었습니다: 승인 · 이름 · 콘솔 답변.` */
+export function handledElsewhereTextOf(issue: DecisionIssue): string {
   const summary = conflictSummaryOf(issue)
-  const handled = summary === null ? '다른 곳에서 먼저 처리되었습니다.' : `다른 곳에서 먼저 처리되었습니다: ${summary}.`
-  return `${handled} 이 내용으로는 보낼 수 없습니다.`
+  return summary === null ? '다른 곳에서 먼저 처리되었습니다.' : `다른 곳에서 먼저 처리되었습니다: ${summary}.`
+}
+
+/** The message in a form for a change that another channel made first: it also says that the text cannot be sent. */
+export function conflictTextOf(issue: DecisionIssue): string {
+  return `${handledElsewhereTextOf(issue)} 이 내용으로는 보낼 수 없습니다.`
 }
 
 /** The events that changed a decision: approvals, revocations and applications. */
@@ -270,9 +274,3 @@ export function pinnedOf(
 ): ReadonlySet<number> {
   return new Set([...open].filter((issueId) => previous.has(issueId) || answering.has(issueId)))
 }
-
-/** The issues to open and focus after they left the answer section: only those this reader handled on the screen. */
-export function handoffIdsOf(left: number[], handled: ReadonlySet<number>): number[] {
-  return left.filter((issueId) => handled.has(issueId))
-}
-

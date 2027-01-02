@@ -18,7 +18,7 @@ interface ArchitectureIssueRowProps {
 function showAnswerCard(issueId: number): void {
   const card = document.getElementById(`issue-${issueId}`)
   card?.scrollIntoView({ block: 'center' })
-  card?.focus()
+  card?.focus({ preventScroll: true })
 }
 
 /** One issue of the full list: the number, question, status and time; a click opens its thread in place. */
