@@ -11,10 +11,12 @@ import com.simpleblog.dto.ChangeEvent.DecisionChange;
 import com.simpleblog.dto.ChangeEvent.DecisionChanged;
 import com.simpleblog.dto.ChangeEvent.PostBodyChanged;
 import com.simpleblog.entity.AuthorKind;
-import com.simpleblog.service.CircleChangeProcessor;
-import com.simpleblog.service.CommentChangeProcessor;
-import com.simpleblog.service.DecisionChangeProcessor;
-import com.simpleblog.service.PostChangeProcessor;
+import com.simpleblog.service.CircleInvitedProcessor;
+import com.simpleblog.service.CircleMemberJoinedProcessor;
+import com.simpleblog.service.CirclePostSharedProcessor;
+import com.simpleblog.service.CommentPostedProcessor;
+import com.simpleblog.service.DecisionChangedProcessor;
+import com.simpleblog.service.PostBodyChangedProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,16 +45,22 @@ class NotificationRecipientTests {
 	private JdbcTemplate jdbcTemplate;
 
 	@Autowired
-	private PostChangeProcessor posts;
+	private PostBodyChangedProcessor posts;
 
 	@Autowired
-	private CommentChangeProcessor comments;
+	private CommentPostedProcessor comments;
 
 	@Autowired
-	private DecisionChangeProcessor decisions;
+	private DecisionChangedProcessor decisions;
 
 	@Autowired
-	private CircleChangeProcessor circles;
+	private CircleInvitedProcessor circleInvited;
+
+	@Autowired
+	private CircleMemberJoinedProcessor circleMemberJoined;
+
+	@Autowired
+	private CirclePostSharedProcessor circlePostShared;
 
 	@BeforeEach
 	void publishedPostOfTheEditorIsListedInTeamAlpha() {
@@ -167,19 +175,19 @@ class NotificationRecipientTests {
 
 	@Test
 	void anInvitationReachesTheUserWithTheAddressWhateverTheCase() {
-		this.circles.invited(new CircleInvited(1, "  NewBie@Example.COM ", CAPTAIN));
+		this.circleInvited.process(new CircleInvited(1, "  NewBie@Example.COM ", CAPTAIN));
 		assertThat(titlesOf(105)).containsExactly("써클에 초대되었습니다");
 	}
 
 	@Test
 	void anInvitationToAnAddressWithoutAUserIsNotAlerted() {
-		this.circles.invited(new CircleInvited(1, "nobody@example.com", CAPTAIN));
+		this.circleInvited.process(new CircleInvited(1, "nobody@example.com", CAPTAIN));
 		assertThat(this.jdbcTemplate.queryForObject("select count(*) from tb_user_inbox", Long.class)).isZero();
 	}
 
 	@Test
 	void aMemberWhoJoinedByInvitationIsToldToTheOtherMembersOnly() {
-		this.circles.joined(new CircleMemberJoined(1, 105, false, new ChangeActor(105, AuthorKind.USER)));
+		this.circleMemberJoined.process(new CircleMemberJoined(1, 105, false, new ChangeActor(105, AuthorKind.USER)));
 		assertThat(titlesOf(101)).containsExactly("써클에 새 멤버가 들어왔습니다");
 		assertThat(titlesOf(102)).containsExactly("써클에 새 멤버가 들어왔습니다");
 		assertThat(titlesOf(103)).containsExactly("써클에 새 멤버가 들어왔습니다");
@@ -188,7 +196,7 @@ class NotificationRecipientTests {
 
 	@Test
 	void aUserAddedDirectlyIsToldAndTheMembersAreToldExceptTheAdder() {
-		this.circles.joined(new CircleMemberJoined(1, 105, true, CAPTAIN));
+		this.circleMemberJoined.process(new CircleMemberJoined(1, 105, true, CAPTAIN));
 		assertThat(titlesOf(105)).containsExactly("써클에 추가되었습니다");
 		assertThat(countOf(101)).isZero();
 		assertThat(titlesOf(102)).containsExactly("써클에 새 멤버가 들어왔습니다");
@@ -197,7 +205,7 @@ class NotificationRecipientTests {
 
 	@Test
 	void aPostListedInACircleIsToldToItsMembersExceptTheActor() {
-		this.circles.shared(new CirclePostShared(1, 11, EDITOR));
+		this.circlePostShared.process(new CirclePostShared(1, 11, EDITOR));
 		assertThat(countOf(102)).isZero();
 		assertThat(titlesOf(101)).containsExactly("써클에 새 글이 올라왔습니다");
 		assertThat(titlesOf(103)).containsExactly("써클에 새 글이 올라왔습니다");
@@ -207,7 +215,7 @@ class NotificationRecipientTests {
 	void aPostListedAgainAfterItWasUnlinkedIsNotToldAgain() {
 		this.jdbcTemplate.update("insert into tb_circle_audit_log (CIRCLE_ID, POST_ID, ACTOR_ID, ACTOR_KIND, CHANNEL, ACTION,"
 				+ " CREATED_DATETIME) values (1, 11, 102, 'USER', 'WEB', 'POST_UNLINK', '2026-12-04 00:00:00')");
-		this.circles.shared(new CirclePostShared(1, 11, EDITOR));
+		this.circlePostShared.process(new CirclePostShared(1, 11, EDITOR));
 		assertThat(countOf(101)).isZero();
 		assertThat(countOf(103)).isZero();
 	}
@@ -216,14 +224,14 @@ class NotificationRecipientTests {
 	void aPostUnpublishedBeforeTheShareIsNotToldAgain() {
 		this.jdbcTemplate.update("insert into tb_circle_audit_log (CIRCLE_ID, POST_ID, ACTOR_ID, ACTOR_KIND, CHANNEL, ACTION,"
 				+ " CREATED_DATETIME) values (1, 11, 102, 'USER', 'WEB', 'POST_UNPUBLISH', '2026-12-04 00:00:00')");
-		this.circles.shared(new CirclePostShared(1, 11, EDITOR));
+		this.circlePostShared.process(new CirclePostShared(1, 11, EDITOR));
 		assertThat(countOf(101)).isZero();
 		assertThat(countOf(103)).isZero();
 	}
 
 	@Test
 	void aPostSharedForTheFirstTimeIsToldOnceToEachMemberWhoCanRead() {
-		this.circles.shared(new CirclePostShared(1, 11, EDITOR));
+		this.circlePostShared.process(new CirclePostShared(1, 11, EDITOR));
 		assertThat(countOf(101)).isEqualTo(1);
 		assertThat(countOf(103)).isEqualTo(1);
 		assertThat(countOf(102)).isZero();

@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
  * is not told of their own; a recipient who can no longer read the post is not told either (architecture-for-notification).
  */
 @Service
-public class CommentChangeProcessor {
+public class CommentPostedProcessor implements ChangeProcessor<CommentPosted> {
 
 	private final PostRepository posts;
 
@@ -31,7 +31,7 @@ public class CommentChangeProcessor {
 
 	private final NotificationMessages messages;
 
-	public CommentChangeProcessor(PostRepository posts, PostInlineCommentRepository comments, CirclePostViewers viewers,
+	public CommentPostedProcessor(PostRepository posts, PostInlineCommentRepository comments, CirclePostViewers viewers,
 			NotificationWriter writer, NotificationMessages messages) {
 		this.posts = posts;
 		this.comments = comments;
@@ -40,6 +40,12 @@ public class CommentChangeProcessor {
 		this.messages = messages;
 	}
 
+	@Override
+	public Class<CommentPosted> eventType() {
+		return CommentPosted.class;
+	}
+
+	@Override
 	public void process(CommentPosted event) {
 		Post post = this.posts.findById(event.postId()).orElse(null);
 		PostInlineComment comment = this.comments.findById(event.commentId()).orElse(null);
