@@ -266,6 +266,41 @@ indexes
 - index for entry_id: lists the references of an entry
 - index for decision_id: finds the work related to a decision
 
+## Notification inbox scheme
+See the blog post `architecture-for-notification`. The alerts of each user about posts, comments, decisions and circles; no other
+table keeps them. All datetimes are KST. No foreign key and no CHECK constraint hold any column. The DDL is applied to production
+by hand.
+
+table name: tb_user_inbox, one row per alert of one user
+columns
+- id: unique identifier
+- user_id: user ID from tb_user who receives the alert
+- post_id: ID from tb_post of the post the alert is about; null when it is about no post (a circle invitation, a new member)
+- actor_id: user ID from tb_user who made the change; for an agent, the owner of the MCP key
+- actor_kind: VARCHAR(10), USER or AGENT (AuthorKind). With actor_id it tells who made the change
+- created_datetime: when the change was made; a body change merged into the row moves it to the latest change
+- published_datetime: when the alert was shown to the user; null while it waits to be merged, which only a body change does
+- read_datetime: when it was first read; null while unread, and null again when it is turned back to unread
+- title: VARCHAR(100), a fixed phrase of the code for the sort of the alert, never holding a post title. An unread body change
+  alert to merge into is found by it
+- message: text, Markdown made by the server: who did what on which post or circle, with links to paths of the site only. Titles,
+  circle names and nicks are escaped. No content of a comment or a post is copied into it
+
+There is no column for the sort of the alert and none for the circle: the title and the message say both.
+
+indexes
+- unique index for id as the primary key
+- composite index with user_id and created_datetime: lists a user's alerts
+- composite index with user_id and read_datetime: counts a user's unread alerts
+- index for published_datetime: finds the alerts waiting to be merged
+- index for post_id: removes a post's alerts when it is deleted, without reading and locking the whole table
+
+Every 5 minutes the waiting rows with the same user_id, post_id, actor_id and actor_kind become one alert. A published and unread
+body change alert of the same four is updated instead of adding another one.
+
+A read alert older than 1 month (created_datetime) is removed by a batch; an unread one stays. Deleting a post removes its rows.
+Leaving a circle keeps them.
+
 ## Bookmark schema
 table name: tb_bookmark
 columns
