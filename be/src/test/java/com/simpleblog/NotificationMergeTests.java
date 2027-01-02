@@ -65,6 +65,18 @@ class NotificationMergeTests {
 	}
 
 	@Test
+	void theNewestUnreadAlertIsUpdatedWhenAnOlderOneWasSetUnread() {
+		insertAlertAt(903, "2026-12-04 10:00:00");
+		insertAlertAt(904, "2026-12-04 11:00:00");
+		this.posts.process(new PostBodyChanged(10, CAPTAIN));
+		this.merger.merge();
+		this.entities.flush();
+		assertThat(this.jdbcTemplate.queryForObject("select message from tb_user_inbox where id = 903", String.class)).isEqualTo("old");
+		assertThat(this.jdbcTemplate.queryForObject("select message from tb_user_inbox where id = 904", String.class)).isNotEqualTo("old");
+		assertThat(countPublished()).isEqualTo(2);
+	}
+
+	@Test
 	void aReadAlertIsKeptAndANewOneIsShown() {
 		insertAlert(901, "published_datetime = '2026-12-04 10:00:00', read_datetime = '2026-12-04 10:05:00'");
 		this.posts.process(new PostBodyChanged(10, CAPTAIN));
@@ -98,6 +110,13 @@ class NotificationMergeTests {
 				+ " MESSAGE, PUBLISHED_DATETIME, READ_DATETIME) values (" + id + ", 102, 10, 101, 'USER', '2026-12-04 10:00:00',"
 				+ " '글 내용이 바뀌었습니다', 'old', null, null)");
 		this.jdbcTemplate.update("update tb_user_inbox set " + state + " where id = " + id);
+	}
+
+	/** An unread, published alert of the same kind, created at this time. */
+	private void insertAlertAt(long id, String created) {
+		this.jdbcTemplate.update("insert into tb_user_inbox (ID, USER_ID, POST_ID, ACTOR_ID, ACTOR_KIND, CREATED_DATETIME, TITLE,"
+				+ " MESSAGE, PUBLISHED_DATETIME, READ_DATETIME) values (" + id + ", 102, 10, 101, 'USER', '" + created + "',"
+				+ " '글 내용이 바뀌었습니다', 'old', '" + created + "', null)");
 	}
 
 	private long countPublished() {

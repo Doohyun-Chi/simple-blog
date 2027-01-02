@@ -50,12 +50,12 @@ public interface NotificationRepository extends Repository<NotificationInbox, Lo
 	@Query("select n from NotificationInbox n where n.publishedDatetime is null order by n.id")
 	List<NotificationInbox> listOfWaiting();
 
-	/** The unread, published body change alert of a user about a post from an actor, the one a merge updates. */
+	/** The unread, published body change alert of a user about a post from an actor, newest first: the one a merge updates. */
 	@Query("""
 			select n from NotificationInbox n
 			where n.userId = :userId and n.postId = :postId and n.actorId = :actorId and n.actorKind = :kind and n.title = :title
 			  and n.publishedDatetime is not null and n.readDatetime is null
-			order by n.id""")
+			order by n.createdDatetime desc, n.id desc""")
 	List<NotificationInbox> unreadOfBodyChange(long userId, long postId, long actorId, AuthorKind kind, String title);
 
 	/** Updates an alert only while it is unread, in the UPDATE itself: a row read at that moment is not changed. */
