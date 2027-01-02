@@ -1,8 +1,8 @@
-import { Button } from 'design-system'
+import { alert, Button } from 'design-system'
 import { IconArrowBackUp, IconCheck, IconMessage, IconPlus } from '@tabler/icons-react'
 import type { DecisionIssue, DecisionRecord } from '../model/Decision.ts'
 import { DecisionStatus } from '../model/Decision.ts'
-import { CONTENT_MAX, liveDecisionOf } from '../model/decisionRules.ts'
+import { CONTENT_MAX, handledElsewhereTextOf, liveDecisionOf } from '../model/decisionRules.ts'
 import { useDecisionScreen } from '../model/decisionScreen.ts'
 import type { DecisionWrites } from '../model/useDecisionWrites.ts'
 import { ArchitectureFormOpener, ArchitectureFormSlot, type FormSpec } from './ArchitectureFormSlot.tsx'
@@ -21,12 +21,19 @@ export function ArchitectureThreadActions({ issue, inAnswers }: ArchitectureThre
   const { drafts, writes } = useDecisionScreen()
   const live = liveDecisionOf(issue)
   const revoking = issue.decisions.filter((decision) => drafts.draftOf(`revoke:${decision.id}`) !== null)
+  // A refused approval is announced here: the folded line does not show it, and the text says what the other channel did.
+  const approve = async (decision: DecisionRecord) => {
+    const write = await writes.approve(issue, decision)
+    if (write.state === 'conflict') {
+      void alert(handledElsewhereTextOf(write.issue))
+    }
+  }
   return (
     <>
       <div className="architecture-thread-actions">
         {live !== null && live.status === DecisionStatus.PENDING && (
           <Button variant="primary" size="sm" icon={IconCheck} disabled={writes.busy(`approve:${live.id}`)}
-            onClick={() => void writes.approve(issue, live)}>
+            onClick={() => void approve(live)}>
             승인
           </Button>
         )}

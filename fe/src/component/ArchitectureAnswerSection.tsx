@@ -12,7 +12,7 @@ interface ArchitectureAnswerSectionProps {
 export function ArchitectureAnswerSection({ issues, count }: ArchitectureAnswerSectionProps) {
   return (
     <section className="architecture-section" aria-labelledby="architecture-answer-title">
-      <h2 id="architecture-answer-title" className="architecture-section-title">
+      <h2 id="architecture-answer-title" className="architecture-section-title" tabIndex={-1}>
         답할 것 <span className="architecture-count">{count}</span>
       </h2>
       {issues.length === 0 ? (
