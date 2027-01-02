@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ApiError } from './apiClient.ts'
 import type { Notification } from './Notification.ts'
 import { updateNotificationRead } from './notificationApi.ts'
 import { useReadAfterDelay } from './useReadAfterDelay.ts'
 import { adjustUnreadCount } from './unreadCountStore.ts'
-import type { ReadFailure } from '../component/MessageBody.tsx'
+
+/** Why a read or unread change the visitor asked for did not happen. `none` when it did, or nothing was asked. */
+export type ReadFailure = 'none' | 'failed' | 'signedOut'
 
 export interface MessageRead {
   /** Reads the message if it is unread, and makes it unread if it is read; the visitor asked for it. */
@@ -22,8 +24,14 @@ export interface MessageRead {
 export function useMessageRead(openItem: Notification | null, replace: (updated: Notification) => void): MessageRead {
   const [keptUnread, setKeptUnread] = useState<number | null>(null)
   const [failure, setFailure] = useState<{ id: number; kind: ReadFailure } | null>(null)
+  /** The messages with a change on the way: one change at a time per message, so a double click sends one. */
+  const changing = useRef(new Set<number>())
 
   const changeRead = (item: Notification, read: boolean, byVisitor: boolean) => {
+    if (changing.current.has(item.id)) {
+      return
+    }
+    changing.current.add(item.id)
     const wasUnread = item.readDate === null
     updateNotificationRead(item.id, read)
       .then((updated) => {
@@ -39,6 +47,9 @@ export function useMessageRead(openItem: Notification | null, replace: (updated:
           const signedOut = error instanceof ApiError && error.status === 401
           setFailure({ id: item.id, kind: signedOut ? 'signedOut' : 'failed' })
         }
+      })
+      .finally(() => {
+        changing.current.delete(item.id)
       })
   }
 

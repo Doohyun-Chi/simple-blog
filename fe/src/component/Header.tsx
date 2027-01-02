@@ -21,8 +21,8 @@ interface HeaderProps {
   currentQuery: string
   /** Why the last sign-in ended without a session, shown next to the menu; null when there is none. */
   loginFailure: LoginFailure | null
-  /** Whether the visitor is signed in, which decides how the notification bell looks (fe/DESIGN.md, 알림 아이콘). */
-  signedIn: boolean
+  /** Whether the visitor is signed in, null while that is being checked (fe/DESIGN.md, 알림 아이콘). */
+  signedIn: boolean | null
 }
 
 /** The header, in one row: the site name on the left, the search and the menu on the right (fe/DESIGN.md, Header). */

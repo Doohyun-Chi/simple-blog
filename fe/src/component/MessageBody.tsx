@@ -3,10 +3,8 @@ import { Button, Text } from 'design-system'
 import Markdown from 'react-markdown'
 import { googleLoginUrl } from '../model/identityApi.ts'
 import type { Notification } from '../model/Notification.ts'
+import type { ReadFailure } from '../model/useMessageRead.ts'
 import './MessageList.css'
-
-/** Why a read or unread change the visitor asked for did not happen. `none` when it did, or nothing was asked. */
-export type ReadFailure = 'none' | 'failed' | 'signedOut'
 
 interface MessageBodyProps {
   item: Notification

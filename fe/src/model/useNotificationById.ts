@@ -46,7 +46,7 @@ export function useNotificationById(id: number | null): NotificationById {
   /** The answer counts only for the id it was asked for, so a new id shows loading until its answer comes. */
   const state: ById = id === null ? { phase: 'idle' } : answer?.forId === id ? answer.state : { phase: 'loading' }
   const replace = (updated: Notification) => {
-    setAnswer((current) => (current !== null && current.state.phase === 'loaded'
+    setAnswer((current) => (current !== null && current.state.phase === 'loaded' && current.state.notification.id === updated.id
       ? { forId: current.forId, state: { phase: 'loaded', notification: updated } }
       : current))
   }

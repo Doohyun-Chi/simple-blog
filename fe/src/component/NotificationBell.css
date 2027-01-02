@@ -6,6 +6,11 @@
   margin-inline-start: 2rem;
 }
 
+/* While the session is checked the bell's place is kept, so the menu does not move when it appears. */
+.notification-bell-pending {
+  width: 1.5rem;
+}
+
 /* A dimmed bell for a visitor without a session: still pressable, so it starts the sign-in. */
 .notification-bell-button.dimmed {
   color: var(--ds-color-text-disabled);
