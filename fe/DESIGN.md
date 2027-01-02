@@ -623,16 +623,16 @@ API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `archite
 - `/circle/{slug}/settings`: 일반(General). 이름, 설명, 공동 편집 기본값과 추가, 초대, 탈퇴.
 - `/circle/{slug}/members`: 멤버십(Membership). 멤버 목록만 둔다.
 - `/circle/{slug}/posts`: 글. 써클에 연결된 글 목록.
-- `/circle/{slug}/audit`: 감사 로그. Captain 전용이며, 다른 멤버가 이 주소를 열면 일반 탭을 보인다.
+- `/circle/{slug}/audit`: 활동 로그. Captain 전용이며, 다른 멤버가 이 주소를 열면 일반 탭을 보인다.
 - `/circle/gate?token=...`: 초대 메일의 참여 링크.
 
-써클의 설정 화면은 같은 상단 탭(일반, 멤버십, 글, 감사 로그)으로 오간다. `감사 로그` 탭은 Captain에게만 그린다. Crew는 설정을 조회만 한다.
+써클의 설정 화면은 같은 상단 탭(일반, 멤버십, 글, 활동 로그)으로 오간다. `활동 로그` 탭은 Captain에게만 그린다. Crew는 설정을 조회만 한다.
 사이드바는 써클 메인에만 보인다. 설정 화면은 전체 폭이다(#130).
 
 ### 화면 규칙
 - 입력 요소는 디자인 시스템의 `Select`, `TextArea`, `Checkbox`를 쓰고, 색과 선은 `--ds-*` 토큰만 쓴다.
 - 써클 탭은 첫 화면 탭(`HomeTabs`)과 같은 모양이다. 링크에 브라우저 기본색을 쓰지 않는다.
-- 일반, 새 써클, 추가, 초대 폼은 왼쪽 정렬에 최대 폭 40rem이다. 글 목록과 감사 로그는 전체 폭이다.
+- 일반, 새 써클, 추가, 초대 폼은 왼쪽 정렬에 최대 폭 40rem이다. 글 목록과 활동 로그는 전체 폭이다.
 - 추가, 초대, 탈퇴는 일반 탭에만 둔다.
 
 ### 사이드바의 써클 콤보
@@ -729,7 +729,7 @@ API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `archite
 - 이동하거나 복사한 글은 대상 써클의 초안이며, 작성자가 게시하기 전에는 다른 멤버에게 보이지 않는다.
 - `공동 편집 허용`은 써클 하나에 연결된 글의 작성자에게만 보인다.
 
-### 감사 로그 탭
+### 활동 로그 탭
 - 표의 열은 시각(KST), 누가, 어떻게(웹, MCP), 무엇, 대상(글 제목 또는 멤버 이름, 없으면 비움)이다.
 - `누가`는 멤버 닉네임이다. 에이전트는 닉네임과 MCP 키 끝 6자리를 함께 보인다. 이름을 모르면 `사용자` 또는 `에이전트`로 보인다.
 - `무엇`의 한글 표시명은 `component/circleAuditLabels.ts`가 정본이다(#123).
@@ -774,7 +774,7 @@ API는 `be/apispec.yaml`을 따른다. 설계와 결정은 블로그의 `archite
 | 공동 편집, 연결 해제 | `PUT`, `DELETE /public/api/v1/circles/{slug}/posts/{postId}` (setCircleCoedit, deleteCirclePost) |
 | 글 이동 | `PUT /public/api/v1/post/{slug}/circle` (movePost) |
 | 글 복사 | `POST /public/api/v1/post/{slug}/copies` (createPostCopy) |
-| 감사 로그 | `GET /public/api/v1/circles/{slug}/audit-logs` (listOfCircleAuditLogs) |
+| 활동 로그 | `GET /public/api/v1/circles/{slug}/audit-logs` (listOfCircleAuditLogs) |
 | 댓글 목록, 등록 | `GET`, `POST /public/api/v1/post/{slug}/comments` (listOfPostComments, createPostComment) |
 | 답글 | `POST /public/api/v1/post/{slug}/comments/{commentId}/replies` (createCommentReply) |
 | 해결 | `PUT /public/api/v1/post/{slug}/comments/{commentId}` (updateCommentResolved) |
