@@ -19,29 +19,45 @@ export function WorklogAgents({ agents }: WorklogAgentsProps) {
     <section className="worklog-section">
       <h3 className="worklog-section-title">에이전트와 토큰</h3>
       <table className="worklog-agents">
-        <thead>
-          <tr>
-            <th scope="col"><span className="worklog-sr-only">에이전트</span></th>
-            <th scope="col">활동 시간</th>
-            <th scope="col">호출</th>
-            <th scope="col">출력</th>
-            <th scope="col">캐시 읽기</th>
-            <th scope="col">캐시 쓰기</th>
-            <th scope="col">입력</th>
-          </tr>
-        </thead>
+        <WorklogAgentsHead />
         <tbody>
           {agents.map((agent) => <WorklogAgentRow key={agent.agentName} agent={agent} />)}
-          {agents.length > 1 && (
-            <tr className="worklog-total-row">
-              <th scope="row">합계</th>
-              <td data-label="활동 시간" />
-              <UsageCells totals={totals} full={false} />
-            </tr>
-          )}
+          {agents.length > 1 && <WorklogAgentsTotal totals={totals} />}
         </tbody>
       </table>
     </section>
+  )
+}
+
+/** The column titles of the agents table; the first one is for the agent's name, which the screen reader names. */
+function WorklogAgentsHead() {
+  return (
+    <thead>
+      <tr>
+        <th scope="col"><span className="worklog-sr-only">에이전트</span></th>
+        <th scope="col">활동 시간</th>
+        <th scope="col">호출</th>
+        <th scope="col">출력</th>
+        <th scope="col">캐시 읽기</th>
+        <th scope="col">캐시 쓰기</th>
+        <th scope="col">입력</th>
+      </tr>
+    </thead>
+  )
+}
+
+interface WorklogAgentsTotalProps {
+  totals: UsageTotals
+}
+
+/** The total of all agents; its active time is left empty. */
+function WorklogAgentsTotal({ totals }: WorklogAgentsTotalProps) {
+  return (
+    <tr className="worklog-total-row">
+      <th scope="row">합계</th>
+      <td data-label="활동 시간" />
+      <UsageCells totals={totals} full={false} />
+    </tr>
   )
 }
 
@@ -65,6 +81,24 @@ function UsageCells({ totals, full }: UsageCellsProps) {
   )
 }
 
+interface WorklogAgentNameProps {
+  agent: WorklogAgent
+  open: boolean
+  onToggle: () => void
+}
+
+/** The name of an agent, which opens its rows per model. */
+function WorklogAgentName({ agent, open, onToggle }: WorklogAgentNameProps) {
+  return (
+    <th scope="row">
+      <button type="button" className="worklog-agent-toggle" aria-expanded={open} onClick={onToggle}>
+        {open ? <IconChevronDown size="1em" aria-hidden="true" /> : <IconChevronRight size="1em" aria-hidden="true" />}
+        {agent.agentName}
+      </button>
+    </th>
+  )
+}
+
 interface WorklogAgentRowProps {
   agent: WorklogAgent
 }
@@ -75,12 +109,7 @@ function WorklogAgentRow({ agent }: WorklogAgentRowProps) {
   return (
     <>
       <tr>
-        <th scope="row">
-          <button type="button" className="worklog-agent-toggle" aria-expanded={open} onClick={() => updateOpen(!open)}>
-            {open ? <IconChevronDown size="1em" aria-hidden="true" /> : <IconChevronRight size="1em" aria-hidden="true" />}
-            {agent.agentName}
-          </button>
-        </th>
+        <WorklogAgentName agent={agent} open={open} onToggle={() => updateOpen(!open)} />
         <td data-label="활동 시간">{durationTextOf(agent.activeSeconds)}</td>
         <UsageCells totals={usageTotalsOf(agent.usage)} full={false} />
       </tr>

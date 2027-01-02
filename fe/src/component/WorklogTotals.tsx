@@ -17,24 +17,31 @@ export function WorklogTotals({ worklog }: WorklogTotalsProps) {
   if (worklog.status === WorklogStatus.OPEN) {
     return <p className="worklog-last">{lastRecordedTextOf(worklog.entries, todayKstOf(new Date(now)))}</p>
   }
-  const parts = stallPartsOf(worklog)
   return (
     <section className="worklog-section">
-      <dl className="worklog-totals">
-        <div className="worklog-total">
-          <dt>전체</dt>
-          <dd>{durationTextOf(worklog.totals.totalSeconds)}</dd>
-        </div>
-        <div className="worklog-total">
-          <dt>일한 시간</dt>
-          <dd>{durationTextOf(worklog.totals.workedSeconds)}</dd>
-        </div>
-        <div className="worklog-total">
-          <dt>멈춘 시간</dt>
-          <dd>{durationTextOf(worklog.totals.stalledSeconds)}</dd>
-          {parts.length > 0 && <dd className="worklog-stall-parts">{parts.map(stallPartTextOf).join(' · ')}</dd>}
-        </div>
-      </dl>
+      <CompletedTotals worklog={worklog} />
     </section>
+  )
+}
+
+/** The three totals of a completed worklog, and the stalled time split by its reasons. */
+function CompletedTotals({ worklog }: WorklogTotalsProps) {
+  const parts = stallPartsOf(worklog)
+  return (
+    <dl className="worklog-totals">
+      <div className="worklog-total">
+        <dt>전체</dt>
+        <dd>{durationTextOf(worklog.totals.totalSeconds)}</dd>
+      </div>
+      <div className="worklog-total">
+        <dt>일한 시간</dt>
+        <dd>{durationTextOf(worklog.totals.workedSeconds)}</dd>
+      </div>
+      <div className="worklog-total">
+        <dt>멈춘 시간</dt>
+        <dd>{durationTextOf(worklog.totals.stalledSeconds)}</dd>
+        {parts.length > 0 && <dd className="worklog-stall-parts">{parts.map(stallPartTextOf).join(' · ')}</dd>}
+      </div>
+    </dl>
   )
 }

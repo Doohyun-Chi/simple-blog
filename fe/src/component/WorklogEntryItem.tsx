@@ -10,24 +10,31 @@ interface WorklogEntryItemProps {
   entry: WorklogEntry
 }
 
+/** The body of an entry: the work with its references, or the stall with its references shown inline. */
+function WorklogEntryBody({ slug, entry }: WorklogEntryItemProps) {
+  return (
+    <div className="worklog-entry-body">
+      {entry.kind === WorklogEntryKind.STALLED ? (
+        <div className="worklog-stalled-line">
+          <StallLine entry={entry} />
+          <WorklogRefs slug={slug} refs={entry.refs} inline />
+        </div>
+      ) : (
+        <>
+          <WorkLine entry={entry} />
+          <WorklogRefs slug={slug} refs={entry.refs} />
+        </>
+      )}
+    </div>
+  )
+}
+
 /** One interval of the timeline: start and end, the work or the stall with its references, then the time it took. */
 export function WorklogEntryItem({ slug, entry }: WorklogEntryItemProps) {
   return (
     <li className={`worklog-entry worklog-entry-${entry.kind.toLowerCase()}`}>
       <div className="worklog-entry-time">{clockOf(entry.startedDate)}–{clockOf(entry.endedDate)}</div>
-      <div className="worklog-entry-body">
-        {entry.kind === WorklogEntryKind.STALLED ? (
-          <div className="worklog-stalled-line">
-            <StallLine entry={entry} />
-            <WorklogRefs slug={slug} refs={entry.refs} inline />
-          </div>
-        ) : (
-          <>
-            <WorkLine entry={entry} />
-            <WorklogRefs slug={slug} refs={entry.refs} />
-          </>
-        )}
-      </div>
+      <WorklogEntryBody slug={slug} entry={entry} />
       <span className="worklog-entry-duration">{durationLabelOf(entry)}</span>
     </li>
   )

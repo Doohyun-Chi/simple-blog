@@ -144,3 +144,8 @@ export const WORKLOG_STATUS_LABEL: { readonly [status in WorklogStatus]: { label
   [WorklogStatus.OPEN]: { label: '진행 중', tone: 'accent' },
   [WorklogStatus.COMPLETED]: { label: '완료', tone: 'success' },
 }
+
+/** The value a worklog's timeline is read for: it changes when an entry is added or the worklog is completed. */
+export function revisionOf(worklog: Pick<WorklogSummary, 'entryCount' | 'status'>): string {
+  return `${worklog.entryCount}:${worklog.status}`
+}

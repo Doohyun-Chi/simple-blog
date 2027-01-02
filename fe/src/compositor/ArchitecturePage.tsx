@@ -1,31 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { alert } from 'design-system'
 import { ArchitectureAnswerSection } from '../component/ArchitectureAnswerSection.tsx'
 import { ArchitectureIssueSection } from '../component/ArchitectureIssueSection.tsx'
 import { ArchitectureRefreshBar } from '../component/ArchitectureRefreshBar.tsx'
 import { ArchitectureTabs } from '../component/ArchitectureTabs.tsx'
 import { StatusMessage } from '../component/StatusMessage.tsx'
-import { ArchitectureTab, type DecisionIssue } from '../model/Decision.ts'
-import { postBody } from '../model/postApi.ts'
-import { answerKindOf } from '../model/decisionRules.ts'
-import { saveInterval, savedIntervalOf } from '../model/decisionRefresh.ts'
-import { DecisionScreenContext } from '../model/decisionScreen.ts'
-import { useLeaveGuard } from '../model/useLeaveGuard.ts'
-import { useNow } from '../model/useNow.ts'
-import { type DecisionBoard, BoardStatus, useDecisionIssues } from '../model/useDecisionIssues.ts'
-import { useDecisionDrafts } from '../model/useDecisionDrafts.ts'
-import { useAnswerCards } from '../model/useAnswerCards.ts'
-import { useDecisionWrites } from '../model/useDecisionWrites.ts'
-import { useRemote } from '../model/useRemote.ts'
-import { useWorklogList } from '../model/useWorklogList.ts'
-import { useWorklogExpanded } from '../model/useWorklogExpanded.ts'
-import { useFocusedIssue } from '../model/useFocusedIssue.ts'
-import { type HandoffMark, useAnswerHandoff } from '../model/useAnswerHandoff.ts'
 import { WorklogTab } from '../component/WorklogTab.tsx'
+import { type DecisionIssue, ArchitectureTab } from '../model/Decision.ts'
+import { postBody } from '../model/postApi.ts'
+import { BoardStatus } from '../model/boardStatus.ts'
+import { DecisionScreenContext } from '../model/decisionScreen.ts'
+import { type DecisionBoard } from '../model/useDecisionIssues.ts'
+import { useAdrBoardState } from '../model/useAdrBoardState.ts'
+import { useAnswerCards } from '../model/useAnswerCards.ts'
+import { useAnswerHandoff } from '../model/useAnswerHandoff.ts'
+import { useArchitectureTitle } from '../model/useArchitectureTitle.ts'
+import { useLeaveGuard } from '../model/useLeaveGuard.ts'
+import { useRefreshInterval } from '../model/useRefreshInterval.ts'
+import { useRemote } from '../model/useRemote.ts'
+import { useWorklogTab } from '../model/useWorklogTab.ts'
+import type { WorklogBoard } from '../model/useWorklogList.ts'
+import { useWorklogExpanded } from '../model/useWorklogExpanded.ts'
 import './ArchitecturePage.css'
-
-/** How often the waiting times are counted again, in milliseconds. */
-const NOW_EVERY_MS = 30000
 
 interface ArchitecturePageProps {
   slug: string
@@ -44,18 +39,11 @@ export function ArchitecturePage({ slug, tab }: ArchitecturePageProps) {
   return <ArchitectureScreen key={slug} slug={slug} title={post.value.title} tab={tab} />
 }
 
-/** The alert after the reader's own issues left the answer section; it is not repeated while it is still open. */
+/** The alert after the reader's own issues left the answer section. */
 const HANDOFF_TEXT = '처리한 이슈를 전체 이슈로 옮겼습니다.'
 
-/** Toggles one issue in a set of expanded issues. */
-function toggledOf(expanded: ReadonlySet<number>, issueId: number): ReadonlySet<number> {
-  const next = new Set(expanded)
-  if (next.has(issueId)) {
-    next.delete(issueId)
-  } else {
-    next.add(issueId)
-  }
-  return next
+function showHandoffNotice(): Promise<void> {
+  return alert(HANDOFF_TEXT, { autoCloseMs: 3000 })
 }
 
 /** What a tab's board shows of its check: the state and when it was checked. */
@@ -78,81 +66,110 @@ interface ArchitectureScreenProps {
   tab: ArchitectureTab
 }
 
-/** The screen itself: its board, the open forms, the writes, and the title of the browser tab. */
+/**
+ * The hooks of the screen, in their order: the refresh interval, the ADR board, the Worklog tab, the cards, the leave guard, the title
+ * and the handoff.
+ */
 function ArchitectureScreen({ slug, title, tab }: ArchitectureScreenProps) {
-  const [intervalMs, updateIntervalMs] = useState(savedIntervalOf)
-  const handled = useRef(new Map<number, HandoffMark>())
-  // A write marks its issue only when the issue was in the answer section before the write.
-  const markHandled = useCallback((issue: DecisionIssue, mark: HandoffMark) => {
-    if (answerKindOf(issue) !== null) {
-      handled.current.set(issue.id, mark)
-    }
-  }, [])
-  const board = useDecisionIssues(slug, intervalMs)
-  const drafts = useDecisionDrafts()
-  const writes = useDecisionWrites({ slug, merge: board.merge, expire: board.expire, handled: markHandled })
-  const now = useNow(NOW_EVERY_MS)
-  const focusedIssue = useFocusedIssue(board.checkedAt)
-  const [expanded, updateExpanded] = useState<ReadonlySet<number>>(() => new Set(focusedIssue === null ? [] : [focusedIssue]))
-  const handoffOpen = useRef(false)
-  const announceHandoff = useCallback(() => {
-    if (handoffOpen.current) {
-      return
-    }
-    handoffOpen.current = true
-    void alert(HANDOFF_TEXT, { autoCloseMs: 3000 }).then(() => {
-      handoffOpen.current = false
-    })
-  }, [])
-  const worklogBoard = useWorklogList(slug, intervalMs, tab === ArchitectureTab.WORKLOG)
-  const worklogRows = useWorklogExpanded(worklogBoard.worklogs)
-  const bar = tab === ArchitectureTab.WORKLOG ? worklogBoard : board
-  const { answering, cards } = useAnswerCards(board.issues, drafts.openIssueIds)
-  const cardIds = cards.map((issue) => issue.id)
-  const originalTitle = useRef(document.title)
+  const { intervalMs, changeInterval } = useRefreshInterval()
+  const adr = useAdrBoardState(slug, intervalMs, showHandoffNotice)
+  const worklog = useWorklogTab(slug, intervalMs, tab)
+  const { answering, cards } = useAnswerCards(adr.board.issues, adr.drafts.openIssueIds)
+  useLeaveGuard(adr.drafts.isDirty)
+  useArchitectureTitle(title, tab, answering.length)
+  useAnswerHandoff({ cardIds: cards.map((issue) => issue.id), openIds: adr.drafts.openIssueIds, handled: adr.handled,
+    updateExpanded: adr.expanded.updateExpanded, onHandedOff: adr.announceHandoff })
+  return (
+    <DecisionScreenContext.Provider value={{ slug, now: adr.now, drafts: adr.drafts, writes: adr.writes }}>
+      <ArchitectureLayout slug={slug} title={title} tab={tab} intervalMs={intervalMs} onChangeInterval={changeInterval}
+        board={adr.board} worklog={worklog} answering={answering} cards={cards} expanded={adr.expanded.expanded}
+        onToggle={adr.expanded.toggle} />
+    </DecisionScreenContext.Provider>
+  )
+}
 
-  useLeaveGuard(drafts.isDirty)
-  useEffect(() => () => {
-    document.title = originalTitle.current
-  }, [])
-  useEffect(() => {
-    const count = answering.length > 0 ? `(${answering.length}) ` : ''
-    document.title = `${count}${tab === ArchitectureTab.WORKLOG ? 'Worklog' : 'ADR'} · ${title}`
-  }, [answering.length, tab, title])
+interface ArchitectureLayoutProps {
+  slug: string
+  title: string
+  tab: ArchitectureTab
+  intervalMs: number
+  onChangeInterval: (value: number) => void
+  board: DecisionBoard
+  worklog: { worklogBoard: WorklogBoard; worklogRows: ReturnType<typeof useWorklogExpanded> }
+  answering: DecisionIssue[]
+  cards: DecisionIssue[]
+  expanded: ReadonlySet<number>
+  onToggle: (issueId: number) => void
+}
 
-  useAnswerHandoff({ cardIds, openIds: drafts.openIssueIds, handled, updateExpanded, onHandedOff: announceHandoff })
-
+/** The page of one screen: a post that is not found shows only the not-found text; otherwise the title, the tabs and the body. */
+function ArchitectureLayout({
+  slug, title, tab, intervalMs, onChangeInterval, board, worklog, answering, cards, expanded, onToggle,
+}: ArchitectureLayoutProps) {
   if (board.status === BoardStatus.NOT_FOUND) {
     return <StatusMessage>글을 찾을 수 없습니다.</StatusMessage>
   }
-  const changeInterval = (value: number) => {
-    saveInterval(value)
-    updateIntervalMs(value)
-  }
-  const statusText = statusTextOf(bar)
-  const answeringIds = new Set(cardIds)
+  const bar = tab === ArchitectureTab.WORKLOG ? worklog.worklogBoard : board
   return (
-    <DecisionScreenContext.Provider value={{ slug, now, drafts, writes }}>
-      <article className="architecture-page">
-        <h1 className="architecture-title">{title}</h1>
-        <div className="architecture-tab-row">
-          <ArchitectureTabs slug={slug} tab={tab} />
-          <ArchitectureRefreshBar checkedAt={bar.checkedAt} failed={bar.failed} signedOut={bar.status === BoardStatus.SIGNED_OUT}
-            intervalMs={intervalMs} onChangeInterval={changeInterval} onRefresh={bar.refresh} />
-        </div>
-        {statusText !== null && <StatusMessage>{statusText}</StatusMessage>}
-        {statusText === null && tab === ArchitectureTab.WORKLOG && (
-          <WorklogTab slug={slug} worklogs={worklogBoard.worklogs} checkedAt={worklogBoard.checkedAt} expanded={worklogRows.expanded}
-            onToggle={worklogRows.toggle} onListChanged={worklogBoard.refresh} />
-        )}
-        {statusText === null && tab === ArchitectureTab.ADR && (
-          <>
-            <ArchitectureAnswerSection issues={cards} count={answering.length} />
-            <ArchitectureIssueSection issues={board.issues} expanded={expanded} answeringIds={answeringIds}
-              onToggle={(issueId) => updateExpanded((prev) => toggledOf(prev, issueId))} />
-          </>
-        )}
-      </article>
-    </DecisionScreenContext.Provider>
+    <article className="architecture-page">
+      <ArchitectureHeader slug={slug} title={title} tab={tab} bar={bar} intervalMs={intervalMs} onChangeInterval={onChangeInterval} />
+      <ArchitectureBody slug={slug} tab={tab} statusText={statusTextOf(bar)} worklog={worklog} answering={answering.length}
+        cards={cards} issues={board.issues} expanded={expanded} onToggle={onToggle} />
+    </article>
+  )
+}
+
+interface ArchitectureHeaderProps {
+  slug: string
+  title: string
+  tab: ArchitectureTab
+  bar: BoardView & { refresh: () => void }
+  intervalMs: number
+  onChangeInterval: (value: number) => void
+}
+
+/** The title, the tabs, and the refresh bar of the tab that is shown. */
+function ArchitectureHeader({ slug, title, tab, bar, intervalMs, onChangeInterval }: ArchitectureHeaderProps) {
+  return (
+    <>
+      <h1 className="architecture-title">{title}</h1>
+      <div className="architecture-tab-row">
+        <ArchitectureTabs slug={slug} tab={tab} />
+        <ArchitectureRefreshBar checkedAt={bar.checkedAt} failed={bar.failed} signedOut={bar.status === BoardStatus.SIGNED_OUT}
+          intervalMs={intervalMs} onChangeInterval={onChangeInterval} onRefresh={bar.refresh} />
+      </div>
+    </>
+  )
+}
+
+interface ArchitectureBodyProps {
+  slug: string
+  tab: ArchitectureTab
+  statusText: string | null
+  worklog: { worklogBoard: WorklogBoard; worklogRows: ReturnType<typeof useWorklogExpanded> }
+  answering: number
+  cards: DecisionIssue[]
+  issues: DecisionIssue[]
+  expanded: ReadonlySet<number>
+  onToggle: (issueId: number) => void
+}
+
+/** The status line in place of the content, or the content of the tab: the Worklog list, or the answers and the full list of issues. */
+function ArchitectureBody({ slug, tab, statusText, worklog, answering, cards, issues, expanded, onToggle }: ArchitectureBodyProps) {
+  if (statusText !== null) {
+    return <StatusMessage>{statusText}</StatusMessage>
+  }
+  if (tab === ArchitectureTab.WORKLOG) {
+    return (
+      <WorklogTab slug={slug} worklogs={worklog.worklogBoard.worklogs} checkedAt={worklog.worklogBoard.checkedAt}
+        expanded={worklog.worklogRows.expanded} onToggle={worklog.worklogRows.toggle} onListChanged={worklog.worklogBoard.refresh} />
+    )
+  }
+  return (
+    <>
+      <ArchitectureAnswerSection issues={cards} count={answering} />
+      <ArchitectureIssueSection issues={issues} expanded={expanded} answeringIds={new Set(cards.map((issue) => issue.id))}
+        onToggle={onToggle} />
+    </>
   )
 }

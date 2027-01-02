@@ -137,3 +137,20 @@ describe('other writes', () => {
     expect(handled).not.toHaveBeenCalled()
   })
 })
+
+describe('useDecisionWrites identity', () => {
+  it('keeps the write functions the same over a re-render', () => {
+    const merge = vi.fn()
+    const expire = vi.fn()
+    const handled = vi.fn()
+    const hook = renderHook(() => useDecisionWrites({ slug: 'post', merge, expire, handled }))
+    const before = hook.result.current
+    hook.rerender()
+    const after = hook.result.current
+    expect(after.approve).toBe(before.approve)
+    expect(after.revoke).toBe(before.revoke)
+    expect(after.decide).toBe(before.decide)
+    expect(after.opine).toBe(before.opine)
+    expect(after.raise).toBe(before.raise)
+  })
+})

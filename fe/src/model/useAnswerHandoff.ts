@@ -56,27 +56,33 @@ function focusAfter(before: number[], now: number[], leftId: number): void {
 }
 
 /**
- * When cards leave the answer section: a card is collapsed in the full list and the focus moves on. A card the reader saved is
- * announced too. A refused card, or one whose open form closed without a saved change, only moves the focus.
+ * The cards that left are collapsed in the full list, the focus moves on, and a saved one is announced. A refused card, or one whose
+ * open form closed without a saved change, only moves the focus.
  */
-export function useAnswerHandoff({ cardIds, openIds, handled, updateExpanded, onHandedOff }: HandoffOptions): void {
+function handOff(left: number[], before: number[], openBefore: ReadonlySet<number>, options: HandoffOptions): void {
+  options.updateExpanded((prev) => withoutIds(prev, left))
+  const moved = left.filter((id) => options.handled.current.has(id) || openBefore.has(id))
+  if (moved.length > 0) {
+    focusAfter(before, options.cardIds, moved[0])
+  }
+  if (left.some((id) => options.handled.current.get(id) === 'saved')) {
+    options.onHandedOff()
+  }
+}
+
+/** When cards leave the answer section, they are handed off; the marks of cards still open are kept for the next render. */
+export function useAnswerHandoff(options: HandoffOptions): void {
+  const { cardIds, openIds, handled } = options
   const previous = useRef(cardIds)
   const previousOpen = useRef(openIds)
   useEffect(() => {
     const before = previous.current
-    const left = leftOf(before, cardIds)
     const openBefore = previousOpen.current
+    const left = leftOf(before, cardIds)
     previous.current = cardIds
     previousOpen.current = openIds
     if (left.length > 0) {
-      updateExpanded((prev) => withoutIds(prev, left))
-      const moved = left.filter((id) => handled.current.has(id) || openBefore.has(id))
-      if (moved.length > 0) {
-        focusAfter(before, cardIds, moved[0])
-      }
-      if (left.some((id) => handled.current.get(id) === 'saved')) {
-        onHandedOff()
-      }
+      handOff(left, before, openBefore, options)
     }
     keepMarksOfOpenCards(handled.current, cardIds, openIds)
   })
