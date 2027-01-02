@@ -12,7 +12,7 @@ export function isEditorRoute(route: Route): boolean {
 }
 
 /** The routes that take the whole width: no info area beside them. */
-const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'bookmark', 'circles', 'circle', 'circleGate', 'architecture'])
+const FULL_WIDTH_KINDS: ReadonlySet<Route['kind']> = new Set(['books', 'user', 'messages', 'bookmark', 'circles', 'circle', 'circleGate', 'architecture'])
 
 /** Whether the route is the main page of a circle, the one circle screen with the info area beside it. */
 export function isCircleMainRoute(route: Route): boolean {

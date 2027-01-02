@@ -1,6 +1,7 @@
 import type { LoginFailure } from '../model/Identity.ts'
 import type { MenuItem } from '../model/Menu.ts'
 import type { CurrentPage } from '../model/menuCurrent.ts'
+import { NotificationBell } from './NotificationBell.tsx'
 import { SearchNavigation } from './SearchNavigation.tsx'
 import { SiteName } from './SiteName.tsx'
 import './Header.css'
@@ -20,14 +21,17 @@ interface HeaderProps {
   currentQuery: string
   /** Why the last sign-in ended without a session, shown next to the menu; null when there is none. */
   loginFailure: LoginFailure | null
+  /** Whether the visitor is signed in, which decides how the notification bell looks (fe/DESIGN.md, 알림 아이콘). */
+  signedIn: boolean
 }
 
 /** The header, in one row: the site name on the left, the search and the menu on the right (fe/DESIGN.md, Header). */
-export function Header({ menus, homeHref, circleName, circleSlug, current, currentQuery, loginFailure }: HeaderProps) {
+export function Header({ menus, homeHref, circleName, circleSlug, current, currentQuery, loginFailure, signedIn }: HeaderProps) {
   return (
     <header className="header">
       <SiteName href={homeHref} circleName={circleName} circleSlug={circleSlug} />
       <SearchNavigation menus={menus} current={current} currentQuery={currentQuery} loginFailure={loginFailure} />
+      <NotificationBell signedIn={signedIn} />
     </header>
   )
 }

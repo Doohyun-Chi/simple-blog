@@ -1,0 +1,43 @@
+import type { Notification } from '../model/Notification.ts'
+import type { MessageList } from '../model/useNotificationList.ts'
+import { MessageBody, type ReadFailure } from './MessageBody.tsx'
+import { MessageFeedEnd } from './MessageFeedEnd.tsx'
+import { MessageRow } from './MessageRow.tsx'
+import { StatusMessage } from './StatusMessage.tsx'
+import './MessageList.css'
+
+interface MessageListViewProps {
+  list: MessageList
+  /** The message open in place, by id; null for none. */
+  openId: number | null
+  unread: boolean
+  toggle: (item: Notification) => void
+  toggleRead: (item: Notification) => void
+  failureOf: (item: Notification) => ReadFailure
+}
+
+/** The message list: its states, the rows with the one open, and the end that loads the next page. */
+export function MessageListView({ list, openId, unread, toggle, toggleRead, failureOf }: MessageListViewProps) {
+  if (list.phase === 'loading') {
+    return <StatusMessage>불러오는 중…</StatusMessage>
+  }
+  if (list.phase === 'failed') {
+    return <StatusMessage>메시지를 불러오지 못했습니다.</StatusMessage>
+  }
+  if (list.items.length === 0) {
+    return <StatusMessage>{unread ? '읽지 않은 메시지가 없습니다.' : '받은 메시지가 없습니다.'}</StatusMessage>
+  }
+  return (
+    <>
+      <ul className="message-list">
+        {list.items.map((item) => (
+          <li key={item.id} className="message-list-item">
+            <MessageRow item={item} open={item.id === openId} onToggle={() => toggle(item)} />
+            {item.id === openId && <MessageBody item={item} failure={failureOf(item)} onToggleRead={() => toggleRead(item)} />}
+          </li>
+        ))}
+      </ul>
+      <MessageFeedEnd hasNext={list.hasNext} more={list.more} empty={false} onMore={list.loadMore} />
+    </>
+  )
+}

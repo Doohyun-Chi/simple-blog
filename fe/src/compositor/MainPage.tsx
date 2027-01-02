@@ -35,6 +35,7 @@ import { ArchitecturePage } from './ArchitecturePage.tsx'
 import { BookShelf } from './BookShelf.tsx'
 import { HashTagCloudPage } from './HashTagCloudPage.tsx'
 import { HomePage } from './HomePage.tsx'
+import { MessagesPage } from './MessagesPage.tsx'
 import { PostList } from './PostList.tsx'
 import { PostReader } from './PostReader.tsx'
 import { PostReviser } from './PostReviser.tsx'
@@ -83,6 +84,9 @@ const ROUTE_VIEWS: { [K in Route['kind']]: RouteView<K> } = {
     <SignInGate session={session}><CirclePage key={route.slug} slug={route.slug} tab={route.tab} mainTab={route.mainTab} /></SignInGate>
   ),
   user: (_route, { session }) => <SignInGate session={session}><UserSettingPage /></SignInGate>,
+  messages: (route, { session }) => (
+    <SignInGate session={session}><MessagesPage messageId={route.messageId} unread={route.unread} /></SignInGate>
+  ),
   notFound: (route) => <StatusMessage>Not found: <code>{route.path}</code></StatusMessage>,
   search: (route) => <PostSearch key={`${route.queryType}:${route.query}`} queryType={route.queryType} query={route.query} />,
   content: (route, { siteName, session }) => (
@@ -155,6 +159,7 @@ export function MainPage() {
           current={{ path: window.location.pathname, slug: currentContentSlug(route), mainCircle: selected }}
           currentQuery={currentQuery(route)}
           loginFailure={session.status === 'anonymous' ? session.failure : null}
+          signedIn={signedIn}
         />
         <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)} flush={scrollsAtEdgeOf(route)}>
           <RouteContent key={replays} route={route} {...context} />
