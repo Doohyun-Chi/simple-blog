@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.simpleblog.dto.ChangeEvent.CirclePostShared;
 import com.simpleblog.dto.ChangeEvent.PostBodyChanged;
-import com.simpleblog.service.CircleChangeProcessor;
+import com.simpleblog.service.CirclePostSharedProcessor;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -45,7 +45,7 @@ class NotificationPostEventTests {
 	private JdbcTemplate jdbcTemplate;
 
 	@Autowired
-	private CircleChangeProcessor circles;
+	private CirclePostSharedProcessor circlePostShared;
 
 	@Autowired
 	private ApplicationEvents events;
@@ -72,7 +72,7 @@ class NotificationPostEventTests {
 	void publishBackToDraftAndPublishAgainGivesNoSecondAlert() throws Exception {
 		create("round-trip", "\"circleSlug\": \"team-alpha\", \"status\": \"private\"");
 		for (CirclePostShared shared : this.events.stream(CirclePostShared.class).toList()) {
-			this.circles.shared(shared);
+			this.circlePostShared.process(shared);
 		}
 		long afterFirstShare = alertsToMembers();
 		assertThat(afterFirstShare).isPositive();
@@ -81,7 +81,7 @@ class NotificationPostEventTests {
 		save("round-trip", "T", "body", "private");
 		assertThat(this.events.stream(CirclePostShared.class).count()).isEqualTo(2);
 		for (CirclePostShared shared : this.events.stream(CirclePostShared.class).toList()) {
-			this.circles.shared(shared);
+			this.circlePostShared.process(shared);
 		}
 		assertThat(alertsToMembers()).isEqualTo(afterFirstShare);
 	}

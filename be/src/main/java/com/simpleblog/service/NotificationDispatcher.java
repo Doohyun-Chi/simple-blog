@@ -1,5 +1,9 @@
 package com.simpleblog.service;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.simpleblog.config.AsyncConfig;
 import com.simpleblog.dto.ChangeEvent;
 import org.slf4j.Logger;
@@ -22,22 +26,12 @@ public class NotificationDispatcher {
 
 	private static final Logger log = LoggerFactory.getLogger(NotificationDispatcher.class);
 
-	private final PostChangeProcessor posts;
-
-	private final CommentChangeProcessor comments;
-
-	private final DecisionChangeProcessor decisions;
-
-	private final CircleChangeProcessor circles;
+	private final Map<Class<?>, ChangeProcessor<?>> processors;
 
 	private final TransactionTemplate transaction;
 
-	public NotificationDispatcher(PostChangeProcessor posts, CommentChangeProcessor comments, DecisionChangeProcessor decisions,
-			CircleChangeProcessor circles, PlatformTransactionManager transactions) {
-		this.posts = posts;
-		this.comments = comments;
-		this.decisions = decisions;
-		this.circles = circles;
+	public NotificationDispatcher(List<ChangeProcessor<?>> processors, PlatformTransactionManager transactions) {
+		this.processors = byEventType(processors);
 		this.transaction = new TransactionTemplate(transactions);
 		this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 	}
@@ -54,16 +48,29 @@ public class NotificationDispatcher {
 		}
 	}
 
-	/** One processor per kind; the switch is exhaustive over the sealed events. */
 	private void route(ChangeEvent event) {
-		switch (event) {
-			case ChangeEvent.PostBodyChanged e -> this.posts.process(e);
-			case ChangeEvent.CommentPosted e -> this.comments.process(e);
-			case ChangeEvent.DecisionChanged e -> this.decisions.process(e);
-			case ChangeEvent.CircleInvited e -> this.circles.invited(e);
-			case ChangeEvent.CircleMemberJoined e -> this.circles.joined(e);
-			case ChangeEvent.CirclePostShared e -> this.circles.shared(e);
+		deliver(this.processors.get(event.getClass()), event);
+	}
+
+	/** The key is the event's own class, so the event is of the processor's type. */
+	private static <E extends ChangeEvent> void deliver(ChangeProcessor<E> processor, ChangeEvent event) {
+		processor.process(processor.eventType().cast(event));
+	}
+
+	/** The sealed interface lists the events: one processor for each, checked here so that a gap fails at startup, not at runtime. */
+	private static Map<Class<?>, ChangeProcessor<?>> byEventType(List<ChangeProcessor<?>> processors) {
+		Map<Class<?>, ChangeProcessor<?>> byType = new HashMap<>();
+		for (ChangeProcessor<?> processor : processors) {
+			if (byType.putIfAbsent(processor.eventType(), processor) != null) {
+				throw new IllegalStateException("Two processors take " + processor.eventType().getSimpleName());
+			}
 		}
+		for (Class<?> event : ChangeEvent.class.getPermittedSubclasses()) {
+			if (!byType.containsKey(event)) {
+				throw new IllegalStateException("No processor takes " + event.getSimpleName());
+			}
+		}
+		return byType;
 	}
 
 }

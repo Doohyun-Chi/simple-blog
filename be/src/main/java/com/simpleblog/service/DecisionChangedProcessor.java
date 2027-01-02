@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
  * owner of its key. Which changes are published at all is decided where they are made.
  */
 @Service
-public class DecisionChangeProcessor {
+public class DecisionChangedProcessor implements ChangeProcessor<DecisionChanged> {
 
 	private final PostRepository posts;
 
@@ -31,7 +31,7 @@ public class DecisionChangeProcessor {
 
 	private final NotificationMessages messages;
 
-	public DecisionChangeProcessor(PostRepository posts, DecisionRepository decisions, CirclePostViewers viewers,
+	public DecisionChangedProcessor(PostRepository posts, DecisionRepository decisions, CirclePostViewers viewers,
 			NotificationWriter writer, NotificationMessages messages) {
 		this.posts = posts;
 		this.decisions = decisions;
@@ -40,6 +40,12 @@ public class DecisionChangeProcessor {
 		this.messages = messages;
 	}
 
+	@Override
+	public Class<DecisionChanged> eventType() {
+		return DecisionChanged.class;
+	}
+
+	@Override
 	public void process(DecisionChanged event) {
 		Post post = this.posts.findById(event.postId()).orElse(null);
 		if (post == null) {

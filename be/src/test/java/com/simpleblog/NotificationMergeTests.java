@@ -6,7 +6,7 @@ import com.simpleblog.dto.ChangeActor;
 import com.simpleblog.dto.ChangeEvent.PostBodyChanged;
 import com.simpleblog.entity.AuthorKind;
 import com.simpleblog.service.NotificationMerger;
-import com.simpleblog.service.PostChangeProcessor;
+import com.simpleblog.service.PostBodyChangedProcessor;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -32,7 +32,7 @@ class NotificationMergeTests {
 	private JdbcTemplate jdbcTemplate;
 
 	@Autowired
-	private PostChangeProcessor posts;
+	private PostBodyChangedProcessor posts;
 
 	@Autowired
 	private NotificationMerger merger;

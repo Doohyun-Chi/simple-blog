@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import com.simpleblog.dto.ChangeEvent.CommentPosted;
 import com.simpleblog.dto.ChangeActor;
 import com.simpleblog.entity.AuthorKind;
-import com.simpleblog.service.CommentChangeProcessor;
+import com.simpleblog.service.CommentPostedProcessor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,7 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -28,8 +28,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @SpringBootTest
 class NotificationFailureTests {
 
-	@MockitoBean
-	private CommentChangeProcessor comments;
+	@MockitoSpyBean
+	private CommentPostedProcessor comments;
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
  * (architecture-for-notification, Event Generation). A post deleted meanwhile is skipped.
  */
 @Service
-public class PostChangeProcessor {
+public class PostBodyChangedProcessor implements ChangeProcessor<PostBodyChanged> {
 
 	private final PostRepository posts;
 
@@ -19,12 +19,18 @@ public class PostChangeProcessor {
 
 	private final NotificationMessages messages;
 
-	public PostChangeProcessor(PostRepository posts, NotificationWriter writer, NotificationMessages messages) {
+	public PostBodyChangedProcessor(PostRepository posts, NotificationWriter writer, NotificationMessages messages) {
 		this.posts = posts;
 		this.writer = writer;
 		this.messages = messages;
 	}
 
+	@Override
+	public Class<PostBodyChanged> eventType() {
+		return PostBodyChanged.class;
+	}
+
+	@Override
 	public void process(PostBodyChanged event) {
 		Post post = this.posts.findById(event.postId()).orElse(null);
 		if (post == null || post.authorId() == null || event.actor().isPersonOf(post.authorId())) {
