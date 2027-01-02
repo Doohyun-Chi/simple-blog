@@ -90,6 +90,13 @@
         }
       },
       {
+        "icon": "inbox",
+        "label": "메시지 함",
+        "type": "uri",
+        "uri": "/user/messages",
+        "signedIn": true
+      },
+      {
         "icon": "settings",
         "label": "Settings",
         "type": "uri",
