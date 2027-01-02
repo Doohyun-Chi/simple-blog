@@ -46,18 +46,28 @@ function storedPosition(path: string): ListPosition | null {
   }
 }
 
-/** Whether a position was read already: only the first list of a page load comes back to it. */
-let positionRead = false
+/**
+ * Where the reading of the position stands: not read yet, read in this task (React calls a state initializer twice in development,
+ * so the second call gets the same answer), or done. Only the first list of a page load comes back to its position.
+ */
+let readState: 'unread' | 'sameTask' | 'done' = 'unread'
+let firstRead: ListPosition | null = null
 
 /** The position kept for this list, when the reader came back to it with the back button; null otherwise. Read once per page. */
 export function rememberedListPosition(path: string): ListPosition | null {
-  if (positionRead || !cameBack()) {
-    positionRead = true
+  if (readState === 'done') {
     return null
   }
-  positionRead = true
-  const position = storedPosition(path)
-  return position?.path === path ? position : null
+  if (readState === 'sameTask') {
+    return firstRead
+  }
+  const position = cameBack() ? storedPosition(path) : null
+  firstRead = position?.path === path ? position : null
+  readState = 'sameTask'
+  setTimeout(() => {
+    readState = 'done'
+  }, 0)
+  return firstRead
 }
 
 /** The element that scrolls the list: the nearest of it and its ancestors whose content overflows, else the page. */
