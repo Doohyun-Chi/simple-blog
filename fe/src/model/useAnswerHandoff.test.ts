@@ -30,4 +30,22 @@ describe('useAnswerHandoff', () => {
     rerender(optionsOf([1, 2], [], marks, onHandedOff, updateExpanded))
     expect(onHandedOff).not.toHaveBeenCalled()
   })
+
+  it('the card that left collapses, and focus moves to the next card', () => {
+    const card = document.createElement('div')
+    card.id = 'issue-2'
+    document.body.appendChild(card)
+    const focus = vi.spyOn(card, 'focus')
+    const onHandedOff = vi.fn()
+    const updateExpanded = vi.fn()
+    const marks = new Map<number, HandoffMark>([[1, 'saved']])
+    const { rerender } = renderHook((props: HandoffOptions) => useAnswerHandoff(props), {
+      initialProps: optionsOf([1, 2, 3], [1], marks, onHandedOff, updateExpanded),
+    })
+    rerender(optionsOf([2, 3], [], marks, onHandedOff, updateExpanded))
+    const collapse = updateExpanded.mock.calls[0][0] as (prev: ReadonlySet<number>) => ReadonlySet<number>
+    expect([...collapse(new Set([1, 2, 3]))]).toEqual([2, 3])
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+    card.remove()
+  })
 })
