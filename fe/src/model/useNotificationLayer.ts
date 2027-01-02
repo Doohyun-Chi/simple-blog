@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { type Dispatch, useEffect, useState } from 'react'
 import { ApiError } from './apiClient.ts'
 import { LAYER_SIZE, type Notification } from './Notification.ts'
 import { listOfNotifications, unreadNotificationCountOf } from './notificationApi.ts'
@@ -12,6 +12,34 @@ function isExpired(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401
 }
 
+/** The unread notifications for the layer; a failure shows the layer's failed state, unless the request was cancelled. */
+function loadLayerList(signal: AbortSignal, setState: Dispatch<LayerState>): void {
+  listOfNotifications({ unread: true, limit: LAYER_SIZE, offset: 0 }, signal)
+    .then((list) => {
+      setState({ phase: 'loaded', items: list.notifications })
+    })
+    .catch((error: unknown) => {
+      if (isExpired(error)) {
+        markSignedOut()
+      } else if (!signal.aborted) {
+        setState({ phase: 'failed' })
+      }
+    })
+}
+
+/** The unread count asked at the same time as the list; it counts only if no newer answer came meanwhile. */
+function loadLayerCount(signal: AbortSignal, askedAt: number): void {
+  unreadNotificationCountOf(signal)
+    .then((answer) => {
+      applyUnreadCount(answer, askedAt)
+    })
+    .catch((error: unknown) => {
+      if (isExpired(error)) {
+        markSignedOut()
+      }
+    })
+}
+
 /**
  * The unread notifications the layer lists, loaded each time it opens. Opening does not mark anything read; the count is asked for
  * again at the same time.
@@ -21,26 +49,8 @@ export function useNotificationLayer(): LayerState {
   useEffect(() => {
     const controller = new AbortController()
     const askedAt = changeMarker()
-    listOfNotifications({ unread: true, limit: LAYER_SIZE, offset: 0 }, controller.signal)
-      .then((list) => {
-        setState({ phase: 'loaded', items: list.notifications })
-      })
-      .catch((error: unknown) => {
-        if (isExpired(error)) {
-          markSignedOut()
-        } else if (!controller.signal.aborted) {
-          setState({ phase: 'failed' })
-        }
-      })
-    unreadNotificationCountOf(controller.signal)
-      .then((answer) => {
-        applyUnreadCount(answer, askedAt)
-      })
-      .catch((error: unknown) => {
-        if (isExpired(error)) {
-          markSignedOut()
-        }
-      })
+    loadLayerList(controller.signal, setState)
+    loadLayerCount(controller.signal, askedAt)
     return () => controller.abort()
   }, [])
   return state
