@@ -28,23 +28,21 @@ export function ArchitectureIssueRow({ issue, expanded, answering, onToggle }: A
   const summary = rowSummaryOf(issue, open)
   return (
     <li className="architecture-row">
-      <div className="architecture-row-head">
-        <button type="button" id={`row-${issue.id}`} className="architecture-row-toggle" aria-expanded={open}
-          aria-controls={`thread-${issue.id}`} disabled={answering} onClick={() => onToggle(issue.id)}>
-          {open ? <IconChevronDown size="1em" aria-hidden="true" /> : <IconChevronRight size="1em" aria-hidden="true" />}
-          <span className="architecture-issue-number">#{issue.number}</span>
-          <span className="architecture-row-question">{issue.question}</span>
-        </button>
+      <button type="button" id={`row-${issue.id}`} className="architecture-row-head" aria-expanded={open}
+        aria-controls={`thread-${issue.id}`} disabled={answering} onClick={() => onToggle(issue.id)}>
+        {open ? <IconChevronDown size="1em" aria-hidden="true" /> : <IconChevronRight size="1em" aria-hidden="true" />}
+        <span className="architecture-issue-number">#{issue.number}</span>
+        <span className="architecture-row-question">{issue.question}</span>
         <span className="architecture-row-meta">
           {status !== null && <ArchitectureStatus {...status} />}
           <time dateTime={issue.createdDate}>{kstDateTimeOf(issue.createdDate)}</time>
         </span>
-      </div>
+      </button>
       <div className="architecture-row-summary">
         {answering ? (
           <Button variant="link" size="sm" icon={IconArrowUp} onClick={() => showAnswerCard(issue.id)}>위에서 답하기</Button>
         ) : (
-          summary !== null && <span>{summary}</span>
+          summary !== null && <span className="architecture-row-latest">{summary}</span>
         )}
       </div>
       {open && (
