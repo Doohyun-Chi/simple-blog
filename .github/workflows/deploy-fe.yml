@@ -30,7 +30,8 @@ jobs:
       - name: Install & build
         run: |
           node --version && npm --version
-          npm ci
+          # design-system comes prebuilt from its release, so no install script is needed.
+          npm ci --ignore-scripts
           npm run build
 
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
