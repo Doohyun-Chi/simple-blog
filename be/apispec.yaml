@@ -670,6 +670,10 @@ paths:
                         label: Architecture
                         type: slug
                         slug: architecture-oriented-dev-with-ai-agents
+                      - icon: users
+                        label: Circle and Collaboration
+                        type: slug
+                        slug: how-to-use-circle-for-collaboration
                   - icon: user
                     label: Profile
                     type: collection
