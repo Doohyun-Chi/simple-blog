@@ -1,5 +1,11 @@
 [
   {
+    "icon": "login",
+    "label": "로그인",
+    "type": "login",
+    "always": true
+  },
+  {
     "icon": "file-plus",
     "label": "새글",
     "type": "uri",
@@ -8,10 +14,11 @@
     "signedIn": true
   },
   {
-    "icon": "login",
-    "label": "로그인",
-    "type": "login",
-    "always": true
+    "icon": "users",
+    "label": "써클",
+    "type": "uri",
+    "uri": "/circle",
+    "signedIn": true
   },
   {
     "icon": "tags",
@@ -30,13 +37,6 @@
     "label": "Books",
     "type": "uri",
     "uri": "/books"
-  },
-  {
-    "icon": "users",
-    "label": "써클",
-    "type": "uri",
-    "uri": "/circle",
-    "signedIn": true
   },
   {
     "icon": "list",
