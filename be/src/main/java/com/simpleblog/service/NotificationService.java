@@ -47,13 +47,13 @@ public class NotificationService {
 	}
 
 	@Transactional(readOnly = true)
-	public NotificationCount unreadCount() {
+	public NotificationCount unreadNotificationCount() {
 		return new NotificationCount(this.repository.countUnread(viewerId()), this.pollSeconds);
 	}
 
 	/** The newest first, from {@code offset}; {@code hasNext} when one more matches after the page. */
 	@Transactional(readOnly = true)
-	public NotificationListView list(boolean unread, Integer limit, Integer offset) {
+	public NotificationListView listOfNotifications(boolean unread, Integer limit, Integer offset) {
 		int size = limitOf(limit);
 		ScrollPosition from = positionAt(offsetOf(offset));
 		Window<NotificationInbox> window = unread
@@ -67,24 +67,23 @@ public class NotificationService {
 	}
 
 	@Transactional(readOnly = true)
-	public NotificationView get(long id) {
+	public NotificationView notification(long id) {
 		return NotificationView.of(publishedOf(id));
 	}
 
 	/** Read sets the read time, keeping the first one; unread clears it. Only the receiver gets here; another user's is not found. */
 	@Transactional
-	public NotificationView update(long id, Boolean read) {
+	public NotificationView updateNotification(long id, Boolean read) {
 		if (read == null) {
 			throw new InvalidNotificationException("read is required and must be true or false");
 		}
-		NotificationInbox alert = publishedOf(id);
 		if (read) {
-			alert.markRead(siteNow());
+			this.repository.markReadIfUnread(id, viewerId(), siteNow());
 		}
 		else {
-			alert.markUnread();
+			this.repository.markUnread(id, viewerId());
 		}
-		return NotificationView.of(alert);
+		return NotificationView.of(publishedOf(id));
 	}
 
 	private NotificationInbox publishedOf(long id) {

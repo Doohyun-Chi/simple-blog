@@ -267,12 +267,12 @@ public class DecisionWriteService {
 				new ChangeActor(actor.userId(), actor.kind())));
 	}
 
-	/** A PENDING decision or an opinion alerts its post's author; a DECIDED one is not announced. */
+	/** A PENDING decision alerts its post's author; an opinion does too, when a person wrote it. A DECIDED one is not announced. */
 	private void announceAdded(Post post, long issueId, Decision saved, DecisionActor actor) {
 		if (saved.status() == DecisionStatus.PENDING) {
 			announce(post, issueId, saved.id(), DecisionChange.PENDING_ADDED, actor);
 		}
-		else if (saved.status() == DecisionStatus.OPINION) {
+		else if (saved.status() == DecisionStatus.OPINION && actor.kind() == AuthorKind.USER) {
 			announce(post, issueId, saved.id(), DecisionChange.OPINION_ADDED, actor);
 		}
 	}

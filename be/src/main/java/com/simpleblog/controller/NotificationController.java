@@ -25,24 +25,24 @@ public class NotificationController {
 	}
 
 	@GetMapping("/unread-count")
-	public NotificationCount unreadCount() {
-		return this.notifications.unreadCount();
+	public NotificationCount unreadNotificationCount() {
+		return this.notifications.unreadNotificationCount();
 	}
 
 	@GetMapping
-	public NotificationListView list(@RequestParam(defaultValue = "false") boolean unread,
+	public NotificationListView listOfNotifications(@RequestParam(defaultValue = "false") boolean unread,
 			@RequestParam(required = false) Integer limit, @RequestParam(required = false) Integer offset) {
-		return this.notifications.list(unread, limit, offset);
+		return this.notifications.listOfNotifications(unread, limit, offset);
 	}
 
 	@GetMapping("/{id}")
-	public NotificationView get(@PathVariable long id) {
-		return this.notifications.get(id);
+	public NotificationView notification(@PathVariable long id) {
+		return this.notifications.notification(id);
 	}
 
 	@PutMapping("/{id}")
-	public NotificationView update(@PathVariable long id, @RequestBody NotificationUpdate update) {
-		return this.notifications.update(id, update.read());
+	public NotificationView updateNotification(@PathVariable long id, @RequestBody NotificationUpdate update) {
+		return this.notifications.updateNotification(id, update.read());
 	}
 
 }

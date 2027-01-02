@@ -3,7 +3,7 @@ package com.simpleblog.component;
 /**
  * Escapes a name (a post title, a circle name, a nick) for the Markdown of a notification, so it stays text: it cannot make a link,
  * an image or an emphasis. This is the only escape of the notification messages (architecture-for-notification, ADR #3). Whitespace
- * is folded to single spaces, so a name cannot break the line of its message. Pending approval of the rule in issue #15.
+ * is folded to single spaces, so a name cannot break the line of its message. The rule is approved in issue #15 (decision 21).
  */
 public final class MarkdownText {
 

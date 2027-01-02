@@ -212,6 +212,23 @@ class NotificationRecipientTests {
 		assertThat(countOf(103)).isZero();
 	}
 
+	@Test
+	void aPostUnpublishedBeforeTheShareIsNotToldAgain() {
+		this.jdbcTemplate.update("insert into tb_circle_audit_log (CIRCLE_ID, POST_ID, ACTOR_ID, ACTOR_KIND, CHANNEL, ACTION,"
+				+ " CREATED_DATETIME) values (1, 11, 102, 'USER', 'WEB', 'POST_UNPUBLISH', '2026-12-04 00:00:00')");
+		this.circles.shared(new CirclePostShared(1, 11, EDITOR));
+		assertThat(countOf(101)).isZero();
+		assertThat(countOf(103)).isZero();
+	}
+
+	@Test
+	void aPostSharedForTheFirstTimeIsToldOnceToEachMemberWhoCanRead() {
+		this.circles.shared(new CirclePostShared(1, 11, EDITOR));
+		assertThat(countOf(101)).isEqualTo(1);
+		assertThat(countOf(103)).isEqualTo(1);
+		assertThat(countOf(102)).isZero();
+	}
+
 	private long comment(long postId, long authorId, Long parentId) {
 		long id = this.jdbcTemplate.queryForObject("select coalesce(max(id), 0) + 1 from tb_post_inline_comment", Long.class);
 		this.jdbcTemplate.update("insert into tb_post_inline_comment (ID, POST_ID, PARENT_ID, ANCHOR_KEY, ANCHOR_TEXT, AUTHOR_KIND,"

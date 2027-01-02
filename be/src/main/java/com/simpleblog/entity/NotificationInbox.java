@@ -73,31 +73,6 @@ public class NotificationInbox {
 		this.publishedDatetime = now;
 	}
 
-	/** Takes the content of a later change of the same body merged into this alert: its time and message. */
-	public void mergeLater(LocalDateTime created, String newMessage) {
-		this.createdDatetime = created;
-		this.message = newMessage;
-	}
-
-	/** Marks it read at {@code now}; an alert already read keeps its first time. */
-	public void markRead(LocalDateTime now) {
-		if (this.readDatetime == null) {
-			this.readDatetime = now;
-		}
-	}
-
-	/** Marks it unread again. */
-	public void markUnread() {
-		this.readDatetime = null;
-	}
-
-	public boolean isPublished() {
-		return this.publishedDatetime != null;
-	}
-
-	public boolean isRead() {
-		return this.readDatetime != null;
-	}
 
 	public Long id() {
 		return this.id;

@@ -21,7 +21,6 @@ public interface NotificationRepository extends Repository<NotificationInbox, Lo
 
 	void delete(NotificationInbox alert);
 
-	Optional<NotificationInbox> findById(Long id);
 
 	/** The published alerts of a user that are still unread; the count of the header. */
 	@Query("""
@@ -65,6 +64,20 @@ public interface NotificationRepository extends Repository<NotificationInbox, Lo
 			update NotificationInbox n set n.createdDatetime = :created, n.message = :message
 			where n.id = :id and n.readDatetime is null and n.publishedDatetime is not null""")
 	int refreshIfUnread(Long id, LocalDateTime created, String message);
+
+	/** Sets the read time of an unread alert; the first read time stays, and only this column is written. */
+	@Modifying(clearAutomatically = true)
+	@Query("""
+			update NotificationInbox n set n.readDatetime = :now
+			where n.id = :id and n.userId = :userId and n.publishedDatetime is not null and n.readDatetime is null""")
+	int markReadIfUnread(long id, long userId, LocalDateTime now);
+
+	/** Clears the read time of an alert; only this column is written. */
+	@Modifying(clearAutomatically = true)
+	@Query("""
+			update NotificationInbox n set n.readDatetime = null
+			where n.id = :id and n.userId = :userId and n.publishedDatetime is not null""")
+	int markUnread(long id, long userId);
 
 	/** Removes the alerts of a post, when it is deleted. */
 	@Modifying
