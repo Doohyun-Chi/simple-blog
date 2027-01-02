@@ -27,9 +27,9 @@ export function hasAside(route: Route): boolean {
   return !isEditorRoute(route) && (isCircleMainRoute(route) || !FULL_WIDTH_KINDS.has(route.kind))
 }
 
-/** Whether the info area shows its ad: only beside the home post and a post or page being read. */
+/** Whether the info area shows its ad: beside the home post, a post or page being read, and a circle's main page. */
 export function showsAsideAd(route: Route): boolean {
-  return route.kind === 'home' || route.kind === 'content'
+  return route.kind === 'home' || route.kind === 'content' || isCircleMainRoute(route)
 }
 
 /** Whether the side column left of the reading area shows its ad: on home and the list of posts, never where a post is read. */
