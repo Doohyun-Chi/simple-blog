@@ -11,7 +11,7 @@ interface CircleAuditFilterProps {
 /** The period (KST start and end) and the action the log is filtered by. An empty date is an open end. */
 export function CircleAuditFilter({ filter, onChange }: CircleAuditFilterProps) {
   return (
-    <form className="circle-audit-filter" aria-label="감사 로그 필터" onSubmit={(event) => event.preventDefault()}>
+    <form className="circle-audit-filter" aria-label="활동 로그 필터" onSubmit={(event) => event.preventDefault()}>
       <label>
         <span>기간 시작 (KST)</span>
         <TextInput type="date" value={filter.from ?? ''} onChange={(event) => onChange({ from: event.target.value || null })} />

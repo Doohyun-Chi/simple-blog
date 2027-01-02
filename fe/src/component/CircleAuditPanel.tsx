@@ -22,7 +22,7 @@ function auditMessageOf(audit: CircleAudit): string | null {
     return '불러오는 중…'
   }
   if (audit.phase === 'failed') {
-    return '감사 로그를 불러오지 못했습니다.'
+    return '활동 로그를 불러오지 못했습니다.'
   }
   return audit.logs.length === 0 ? '기록이 없습니다.' : null
 }
@@ -51,8 +51,8 @@ export function CircleAuditPanel({ slug }: CircleAuditPanelProps) {
   const audit = useCircleAudit(slug)
   const message = auditMessageOf(audit)
   return (
-    <section className="circle-audit-panel" aria-label="감사 로그">
-      <Text variant="heading">감사 로그</Text>
+    <section className="circle-audit-panel" aria-label="활동 로그">
+      <Text variant="heading">활동 로그</Text>
       <CircleAuditFilter filter={audit.filter} onChange={audit.setFilter} />
       {message !== null && <StatusMessage>{message}</StatusMessage>}
       {message === null && <CircleAuditList audit={audit} />}
