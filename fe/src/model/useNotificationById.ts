@@ -11,7 +11,8 @@ export type ById =
   | { phase: 'notFound' }
   | { phase: 'failed' }
 
-interface Answer {
+/** The answer for the id it was asked for. */
+export interface Answer {
   forId: number
   state: ById
 }
@@ -22,6 +23,33 @@ export interface NotificationById {
   replace: (updated: Notification) => void
 }
 
+/** A failed load: not found when the server answers 404, else failed. */
+function failedStateOf(error: unknown): ById {
+  const notFound = error instanceof ApiError && error.status === 404
+  return { phase: notFound ? 'notFound' : 'failed' }
+}
+
+/** Asks for one message; its answer goes to `setAnswer` unless the request was cancelled. */
+function fetchById(id: number, signal: AbortSignal, setAnswer: (answer: Answer) => void): void {
+  notificationOf(id, signal)
+    .then((notification) => {
+      setAnswer({ forId: id, state: { phase: 'loaded', notification } })
+    })
+    .catch((error: unknown) => {
+      if (!signal.aborted) {
+        setAnswer({ forId: id, state: failedStateOf(error) })
+      }
+    })
+}
+
+/** The answer with the updated message in its place; the answer stays as it is when another message or none is loaded. */
+export function replacedIn(answer: Answer | null, updated: Notification): Answer | null {
+  if (answer === null || answer.state.phase !== 'loaded' || answer.state.notification.id !== updated.id) {
+    return answer
+  }
+  return { forId: answer.forId, state: { phase: 'loaded', notification: updated } }
+}
+
 /** Loads one message by its id, for a message opened from its address. A message that is not there is not found (404). */
 export function useNotificationById(id: number | null): NotificationById {
   const [answer, setAnswer] = useState<Answer | null>(null)
@@ -30,25 +58,10 @@ export function useNotificationById(id: number | null): NotificationById {
       return undefined
     }
     const controller = new AbortController()
-    notificationOf(id, controller.signal)
-      .then((notification) => {
-        setAnswer({ forId: id, state: { phase: 'loaded', notification } })
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) {
-          return
-        }
-        const notFound = error instanceof ApiError && error.status === 404
-        setAnswer({ forId: id, state: { phase: notFound ? 'notFound' : 'failed' } })
-      })
+    fetchById(id, controller.signal, setAnswer)
     return () => controller.abort()
   }, [id])
   /** The answer counts only for the id it was asked for, so a new id shows loading until its answer comes. */
   const state: ById = id === null ? { phase: 'idle' } : answer?.forId === id ? answer.state : { phase: 'loading' }
-  const replace = (updated: Notification) => {
-    setAnswer((current) => (current !== null && current.state.phase === 'loaded' && current.state.notification.id === updated.id
-      ? { forId: current.forId, state: { phase: 'loaded', notification: updated } }
-      : current))
-  }
-  return { state, replace }
+  return { state, replace: (updated) => setAnswer((current) => replacedIn(current, updated)) }
 }
