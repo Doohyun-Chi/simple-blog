@@ -8,6 +8,8 @@ import com.simpleblog.component.CircleAccess.Membership;
 import com.simpleblog.component.CircleAccess;
 import com.simpleblog.component.CircleInvitationTokens;
 import com.simpleblog.dto.AuditEvent;
+import com.simpleblog.dto.ChangeActor;
+import com.simpleblog.dto.ChangeEvent;
 import com.simpleblog.dto.CircleInvitationInfo;
 import com.simpleblog.dto.CircleInvitationMail;
 import com.simpleblog.entity.AuditAction;
@@ -68,6 +70,7 @@ public class CircleInvitationWriter {
 		CircleInvitation saved = this.invitationRepository.save(
 				CircleInvitation.of(circle.id(), email, CircleInvitationTokens.hashOf(token), inviterId, now));
 		this.events.publishEvent(AuditEvent.ofCircle(inviterId, circle.id(), AuditAction.MEMBER_INVITE, null));
+		this.events.publishEvent(new ChangeEvent.CircleInvited(circle.id(), email, ChangeActor.current(inviterId)));
 		return new PendingInvitation(new CircleInvitationInfo(email, saved.expiresDatetime()),
 				new CircleInvitationMail(email, circle.name(), circle.description(), nickOf(inviterId), token,
 					saved.expiresDatetime()));

@@ -12,6 +12,10 @@ import com.simpleblog.component.DecisionViews;
 import com.simpleblog.component.LiveDecisions;
 import com.simpleblog.dto.DecisionReplacementInput;
 import com.simpleblog.dto.DecisionWriteView;
+import com.simpleblog.dto.ChangeActor;
+import com.simpleblog.dto.ChangeEvent;
+import com.simpleblog.dto.ChangeEvent.DecisionChange;
+import com.simpleblog.entity.AuthorKind;
 import com.simpleblog.entity.Decision;
 import com.simpleblog.entity.DecisionAction;
 import com.simpleblog.entity.DecisionActor;
@@ -26,6 +30,7 @@ import com.simpleblog.exception.InvalidDecisionException;
 import com.simpleblog.repository.DecisionEventRepository;
 import com.simpleblog.repository.DecisionIssueRepository;
 import com.simpleblog.repository.DecisionRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,13 +60,16 @@ public class DecisionWriteService {
 
 	private final Clock clock;
 
+	private final ApplicationEventPublisher publisher;
+
 	public DecisionWriteService(DecisionAccess access, DecisionIssueRepository issues, DecisionRepository decisions,
-			DecisionEventRepository events, DecisionViews views, Clock clock) {
+			DecisionEventRepository events, DecisionViews views, Clock clock, ApplicationEventPublisher publisher) {
 		this.access = access;
 		this.issues = issues;
 		this.decisions = decisions;
 		this.events = events;
 		this.views = views;
+		this.publisher = publisher;
 		this.clock = clock;
 	}
 
@@ -73,6 +81,9 @@ public class DecisionWriteService {
 		int number = this.issues.highestNumberOf(post.id()) + 1;
 		DecisionIssue issue = this.issues.save(DecisionIssue.raise(post.id(), number, post.title(), text, actor, now()));
 		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), null, DecisionAction.CREATE, null, actor, now()));
+		if (actor.kind() == AuthorKind.USER) {
+			announce(post, issue.id(), null, DecisionChange.ISSUE_RAISED, actor);
+		}
 		return new DecisionWriteView(issue.id(), issue.number(), null, null, event.id());
 	}
 
@@ -91,6 +102,7 @@ public class DecisionWriteService {
 		}
 		Decision saved = this.decisions.save(Decision.of(issueId, row, actor, now()));
 		DecisionEvent event = this.events.save(DecisionEvent.of(issueId, saved.id(), DecisionAction.CREATE, saved.status(), actor, now()));
+		announceAdded(post, issueId, saved, actor);
 		return new DecisionWriteView(issueId, issue.number(), saved.id(), saved.status(), event.id());
 	}
 
@@ -151,6 +163,7 @@ public class DecisionWriteService {
 			.orElseThrow(() -> new InvalidDecisionException("the decision cannot move to " + change.target()));
 		row.moveTo(next);
 		DecisionEvent event = this.events.save(DecisionEvent.of(issue.id(), row.id(), DecisionAction.movingTo(next), next, actor, now()));
+		announceMoved(post, issue.id(), row.id(), next, actor);
 		if (change.replacement() != null) {
 			return addReplacement(post, issue, change.replacement(), actor);
 		}
@@ -246,6 +259,32 @@ public class DecisionWriteService {
 			return this.decisionId == null && this.anchor == null && this.version == null;
 		}
 
+	}
+
+	/** Tells the notifications of a change of a decision or an issue, made by {@code actor}. */
+	private void announce(Post post, long issueId, Long decisionId, DecisionChange change, DecisionActor actor) {
+		this.publisher.publishEvent(new ChangeEvent.DecisionChanged(post.id(), issueId, decisionId, change,
+				new ChangeActor(actor.userId(), actor.kind())));
+	}
+
+	/** A PENDING decision or an opinion alerts its post's author; a DECIDED one is not announced. */
+	private void announceAdded(Post post, long issueId, Decision saved, DecisionActor actor) {
+		if (saved.status() == DecisionStatus.PENDING) {
+			announce(post, issueId, saved.id(), DecisionChange.PENDING_ADDED, actor);
+		}
+		else if (saved.status() == DecisionStatus.OPINION) {
+			announce(post, issueId, saved.id(), DecisionChange.OPINION_ADDED, actor);
+		}
+	}
+
+	/** An approval to DECIDED or a revocation to REVOKED alerts the author of the decision; the replacement after a revocation does not. */
+	private void announceMoved(Post post, long issueId, long decisionId, DecisionStatus next, DecisionActor actor) {
+		if (next == DecisionStatus.DECIDED) {
+			announce(post, issueId, decisionId, DecisionChange.APPROVED, actor);
+		}
+		else if (next == DecisionStatus.REVOKED) {
+			announce(post, issueId, decisionId, DecisionChange.REVOKED, actor);
+		}
 	}
 
 }

@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.UnaryOperator;
 
 import com.simpleblog.component.CacheRefresh;
@@ -13,6 +14,8 @@ import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.component.CirclePostViewers;
 import com.simpleblog.component.PostAccess;
 import com.simpleblog.component.PostIntegrations;
+import com.simpleblog.dto.ChangeActor;
+import com.simpleblog.dto.ChangeEvent;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostConflict;
 import com.simpleblog.dto.PostDeleted;
@@ -205,6 +208,8 @@ public class PostService {
 	private void save(Post post, PostInput input, String newSlug, PostSource source) {
 		LocalDateTime now = siteNow();
 		PostStatus before = post.status();
+		String titleBefore = post.title();
+		String contentBefore = post.content();
 		post.revise(input.title(), newSlug, input.content(), input.hashTags(), source, now, this.userService.currentViewerId());
 		post.signedAs(nickOf(this.userService.currentViewerId()));
 		applyStatus(post, input, now);
@@ -212,6 +217,9 @@ public class PostService {
 		followTemplate(post);
 		this.postRepository.saveAndFlush(post);
 		this.auditor.updated(this.userService.currentViewerId(), post, before);
+		if (!Objects.equals(titleBefore, post.title()) || !Objects.equals(contentBefore, post.content())) {
+			this.events.publishEvent(new ChangeEvent.PostBodyChanged(post.id(), ChangeActor.current(this.userService.currentViewerId())));
+		}
 	}
 
 	/**

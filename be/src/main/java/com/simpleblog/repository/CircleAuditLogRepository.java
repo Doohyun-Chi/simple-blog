@@ -1,6 +1,7 @@
 package com.simpleblog.repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 import com.simpleblog.entity.AuditAction;
@@ -25,5 +26,11 @@ public interface CircleAuditLogRepository extends Repository<CircleAuditLog, Lon
 			order by l.createdAt desc, l.id desc""")
 	List<CircleAuditLog> listOfCircleAuditLogs(Long circleId, LocalDateTime from, LocalDateTime toExclusive, AuditAction action,
 			Pageable pageable);
+
+	/** How many rows of the circle and the post carry one of the actions; the rows are kept, so this is the history. */
+	@Query("""
+			select count(l) from CircleAuditLog l
+			where l.circleId = :circleId and l.postId = :postId and l.action in :actions""")
+	long countOfActions(Long circleId, Long postId, Collection<AuditAction> actions);
 
 }

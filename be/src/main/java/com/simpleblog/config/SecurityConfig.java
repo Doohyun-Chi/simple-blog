@@ -79,6 +79,8 @@ public class SecurityConfig {
 				.authenticated()
 				.requestMatchers("/public/api/v1/circles", "/public/api/v1/circles/**")
 				.authenticated()
+				.requestMatchers("/public/api/v1/notifications", "/public/api/v1/notifications/**")
+				.authenticated()
 				.requestMatchers(HttpMethod.GET, "/public/api/v1/circle-invitations/*")
 				.permitAll()
 				.requestMatchers("/public/api/v1/circle-invitations/**")

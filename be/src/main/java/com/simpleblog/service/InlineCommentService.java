@@ -12,6 +12,8 @@ import com.simpleblog.component.CommentAnchors;
 import com.simpleblog.component.CommentLinks;
 import com.simpleblog.component.InlineCommentAccess;
 import com.simpleblog.dto.AuditEvent;
+import com.simpleblog.dto.ChangeActor;
+import com.simpleblog.dto.ChangeEvent;
 import com.simpleblog.dto.Comment;
 import com.simpleblog.dto.CommentCreation;
 import com.simpleblog.dto.CommentInput;
@@ -119,6 +121,7 @@ public class InlineCommentService {
 		PostInlineComment saved = this.commentRepository.save(PostInlineComment.root(post.id(), key, input.anchorText(), AuthorKind.USER,
 				viewerId, input.comment(), siteNow()));
 		this.events.publishEvent(AuditEvent.ofComment(viewerId, post.id(), saved.id(), AuditAction.COMMENT_CREATE));
+		this.events.publishEvent(new ChangeEvent.CommentPosted(post.id(), saved.id(), new ChangeActor(viewerId, AuthorKind.USER)));
 		this.cacheRefresh.afterPostChange();
 		return new CommentCreation(rootView(saved, viewerId), post.version());
 	}
@@ -139,6 +142,7 @@ public class InlineCommentService {
 		PostInlineComment saved = this.commentRepository.save(PostInlineComment.reply(post.id(), root.id(), kind, viewerId,
 				input.comment(), siteNow()));
 		this.events.publishEvent(AuditEvent.ofComment(viewerId, post.id(), saved.id(), AuditAction.COMMENT_REPLY));
+		this.events.publishEvent(new ChangeEvent.CommentPosted(post.id(), saved.id(), new ChangeActor(viewerId, kind)));
 		return replyView(saved, root, viewerId);
 	}
 

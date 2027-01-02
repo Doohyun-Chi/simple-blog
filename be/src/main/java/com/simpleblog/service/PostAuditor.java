@@ -1,6 +1,8 @@
 package com.simpleblog.service;
 
 import com.simpleblog.dto.AuditEvent;
+import com.simpleblog.dto.ChangeActor;
+import com.simpleblog.dto.ChangeEvent;
 import com.simpleblog.dto.AuditReadEvent;
 import com.simpleblog.dto.PostDeleted;
 import com.simpleblog.entity.AuditAction;
@@ -62,6 +64,8 @@ public class PostAuditor {
 	private void publishedIfNow(long userId, Post post, PostStatus before) {
 		if (!isPublishedToItsReaders(before) && isPublishedToItsReaders(post.status())) {
 			this.events.publishEvent(AuditEvent.ofPost(userId, post.id(), AuditAction.POST_PUBLISH));
+			this.linkRepository.listCircleIdsOf(post.id()).forEach((circleId) -> this.events.publishEvent(
+				new ChangeEvent.CirclePostShared(circleId, post.id(), ChangeActor.current(userId))));
 		}
 	}
 
