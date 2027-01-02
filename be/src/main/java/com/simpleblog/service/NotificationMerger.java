@@ -13,6 +13,8 @@ import com.simpleblog.entity.AuthorKind;
 import com.simpleblog.entity.NotificationInbox;
 import com.simpleblog.entity.NotificationTitle;
 import com.simpleblog.repository.NotificationRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -25,6 +27,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Component
 public class NotificationMerger {
+
+	private static final Logger log = LoggerFactory.getLogger(NotificationMerger.class);
 
 	private static final String BODY_CHANGE = NotificationTitle.POST_BODY_CHANGED.text();
 
@@ -46,7 +50,17 @@ public class NotificationMerger {
 		for (NotificationInbox waiting : this.repository.listOfWaiting()) {
 			groups.computeIfAbsent(MergeKey.of(waiting), (key) -> new ArrayList<>()).add(waiting.id());
 		}
-		groups.values().forEach((ids) -> this.transaction.executeWithoutResult((status) -> mergeGroup(ids)));
+		groups.values().forEach(this::mergeSafely);
+	}
+
+	/** A failing group is logged without its content; the groups after it still merge, and it is tried again next time. */
+	private void mergeSafely(List<Long> ids) {
+		try {
+			this.transaction.executeWithoutResult((status) -> mergeGroup(ids));
+		}
+		catch (RuntimeException failure) {
+			log.warn("A group of {} waiting notifications was not merged ({})", ids.size(), failure.getClass().getSimpleName());
+		}
 	}
 
 	/** One group is one transaction: its alerts are loaded again inside it, so that the changes are written; either all or none. */
