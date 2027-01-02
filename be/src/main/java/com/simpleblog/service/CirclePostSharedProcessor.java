@@ -76,9 +76,13 @@ public class CirclePostSharedProcessor implements ChangeProcessor<CirclePostShar
 		return this.links.existsByCircleIdAndPostId(event.circleId(), event.postId());
 	}
 
-	/** The post was taken out of the circle or back to draft before: the audit rows say so, and a republish is not told. */
+	/**
+	 * The post was taken out of the circle, back to draft, or moved on after it was shown there: the audit rows say so, and a republish is
+	 * not told again. A post that was only a draft in the circle (moved away and back) is told once it is published.
+	 */
 	private boolean wasUnlisted(CirclePostShared event) {
-		return this.audit.countOfActions(event.circleId(), event.postId(), UNLISTED) > 0;
+		return this.audit.countOfActions(event.circleId(), event.postId(), UNLISTED) > 0
+				|| this.audit.countOfShownBeforeMove(event.circleId(), event.postId()) > 0;
 	}
 
 }
