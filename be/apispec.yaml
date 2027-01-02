@@ -3284,6 +3284,135 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Worklog'
+  /public/api/v1/notifications/unread-count:
+    get:
+      summary: Count the unread notifications
+      description: >
+        What the header polls while the tab is visible. Counts the published and unread notifications of the signed-in user
+        (tb_user_inbox: published_datetime set, read_datetime null). A change of a post body still waiting to be merged is not
+        counted. The answer also says when to ask again, so the interval is set on the server only. Like every request with a
+        session, it renews the session.
+      operationId: unreadNotificationCount
+      tags:
+        - Notifications
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The count now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationUnreadCount'
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+  /public/api/v1/notifications:
+    get:
+      summary: List the notifications of the signed-in user
+      description: >
+        The published notifications of the caller (tb_user_inbox.user_id, published_datetime set), the newest first:
+        createdDate, then id, descending. Other users' notifications and those not published yet are never listed. Listing
+        does not mark anything as read.
+      operationId: listOfNotifications
+      tags:
+        - Notifications
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: unread
+          in: query
+          required: false
+          description: true keeps the unread ones only; false lists read and unread. A value that is not a boolean is rejected with 400.
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          required: false
+          description: The maximum number of notifications to return. A value outside 1 to 100, or not an integer, is rejected with 400.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: offset
+          in: query
+          required: false
+          description: The number of the newest matches to skip before limit applies. A negative value or a non-integer is rejected with 400.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: The notifications of the page; an empty list when none matches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationList'
+        '400':
+          description: unread, limit or offset is not an allowed value. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+  /public/api/v1/notifications/{id}:
+    parameters:
+      - $ref: '#/components/parameters/NotificationId'
+    get:
+      summary: Read one notification
+      description: >
+        One published notification of the caller, for a message that may not be on the loaded page of the list. It does not
+        mark it as read.
+      operationId: notification
+      tags:
+        - Notifications
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: The notification
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '400':
+          description: id is not an integer. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '404':
+          description: >
+            No notification has this id, it is another user's, or it is not published yet. The response body is not part of
+            the contract.
+    put:
+      summary: Mark a notification as read or unread
+      description: >
+        read true sets read_datetime to now; on one already read it changes nothing, so the first read time is kept. read
+        false sets it back to null. Only the receiver of the notification can do this.
+      operationId: updateNotification
+      tags:
+        - Notifications
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationUpdate'
+      responses:
+        '200':
+          description: The notification after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '400':
+          description: id is not an integer, or read is missing or not a boolean. The response body is not part of the contract.
+        '401':
+          description: Not authenticated. The response body is not part of the contract.
+        '403':
+          description: Signed in, but the request has no valid CSRF token. The response body is not part of the contract.
+        '404':
+          description: As on the GET of the notification. Nothing changes. The response body is not part of the contract.
 components:
   parameters:
     ArchitecturePostSlug:
@@ -3306,6 +3435,14 @@ components:
       in: path
       required: true
       description: DecisionIssue.id, not its number; an issue of that post.
+      schema:
+        type: integer
+        format: int64
+    NotificationId:
+      name: id
+      in: path
+      required: true
+      description: Notification.id
       schema:
         type: integer
         format: int64
@@ -5823,3 +5960,70 @@ components:
           type: string
           examples:
             - UP
+    NotificationUnreadCount:
+      type: object
+      required:
+        - count
+        - nextPollSeconds
+      properties:
+        count:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The unread notifications, not capped
+        nextPollSeconds:
+          type: integer
+          minimum: 1
+          description: The seconds to wait before asking for the count again
+    NotificationList:
+      type: object
+      required:
+        - notifications
+        - hasNext
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        hasNext:
+          type: boolean
+          description: Whether a match follows the last notification of this list
+    Notification:
+      type: object
+      required:
+        - id
+        - title
+        - message
+        - createdDate
+        - readDate
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: tb_user_inbox.id
+        title:
+          type: string
+          maxLength: 100
+          description: A fixed phrase for the sort of the notification, plain text
+        message:
+          type: string
+          description: >
+            Markdown made by the server. Its links are paths of this site only, and the names in it are escaped. It holds no
+            content of a comment or a post.
+        createdDate:
+          type: string
+          description: >
+            tb_user_inbox.created_datetime in the site's local time, formatted as PostBody.date. For merged body changes, the
+            time of the latest one.
+        readDate:
+          type:
+            - string
+            - 'null'
+          description: tb_user_inbox.read_datetime in the same format; null while unread
+    NotificationUpdate:
+      type: object
+      required:
+        - read
+      properties:
+        read:
+          type: boolean
