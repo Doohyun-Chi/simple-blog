@@ -35,7 +35,7 @@ const CIRCLE_TABS: CircleTabItem[] = [
 ]
 
 /** The tab only a Captain sees: the audit log of the circle. */
-const AUDIT_TAB: CircleTabItem = { tab: CircleTab.AUDIT, label: '감사 로그' }
+const AUDIT_TAB: CircleTabItem = { tab: CircleTab.AUDIT, label: '활동 로그' }
 
 /** The tabs a viewer sees: the audit log is drawn for a Captain only. */
 function tabsOf(circle: Circle): CircleTabItem[] {
