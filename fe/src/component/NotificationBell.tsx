@@ -9,8 +9,11 @@ import { NotificationLayer } from './NotificationLayer.tsx'
 import './NotificationBell.css'
 
 interface NotificationBellProps {
-  /** Whether the visitor is signed in. A visitor who is not sees the dimmed bell, which starts the sign-in. */
-  signedIn: boolean
+  /**
+   * Whether the visitor is signed in: null while the session is still being checked, when the bell keeps its place empty. A visitor who
+   * is not signed in sees the dimmed bell, which starts the sign-in.
+   */
+  signedIn: boolean | null
 }
 
 /** The bell in the header: the unread count on its badge, and the layer it opens (fe/DESIGN.md, 알림 아이콘). */
@@ -18,8 +21,8 @@ export function NotificationBell({ signedIn }: NotificationBellProps) {
   const unread = useSyncExternalStore(subscribeUnread, unreadSnapshot)
   const [open, setOpen] = useState(false)
   const wrapper = useRef<HTMLSpanElement>(null)
-  useUnreadCountPolling(signedIn)
-  const loggedIn = signedIn && unread.status !== 'signedOut'
+  useUnreadCountPolling(signedIn === true)
+  const loggedIn = signedIn === true && unread.status !== 'signedOut'
 
   useEffect(() => {
     if (!open) {
@@ -44,6 +47,9 @@ export function NotificationBell({ signedIn }: NotificationBellProps) {
     }
   }, [open])
 
+  if (signedIn === null) {
+    return <span className="notification-bell notification-bell-pending" aria-hidden="true" />
+  }
   if (!loggedIn) {
     return (
       <span className="notification-bell">

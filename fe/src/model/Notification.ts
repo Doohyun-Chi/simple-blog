@@ -51,7 +51,7 @@ export function timeTextOf(value: string): string {
  */
 export function previewOf(message: string): string {
   return message
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[((?:\\.|[^\]\\])*)\]\([^)]*\)/g, '$1')
     .replace(/\\(.)/g, '$1')
     .replace(/\s+/g, ' ')
     .trim()

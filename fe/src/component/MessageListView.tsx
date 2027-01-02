@@ -1,6 +1,7 @@
 import type { Notification } from '../model/Notification.ts'
+import type { ReadFailure } from '../model/useMessageRead.ts'
 import type { MessageList } from '../model/useNotificationList.ts'
-import { MessageBody, type ReadFailure } from './MessageBody.tsx'
+import { MessageBody } from './MessageBody.tsx'
 import { MessageFeedEnd } from './MessageFeedEnd.tsx'
 import { MessageRow } from './MessageRow.tsx'
 import { StatusMessage } from './StatusMessage.tsx'
@@ -37,7 +38,7 @@ export function MessageListView({ list, openId, unread, toggle, toggleRead, fail
           </li>
         ))}
       </ul>
-      <MessageFeedEnd hasNext={list.hasNext} more={list.more} empty={false} onMore={list.loadMore} />
+      <MessageFeedEnd hasNext={list.hasNext} more={list.more} onMore={list.loadMore} />
     </>
   )
 }

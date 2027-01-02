@@ -59,6 +59,11 @@
   padding: 1rem 0;
 }
 
+/* The time sits at the row's right; on a phone it goes under the title. */
+.message-row-time {
+  flex: 0 0 auto;
+}
+
 /* Text a screen reader hears and a sighted reader does not. */
 .message-visually-hidden {
   position: absolute;
@@ -67,4 +72,20 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* A phone: the time goes under the title, and the read or unread button is at least 44px high. */
+@media (max-width: 45em) {
+  .message-row {
+    flex-wrap: wrap;
+  }
+
+  .message-row-time {
+    flex-basis: 100%;
+    padding-inline-start: 1.5rem;
+  }
+
+  .message-body-actions button {
+    min-height: 44px;
+  }
 }

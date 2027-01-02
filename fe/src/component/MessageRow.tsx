@@ -19,9 +19,11 @@ export function MessageRow({ item, open, onToggle }: MessageRowProps) {
       <span className="message-row-text">
         <span className={unread ? 'message-row-title unread' : 'message-row-title'}>{item.title}</span>
         {unread && <span className="message-visually-hidden">읽지 않음</span>}
-        <span className="message-row-preview">{previewOf(item.message)}</span>
+        {!open && <span className="message-row-preview">{previewOf(item.message)}</span>}
       </span>
-      <Text variant="small" tone="tertiary">{timeTextOf(item.createdDate)}</Text>
+      <span className="message-row-time">
+        <Text variant="small" tone="tertiary">{timeTextOf(item.createdDate)}</Text>
+      </span>
     </button>
   )
 }

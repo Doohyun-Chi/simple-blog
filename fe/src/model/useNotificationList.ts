@@ -16,6 +16,19 @@ export interface MessageList {
   replaceItem: (updated: Notification) => void
 }
 
+/** The list of one filter. It is kept with the filter it belongs to, so another filter never sees it. */
+interface ListData {
+  forUnread: boolean
+  phase: ListPhase
+  more: MorePhase
+  items: Notification[]
+  hasNext: boolean
+}
+
+function loadingOf(unread: boolean): ListData {
+  return { forUnread: unread, phase: 'loading', more: 'idle', items: [], hasNext: false }
+}
+
 /**
  * The messages still matching the filter, which is the offset of the next page (fe/DESIGN.md, paging #13). With the unread filter,
  * a message read meanwhile stays on the list but no longer counts.
@@ -24,72 +37,90 @@ function matchingCountOf(items: Notification[], unread: boolean): number {
   return unread ? items.filter((item) => item.readDate === null).length : items.length
 }
 
-/** Adds the messages of a page that the list does not have yet, so a repeated id is shown once. */
-function appendedTo(current: Notification[], page: Notification[]): Notification[] {
+/** The messages of a page that the list does not have yet, so a repeated id is shown once. */
+function newOf(current: Notification[], page: Notification[]): Notification[] {
   const seen = new Set(current.map((item) => item.id))
-  return [...current, ...page.filter((item) => !seen.has(item.id))]
+  return page.filter((item) => !seen.has(item.id))
 }
 
-/** The message list of the filter, the first page when it is shown and the next one on request. */
+/** The message list of the filter: the first page when it is shown, and the next page with new messages on request. */
 export function useMessageList(unread: boolean): MessageList {
-  const [items, setItems] = useState<Notification[]>([])
-  const [phase, setPhase] = useState<ListPhase>('loading')
-  const [more, setMore] = useState<MorePhase>('idle')
-  const [hasNext, setHasNext] = useState(false)
+  const [stored, setStored] = useState<ListData>(() => loadingOf(unread))
+  // A list of another filter is not shown: the filter changed, so this one waits for its own first page.
+  const data = stored.forUnread === unread ? stored : loadingOf(unread)
   const itemsRef = useRef<Notification[]>([])
-  /** Counts each first page request, so a page that answers after the filter changed is dropped. */
   const runRef = useRef(0)
-
-  const commit = useCallback((next: Notification[]) => {
-    itemsRef.current = next
-    setItems(next)
-  }, [])
+  const loadingRef = useRef(false)
 
   useEffect(() => {
     const run = runRef.current + 1
     runRef.current = run
+    loadingRef.current = false
+    itemsRef.current = []
     const controller = new AbortController()
     listOfNotifications({ unread, limit: MESSAGE_PAGE_SIZE, offset: 0 }, controller.signal)
       .then((list) => {
         if (runRef.current === run) {
-          commit(list.notifications)
-          setHasNext(list.hasNext)
-          setMore('idle')
-          setPhase('loaded')
+          itemsRef.current = list.notifications
+          setStored({ forUnread: unread, phase: 'loaded', more: 'idle', items: list.notifications, hasNext: list.hasNext })
         }
       })
       .catch(() => {
         if (runRef.current === run) {
-          setPhase('failed')
+          setStored({ ...loadingOf(unread), phase: 'failed' })
         }
       })
     return () => controller.abort()
-  }, [unread, commit])
+  }, [unread])
+
+  /**
+   * Fetches pages from `offset` until one brings a message the list does not have, or the last page comes. A page of repeated
+   * messages (when 20 or more new ones arrived meanwhile) is passed over, so the offset always moves on.
+   */
+  const fetchNew = useCallback(async (run: number, start: number) => {
+    let offset = start
+    for (;;) {
+      const list = await listOfNotifications({ unread, limit: MESSAGE_PAGE_SIZE, offset })
+      if (runRef.current !== run) {
+        return null
+      }
+      const added = newOf(itemsRef.current, list.notifications)
+      if (added.length > 0 || !list.hasNext || list.notifications.length === 0) {
+        return { added, hasNext: list.hasNext && list.notifications.length > 0 }
+      }
+      offset += list.notifications.length
+    }
+  }, [unread])
 
   const loadMore = useCallback(() => {
-    if (phase !== 'loaded' || more === 'loading' || !hasNext) {
+    if (data.phase !== 'loaded' || data.more === 'loading' || !data.hasNext || loadingRef.current) {
       return
     }
     const run = runRef.current
-    setMore('loading')
-    listOfNotifications({ unread, limit: MESSAGE_PAGE_SIZE, offset: matchingCountOf(itemsRef.current, unread) })
-      .then((list) => {
-        if (runRef.current === run) {
-          commit(appendedTo(itemsRef.current, list.notifications))
-          setHasNext(list.hasNext)
-          setMore('idle')
+    loadingRef.current = true
+    setStored((prev) => (prev.forUnread === unread ? { ...prev, more: 'loading' } : prev))
+    fetchNew(run, matchingCountOf(itemsRef.current, unread))
+      .then((result) => {
+        loadingRef.current = false
+        if (result !== null && runRef.current === run) {
+          itemsRef.current = [...itemsRef.current, ...result.added]
+          setStored((prev) => (prev.forUnread === unread
+            ? { ...prev, items: itemsRef.current, hasNext: result.hasNext, more: 'idle' }
+            : prev))
         }
       })
       .catch(() => {
+        loadingRef.current = false
         if (runRef.current === run) {
-          setMore('failed')
+          setStored((prev) => (prev.forUnread === unread ? { ...prev, more: 'failed' } : prev))
         }
       })
-  }, [phase, more, hasNext, unread, commit])
+  }, [data.phase, data.more, data.hasNext, unread, fetchNew])
 
   const replaceItem = useCallback((updated: Notification) => {
-    commit(itemsRef.current.map((item) => (item.id === updated.id ? updated : item)))
-  }, [commit])
+    itemsRef.current = itemsRef.current.map((item) => (item.id === updated.id ? updated : item))
+    setStored((prev) => (prev.forUnread === unread ? { ...prev, items: itemsRef.current } : prev))
+  }, [unread])
 
-  return { phase, more, items, hasNext, loadMore, replaceItem }
+  return { phase: data.phase, more: data.more, items: data.items, hasNext: data.hasNext, loadMore, replaceItem }
 }

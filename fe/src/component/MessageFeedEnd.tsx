@@ -6,8 +6,6 @@ import './MessageList.css'
 interface MessageFeedEndProps {
   hasNext: boolean
   more: MorePhase
-  /** Whether the list has any message; an empty list says nothing here. */
-  empty: boolean
   onMore: () => void
 }
 
@@ -15,7 +13,7 @@ interface MessageFeedEndProps {
  * The end of the message list (fe/DESIGN.md, 메시지 함): reaching it by scrolling loads the next page; 더 보기 does the same for whoever
  * cannot scroll to it, and after a failure. The last message says so.
  */
-export function MessageFeedEnd({ hasNext, more, empty, onMore }: MessageFeedEndProps) {
+export function MessageFeedEnd({ hasNext, more, onMore }: MessageFeedEndProps) {
   const sentinel = useRef<HTMLDivElement>(null)
   const latestMore = useRef(onMore)
   useEffect(() => {
@@ -34,9 +32,6 @@ export function MessageFeedEnd({ hasNext, more, empty, onMore }: MessageFeedEndP
     observer.observe(element)
     return () => observer.disconnect()
   }, [hasNext, more])
-  if (empty) {
-    return null
-  }
   return (
     <div className="message-feed-end" ref={sentinel}>
       {more === 'loading' && <Text variant="small" tone="tertiary" role="status">불러오는 중…</Text>}

@@ -1,6 +1,7 @@
 import { Text } from 'design-system'
+import type { ReadFailure } from '../model/useMessageRead.ts'
 import type { ById } from '../model/useNotificationById.ts'
-import { MessageBody, type ReadFailure } from './MessageBody.tsx'
+import { MessageBody } from './MessageBody.tsx'
 import { MessageRow } from './MessageRow.tsx'
 import { StatusMessage } from './StatusMessage.tsx'
 import './MessageList.css'

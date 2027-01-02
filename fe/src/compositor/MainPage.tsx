@@ -159,7 +159,7 @@ export function MainPage() {
           current={{ path: window.location.pathname, slug: currentContentSlug(route), mainCircle: selected }}
           currentQuery={currentQuery(route)}
           loginFailure={session.status === 'anonymous' ? session.failure : null}
-          signedIn={signedIn}
+          signedIn={signedInOf(session)}
         />
         <Contents aside={asideOf(route, context, asidePosts)} side={useSideAdOf(route)} flush={scrollsAtEdgeOf(route)}>
           <RouteContent key={replays} route={route} {...context} />
