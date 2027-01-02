@@ -1,6 +1,11 @@
-/* The info area is a column: its content scrolls, and the hide button is in the row at its foot. */
+/*
+ * The info area is a column: its content scrolls, and the hide button is in the row at its foot. Its box is 2rem wider than its
+ * text, and the negative margin pulls the extra 2rem into the right padding of the content area, so its scrollbar sits at the
+ * window edge. The divider and the text width stay where they were.
+ */
 .contents-aside {
-  flex: 0 0 min(70em, 25%);
+  flex: 0 0 calc(min(70em, 25%) + 2rem);
+  margin-right: -2rem;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -13,9 +18,11 @@
   display: none;
 }
 
+/* The 2rem padding is on the left of the scrollbar, so the text keeps its margin from the divider and the scrollbar is at the edge. */
 .contents-aside-content {
   flex: 1 1 auto;
   min-height: 0;
+  padding-right: 2rem;
   overflow-y: auto;
 }
 
@@ -55,8 +62,10 @@
     border-left: 0;
   }
 
+  /* The info area keeps its 2rem margin on both sides here, so the padding that moved the scrollbar is not needed. */
   .contents-aside-content {
     flex: 0 0 auto;
+    padding-right: 0;
     overflow-y: visible;
   }
 }
