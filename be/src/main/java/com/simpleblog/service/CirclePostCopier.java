@@ -116,6 +116,25 @@ public class CirclePostCopier {
 		boolean withComments = Boolean.TRUE.equals(input.includeComments());
 		List<PostInlineComment> roots = withComments ? shownRootsOf(source) : List.of();
 		LocalDateTime listed = withComments ? this.commentAccess.shownSince(source) : now;
+		Post saved = saveCopy(
+				source,
+				slug,
+				target,
+				listed,
+				roots,
+				userId,
+				now);
+		return publishCopy(
+				source,
+				saved,
+				target,
+				links,
+				userId);
+	}
+
+	/** Saves the copy with its content, integrations, circle link and threads; the roots and their keys are those the copy shows. */
+	private Post saveCopy(Post source, String slug, Membership target, LocalDateTime listed, List<PostInlineComment> roots,
+			long userId, LocalDateTime now) {
 		Map<String, String> keys = newKeysOf(roots);
 		String content = contentOf(source, roots, keys);
 		Post copy = Post.draftOf(userId, source.title(), slug, content, source.hashTags(), PostSource.EDITOR, now);
@@ -124,6 +143,11 @@ public class CirclePostCopier {
 		this.integrations.copy(source.id(), saved.id(), now);
 		this.linkRepository.save(CirclePost.of(target.circle().id(), saved.id(), listed, target.circle().allowCoedit()));
 		copyThreads(source, saved.id(), roots, keys);
+		return saved;
+	}
+
+	/** The audit entries of the copy, the caches refreshed and PostSaved published; the answer is the copy's summary. */
+	private PostSummary publishCopy(Post source, Post saved, Membership target, List<CirclePost> links, long userId) {
 		links.forEach((link) -> this.events.publishEvent(AuditEvent.ofCirclePost(userId, link.circleId(), source.id(), AuditAction.POST_COPY)));
 		this.events.publishEvent(AuditEvent.ofCirclePost(userId, target.circle().id(), saved.id(), AuditAction.POST_COPY));
 		this.auditor.created(userId, saved);
