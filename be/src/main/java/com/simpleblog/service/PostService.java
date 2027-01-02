@@ -1,21 +1,13 @@
 package com.simpleblog.service;
 
-import java.time.Clock;
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
-import java.util.List;
-import java.util.Objects;
 import java.util.function.UnaryOperator;
 
 import com.simpleblog.component.CacheRefresh;
-import com.simpleblog.component.CircleAccess.Membership;
 import com.simpleblog.component.InlineCommentKeeper;
 import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.component.CirclePostViewers;
 import com.simpleblog.component.PostAccess;
 import com.simpleblog.component.PostIntegrations;
-import com.simpleblog.dto.ChangeActor;
-import com.simpleblog.dto.ChangeEvent;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostConflict;
 import com.simpleblog.dto.PostInput;
@@ -25,15 +17,12 @@ import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostSource;
 import com.simpleblog.entity.PostStatus;
 import com.simpleblog.entity.PostType;
-import com.simpleblog.entity.UserSetting;
 import com.simpleblog.exception.DuplicatePostSlugException;
 import com.simpleblog.exception.InvalidPostException;
 import com.simpleblog.exception.LinkedPostStatusException;
 import com.simpleblog.exception.NotPostAuthorException;
 import com.simpleblog.exception.PostNotFoundException;
 import com.simpleblog.repository.PostRepository;
-import com.simpleblog.repository.PostTemplateRepository;
-import com.simpleblog.repository.UserSettingRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,8 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class PostService {
 
 	private final PostRepository postRepository;
-
-	private final PostTemplateRepository templateRepository;
 
 	private final SlugEncoder slugEncoder;
 
@@ -55,10 +42,6 @@ public class PostService {
 
 	private final BookmarkService bookmarkService;
 
-	private final UserSettingRepository settingRepository;
-
-	private final Clock clock;
-
 	private final ApplicationEventPublisher events;
 
 	private final PostAuditor auditor;
@@ -66,8 +49,6 @@ public class PostService {
 	private final CirclePostViewers circlePostViewers;
 
 	private final PostAccess postAccess;
-
-	private final CirclePostService circlePosts;
 
 	private final PostInputRules rules;
 
@@ -77,30 +58,28 @@ public class PostService {
 
 	private final PostRemover remover;
 
-	public PostService(PostRepository postRepository, PostTemplateRepository templateRepository, SlugEncoder slugEncoder, UserService userService,
+	private final PostWriter writer;
+
+	public PostService(PostRepository postRepository, SlugEncoder slugEncoder, UserService userService,
 			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService,
-			UserSettingRepository settingRepository, Clock clock,
 			ApplicationEventPublisher events, CirclePostViewers circlePostViewers, PostAccess postAccess,
-			InlineCommentKeeper commentKeeper, PostAuditor auditor, CirclePostService circlePosts, PostInputRules rules,
-			PostIntegrations integrations, PostRemover remover) {
+			InlineCommentKeeper commentKeeper, PostAuditor auditor, PostInputRules rules,
+			PostIntegrations integrations, PostRemover remover, PostWriter writer) {
 		this.postRepository = postRepository;
-		this.templateRepository = templateRepository;
 		this.slugEncoder = slugEncoder;
 		this.userService = userService;
 		this.cacheRefresh = cacheRefresh;
 		this.mediaService = mediaService;
 		this.bookmarkService = bookmarkService;
-		this.settingRepository = settingRepository;
-		this.clock = clock;
 		this.events = events;
 		this.auditor = auditor;
 		this.circlePostViewers = circlePostViewers;
 		this.postAccess = postAccess;
 		this.commentKeeper = commentKeeper;
-		this.circlePosts = circlePosts;
 		this.rules = rules;
 		this.integrations = integrations;
 		this.remover = remover;
+		this.writer = writer;
 	}
 
 	/** A published post to anyone; a draft or private one only to its author, to anyone else it is as if it did not exist. */
@@ -142,17 +121,7 @@ public class PostService {
 		}
 		PostInputRules.requireStatusFitsPlace(input);
 		PostIntegrations.requireKnown(input.integrations());
-		Membership membership = input.circleSlug() == null ? null : this.circlePosts.membershipToPublish(input.circleSlug(), authorId);
-		LocalDateTime now = siteNow();
-		Post post = Post.draftOf(authorId, input.title(), slug, input.content(), input.hashTags(), source, now);
-		post.signedAs(nickOf(authorId));
-		applyStatus(post, input, now);
-		Post saved = this.postRepository.save(post);
-		this.integrations.keep(saved.id(), input.integrations(), now);
-		if (membership != null) {
-			this.circlePosts.linkNew(membership, authorId, saved, input.status(), now);
-		}
-		this.auditor.created(authorId, saved);
+		Post saved = this.writer.insert(authorId, input, slug, source);
 		this.mediaService.discardUnused(authorId, this.rules.replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		this.events.publishEvent(new PostSaved(saved.id()));
@@ -181,7 +150,7 @@ public class PostService {
 			this.bookmarkService.follow(post.id(), newSlug);
 		}
 		long viewerId = this.userService.currentViewerId();
-		save(post, this.commentKeeper.keep(post, input), newSlug, source);
+		this.writer.revise(post, this.commentKeeper.keep(post, input), newSlug, source);
 		this.mediaService.discardUnused(viewerId, this.rules.replacedMediaOf(input));
 		this.cacheRefresh.afterPostChange();
 		this.events.publishEvent(new PostSaved(post.id()));
@@ -204,23 +173,6 @@ public class PostService {
 		return updatePost(slug, input, source);
 	}
 
-	private void save(Post post, PostInput input, String newSlug, PostSource source) {
-		LocalDateTime now = siteNow();
-		PostStatus before = post.status();
-		String titleBefore = post.title();
-		String contentBefore = post.content();
-		post.revise(input.title(), newSlug, input.content(), input.hashTags(), source, now, this.userService.currentViewerId());
-		post.signedAs(nickOf(this.userService.currentViewerId()));
-		applyStatus(post, input, now);
-		this.integrations.keep(post.id(), input.integrations(), now);
-		followTemplate(post);
-		this.postRepository.saveAndFlush(post);
-		this.auditor.updated(this.userService.currentViewerId(), post, before);
-		if (!Objects.equals(titleBefore, post.title()) || !Objects.equals(contentBefore, post.content())) {
-			this.events.publishEvent(new ChangeEvent.PostBodyChanged(post.id(), ChangeActor.current(this.userService.currentViewerId())));
-		}
-	}
-
 	/**
 	 * Deletes the post, page or template with this slug on behalf of the user of the current session, who must be its author.
 	 * A template's row of the template list goes with it, and its history once the deletion commits.
@@ -233,18 +185,6 @@ public class PostService {
 			throw new NotPostAuthorException(slug);
 		}
 		this.remover.remove(post);
-	}
-
-	/** Keeps the template list's row of a template equal to the template just saved. */
-	private void followTemplate(Post post) {
-		if (post.type() == PostType.TEMPLATE) {
-			this.templateRepository.findById(post.id()).ifPresent((template) -> template.follow(post));
-		}
-	}
-
-	/** The nick name the user has set, null when there is none. */
-	private String nickOf(long userId) {
-		return this.settingRepository.findById(userId).map(UserSetting::nick).orElse(null);
 	}
 
 	/** The requester's bookmark of the post; an anonymous visitor has none. */
@@ -264,18 +204,6 @@ public class PostService {
 	private boolean isUnpublishingSeveral(Post post, PostInput input) {
 		return post.status() == PostStatus.PRIVATE && input.status() == PostStatus.DRAFT
 			&& this.circlePostViewers.isListedInSeveral(post.id());
-	}
-
-	/** Applies the status of the input when it has one; a first publish is recorded at {@code now}. */
-	private void applyStatus(Post post, PostInput input, LocalDateTime now) {
-		if (input.status() != null) {
-			post.moveTo(input.status(), now);
-		}
-	}
-
-	/** Now in KST, in whole seconds like the spec's date format. */
-	private LocalDateTime siteNow() {
-		return LocalDateTime.now(this.clock).truncatedTo(ChronoUnit.SECONDS);
 	}
 
 }
