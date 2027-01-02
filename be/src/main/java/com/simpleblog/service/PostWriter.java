@@ -5,11 +5,13 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
+import com.simpleblog.component.CacheRefresh;
 import com.simpleblog.component.CircleAccess.Membership;
 import com.simpleblog.component.PostIntegrations;
 import com.simpleblog.dto.ChangeActor;
 import com.simpleblog.dto.ChangeEvent;
 import com.simpleblog.dto.PostInput;
+import com.simpleblog.dto.PostSaved;
 import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostSource;
 import com.simpleblog.entity.PostStatus;
@@ -23,7 +25,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Turns the input of a save into the stored row: the status, the nick name, the integrations, the row of the template list, the circle
- * link, the audit entry and PostBodyChanged. Called by {@link PostService}, which keeps the checks and the transaction.
+ * link, the audit entry and PostBodyChanged; and the steps after a save that are the same for a new post and an update. Called by
+ * {@link PostService}, which keeps the checks and the transaction.
  */
 @Component
 public class PostWriter {
@@ -46,9 +49,16 @@ public class PostWriter {
 
 	private final UserService userService;
 
+	private final MediaService mediaService;
+
+	private final CacheRefresh cacheRefresh;
+
+	private final PostInputRules rules;
+
 	public PostWriter(PostRepository postRepository, PostTemplateRepository templateRepository, UserSettingRepository settingRepository,
 			Clock clock, ApplicationEventPublisher events, PostAuditor auditor, PostIntegrations integrations,
-			CirclePostService circlePosts, UserService userService) {
+			CirclePostService circlePosts, UserService userService, MediaService mediaService, CacheRefresh cacheRefresh,
+			PostInputRules rules) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.settingRepository = settingRepository;
@@ -58,6 +68,9 @@ public class PostWriter {
 		this.integrations = integrations;
 		this.circlePosts = circlePosts;
 		this.userService = userService;
+		this.mediaService = mediaService;
+		this.cacheRefresh = cacheRefresh;
+		this.rules = rules;
 	}
 
 	/**
@@ -98,6 +111,16 @@ public class PostWriter {
 		if (!Objects.equals(titleBefore, post.title()) || !Objects.equals(contentBefore, post.content())) {
 			this.events.publishEvent(new ChangeEvent.PostBodyChanged(post.id(), ChangeActor.current(this.userService.currentViewerId())));
 		}
+	}
+
+	/**
+	 * The steps after a save, the same for a new post and an update: the media no longer used is discarded, the caches are refreshed, and
+	 * PostSaved goes out.
+	 */
+	void publishSaved(long userId, Post post, PostInput input) {
+		this.mediaService.discardUnused(userId, this.rules.replacedMediaOf(input));
+		this.cacheRefresh.afterPostChange();
+		this.events.publishEvent(new PostSaved(post.id()));
 	}
 
 	/** Keeps the template list's row of a template equal to the template just saved. */

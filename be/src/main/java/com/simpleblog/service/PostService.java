@@ -2,7 +2,6 @@ package com.simpleblog.service;
 
 import java.util.function.UnaryOperator;
 
-import com.simpleblog.component.CacheRefresh;
 import com.simpleblog.component.InlineCommentKeeper;
 import com.simpleblog.component.SlugEncoder;
 import com.simpleblog.component.CirclePostViewers;
@@ -11,7 +10,6 @@ import com.simpleblog.component.PostIntegrations;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostConflict;
 import com.simpleblog.dto.PostInput;
-import com.simpleblog.dto.PostSaved;
 import com.simpleblog.dto.PostVersion;
 import com.simpleblog.entity.Post;
 import com.simpleblog.entity.PostSource;
@@ -23,7 +21,6 @@ import com.simpleblog.exception.LinkedPostStatusException;
 import com.simpleblog.exception.NotPostAuthorException;
 import com.simpleblog.exception.PostNotFoundException;
 import com.simpleblog.repository.PostRepository;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,13 +33,7 @@ public class PostService {
 
 	private final UserService userService;
 
-	private final CacheRefresh cacheRefresh;
-
-	private final MediaService mediaService;
-
 	private final BookmarkService bookmarkService;
-
-	private final ApplicationEventPublisher events;
 
 	private final PostAuditor auditor;
 
@@ -60,18 +51,13 @@ public class PostService {
 
 	private final PostWriter writer;
 
-	public PostService(PostRepository postRepository, SlugEncoder slugEncoder, UserService userService,
-			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService,
-			ApplicationEventPublisher events, CirclePostViewers circlePostViewers, PostAccess postAccess,
-			InlineCommentKeeper commentKeeper, PostAuditor auditor, PostInputRules rules,
-			PostIntegrations integrations, PostRemover remover, PostWriter writer) {
+	public PostService(PostRepository postRepository, SlugEncoder slugEncoder, UserService userService, BookmarkService bookmarkService,
+			PostAuditor auditor, CirclePostViewers circlePostViewers, PostAccess postAccess, InlineCommentKeeper commentKeeper,
+			PostInputRules rules, PostIntegrations integrations, PostRemover remover, PostWriter writer) {
 		this.postRepository = postRepository;
 		this.slugEncoder = slugEncoder;
 		this.userService = userService;
-		this.cacheRefresh = cacheRefresh;
-		this.mediaService = mediaService;
 		this.bookmarkService = bookmarkService;
-		this.events = events;
 		this.auditor = auditor;
 		this.circlePostViewers = circlePostViewers;
 		this.postAccess = postAccess;
@@ -122,9 +108,7 @@ public class PostService {
 		PostInputRules.requireStatusFitsPlace(input);
 		PostIntegrations.requireKnown(input.integrations());
 		Post saved = this.writer.insert(authorId, input, slug, source);
-		this.mediaService.discardUnused(authorId, this.rules.replacedMediaOf(input));
-		this.cacheRefresh.afterPostChange();
-		this.events.publishEvent(new PostSaved(saved.id()));
+		this.writer.publishSaved(authorId, saved, input);
 		return this.postAccess.bodyOf(saved, authorId, null);
 	}
 
@@ -135,25 +119,11 @@ public class PostService {
 	 */
 	@Transactional
 	public PostBody updatePost(String slug, PostInput input, PostSource source) {
-		this.rules.requireVersion(input);
-		PostIntegrations.requireKnown(input.integrations());
-		if (input.circleSlug() != null) {
-			throw new InvalidPostException("circleSlug is only for creating a post");
-		}
-		Post post = this.postAccess.updatable(slug, input);
-		requireStatusReachable(post, input);
-		String newSlug = this.rules.storedSlugOfUpdate(slug, input);
-		if (this.postRepository.slugInUseExcept(newSlug, post.id())) {
-			throw new DuplicatePostSlugException(input.slug());
-		}
-		if (!newSlug.equals(post.slug())) {
-			this.bookmarkService.follow(post.id(), newSlug);
-		}
+		Post post = updatableOf(slug, input);
+		String newSlug = moveToSlug(post, slug, input);
 		long viewerId = this.userService.currentViewerId();
 		this.writer.revise(post, this.commentKeeper.keep(post, input), newSlug, source);
-		this.mediaService.discardUnused(viewerId, this.rules.replacedMediaOf(input));
-		this.cacheRefresh.afterPostChange();
-		this.events.publishEvent(new PostSaved(post.id()));
+		this.writer.publishSaved(viewerId, post, input);
 		return this.postAccess.bodyOf(post, viewerId, bookmarkIdOf(viewerId, post));
 	}
 
@@ -185,6 +155,30 @@ public class PostService {
 			throw new NotPostAuthorException(slug);
 		}
 		this.remover.remove(post);
+	}
+
+	/** The post, if the update may go on: the version is the one the row has now, the input is not a circle's creation, and the status is reachable. */
+	private Post updatableOf(String slug, PostInput input) {
+		this.rules.requireVersion(input);
+		PostIntegrations.requireKnown(input.integrations());
+		if (input.circleSlug() != null) {
+			throw new InvalidPostException("circleSlug is only for creating a post");
+		}
+		Post post = this.postAccess.updatable(slug, input);
+		requireStatusReachable(post, input);
+		return post;
+	}
+
+	/** The slug the post gets: a slug another post uses is refused; a new one moves the bookmarks before the save. */
+	private String moveToSlug(Post post, String slug, PostInput input) {
+		String newSlug = this.rules.storedSlugOfUpdate(slug, input);
+		if (this.postRepository.slugInUseExcept(newSlug, post.id())) {
+			throw new DuplicatePostSlugException(input.slug());
+		}
+		if (!newSlug.equals(post.slug())) {
+			this.bookmarkService.follow(post.id(), newSlug);
+		}
+		return newSlug;
 	}
 
 	/** The requester's bookmark of the post; an anonymous visitor has none. */
