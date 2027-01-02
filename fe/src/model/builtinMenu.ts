@@ -16,6 +16,7 @@ export const BUILTIN_MENUS: MenuItem[] = [
     collection: [
       { icon: 'edit', label: 'Writing', type: MenuType.SLUG, slug: 'how-to-use-for-your-effectiveness' },
       { icon: 'sitemap', label: 'Architecture', type: MenuType.SLUG, slug: 'architecture-oriented-dev-with-ai-agents' },
+      { icon: 'users', label: 'Circle and Collaboration', type: MenuType.SLUG, slug: 'how-to-use-circle-for-collaboration' },
     ],
   },
   {
