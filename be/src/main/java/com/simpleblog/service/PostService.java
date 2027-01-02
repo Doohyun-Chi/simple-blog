@@ -18,7 +18,6 @@ import com.simpleblog.dto.ChangeActor;
 import com.simpleblog.dto.ChangeEvent;
 import com.simpleblog.dto.PostBody;
 import com.simpleblog.dto.PostConflict;
-import com.simpleblog.dto.PostDeleted;
 import com.simpleblog.dto.PostInput;
 import com.simpleblog.dto.PostSaved;
 import com.simpleblog.dto.PostVersion;
@@ -56,8 +55,6 @@ public class PostService {
 
 	private final BookmarkService bookmarkService;
 
-	private final PostSocialService socialService;
-
 	private final UserSettingRepository settingRepository;
 
 	private final Clock clock;
@@ -78,12 +75,14 @@ public class PostService {
 
 	private final PostIntegrations integrations;
 
+	private final PostRemover remover;
+
 	public PostService(PostRepository postRepository, PostTemplateRepository templateRepository, SlugEncoder slugEncoder, UserService userService,
-			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService, PostSocialService socialService,
+			CacheRefresh cacheRefresh, MediaService mediaService, BookmarkService bookmarkService,
 			UserSettingRepository settingRepository, Clock clock,
 			ApplicationEventPublisher events, CirclePostViewers circlePostViewers, PostAccess postAccess,
 			InlineCommentKeeper commentKeeper, PostAuditor auditor, CirclePostService circlePosts, PostInputRules rules,
-			PostIntegrations integrations) {
+			PostIntegrations integrations, PostRemover remover) {
 		this.postRepository = postRepository;
 		this.templateRepository = templateRepository;
 		this.slugEncoder = slugEncoder;
@@ -91,7 +90,6 @@ public class PostService {
 		this.cacheRefresh = cacheRefresh;
 		this.mediaService = mediaService;
 		this.bookmarkService = bookmarkService;
-		this.socialService = socialService;
 		this.settingRepository = settingRepository;
 		this.clock = clock;
 		this.events = events;
@@ -102,6 +100,7 @@ public class PostService {
 		this.circlePosts = circlePosts;
 		this.rules = rules;
 		this.integrations = integrations;
+		this.remover = remover;
 	}
 
 	/** A published post to anyone; a draft or private one only to its author, to anyone else it is as if it did not exist. */
@@ -233,13 +232,7 @@ public class PostService {
 		if (!post.editableBy(this.userService.currentViewerId())) {
 			throw new NotPostAuthorException(slug);
 		}
-		this.bookmarkService.removeOfPost(post.id());
-		this.socialService.removeOfPost(post.id());
-		this.integrations.remove(post.id());
-		this.templateRepository.findById(post.id()).ifPresent(this.templateRepository::delete);
-		this.events.publishEvent(new PostDeleted(post.id()));
-		this.postRepository.delete(post);
-		this.cacheRefresh.afterPostChange();
+		this.remover.remove(post);
 	}
 
 	/** Keeps the template list's row of a template equal to the template just saved. */
