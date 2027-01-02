@@ -4,6 +4,7 @@ import type { DecisionIssue, DecisionRecord } from '../model/Decision.ts'
 import { DecisionStatus } from '../model/Decision.ts'
 import { CONTENT_MAX, handledElsewhereTextOf, liveDecisionOf } from '../model/decisionRules.ts'
 import { useDecisionScreen } from '../model/decisionScreen.ts'
+import { useApproveAction } from '../model/useApproveAction.ts'
 import type { DecisionWrites } from '../model/useDecisionWrites.ts'
 import { ArchitectureFormOpener, ArchitectureFormSlot, type FormSpec } from './ArchitectureFormSlot.tsx'
 
@@ -13,47 +14,76 @@ interface ArchitectureThreadActionsProps {
   inAnswers: boolean
 }
 
-/**
- * The actions of a thread on one line, then the forms they open below it. A form renders while its draft is open, even when
- * its decision is no longer the one in force, so a change made elsewhere does not take the text away.
- */
-export function ArchitectureThreadActions({ issue, inAnswers }: ArchitectureThreadActionsProps) {
-  const { drafts, writes } = useDecisionScreen()
+interface ThreadActionLineProps {
+  issue: DecisionIssue
+  inAnswers: boolean
+  approve: (decision: DecisionRecord) => Promise<void>
+}
+
+interface ApproveButtonProps {
+  decision: DecisionRecord
+  approve: (decision: DecisionRecord) => Promise<void>
+}
+
+/** The approval of a pending decision; it stays disabled while its approval is in flight. */
+function ApproveButton({ decision, approve }: ApproveButtonProps) {
+  const { writes } = useDecisionScreen()
+  return (
+    <Button variant="primary" size="sm" icon={IconCheck} disabled={writes.busy(`approve:${decision.id}`)}
+      onClick={() => void approve(decision)}>
+      승인
+    </Button>
+  )
+}
+
+/** The actions of a thread on one line: approve while a decision is pending, else decide; revoke; and leave an opinion. */
+function ThreadActionLine({ issue, inAnswers, approve }: ThreadActionLineProps) {
   const live = liveDecisionOf(issue)
+  return (
+    <div className="architecture-thread-actions">
+      {live !== null && live.status === DecisionStatus.PENDING && <ApproveButton decision={live} approve={approve} />}
+      {live === null && (
+        <ArchitectureFormOpener draftKey={`decide:${issue.id}`} openLabel="결정하기" issue={issue}
+          variant={inAnswers ? 'primary' : 'link'} icon={IconPlus} />
+      )}
+      {live !== null && (
+        <ArchitectureFormOpener draftKey={`revoke:${live.id}`} openLabel="결정 되돌리기" issue={issue}
+          variant="link" icon={IconArrowBackUp} />
+      )}
+      <ArchitectureFormOpener draftKey={`opinion:${issue.id}`} openLabel="의견 남기기" issue={issue}
+        variant="link" icon={IconMessage} />
+    </div>
+  )
+}
+
+/** The forms a thread opens below its actions: the revoke forms, the decide form and the opinion form. */
+function ThreadForms({ issue }: { issue: DecisionIssue }) {
+  const { drafts, writes } = useDecisionScreen()
   const revoking = issue.decisions.filter((decision) => drafts.draftOf(`revoke:${decision.id}`) !== null)
-  // A refused approval is announced here: the folded line does not show it, and the text says what the other channel did.
-  const approve = async (decision: DecisionRecord) => {
-    const write = await writes.approve(issue, decision)
-    if (write.state === 'conflict') {
-      void alert(handledElsewhereTextOf(write.issue))
-    }
-  }
   return (
     <>
-      <div className="architecture-thread-actions">
-        {live !== null && live.status === DecisionStatus.PENDING && (
-          <Button variant="primary" size="sm" icon={IconCheck} disabled={writes.busy(`approve:${live.id}`)}
-            onClick={() => void approve(live)}>
-            승인
-          </Button>
-        )}
-        {live === null && (
-          <ArchitectureFormOpener draftKey={`decide:${issue.id}`} openLabel="결정하기" issue={issue}
-            variant={inAnswers ? 'primary' : 'link'} icon={IconPlus} />
-        )}
-        {live !== null && (
-          <ArchitectureFormOpener draftKey={`revoke:${live.id}`} openLabel="결정 되돌리기" issue={issue}
-            variant="link" icon={IconArrowBackUp} />
-        )}
-        <ArchitectureFormOpener draftKey={`opinion:${issue.id}`} openLabel="의견 남기기" issue={issue}
-          variant="link" icon={IconMessage} />
-      </div>
       {revoking.map((decision) => (
         <ArchitectureFormSlot key={decision.id} draftKey={`revoke:${decision.id}`} issue={issue}
           form={revokeFormOf(issue, decision, writes)} />
       ))}
       <ArchitectureFormSlot draftKey={`decide:${issue.id}`} issue={issue} form={decideFormOf(issue, writes)} />
       <ArchitectureFormSlot draftKey={`opinion:${issue.id}`} issue={issue} form={opinionFormOf(issue, writes)} />
+    </>
+  )
+}
+
+/**
+ * The actions of a thread on one line, then the forms they open below it. A form renders while its draft is open, even when
+ * its decision is no longer the one in force, so a change made elsewhere does not take the text away.
+ */
+export function ArchitectureThreadActions({ issue, inAnswers }: ArchitectureThreadActionsProps) {
+  const { writes } = useDecisionScreen()
+  // A refused approval is announced here: the folded line does not show it, and the text says what the other channel did.
+  const approve = useApproveAction(writes, issue, (refused) => void alert(handledElsewhereTextOf(refused)))
+  return (
+    <>
+      <ThreadActionLine issue={issue} inAnswers={inAnswers} approve={approve} />
+      <ThreadForms issue={issue} />
     </>
   )
 }

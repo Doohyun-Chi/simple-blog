@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './apiClient.ts'
-import { BoardStatus } from './useDecisionIssues.ts'
+import { BoardStatus } from './boardStatus.ts'
 import { useWorklogList } from './useWorklogList.ts'
 import type { WorklogSummary } from './worklog.ts'
 import { WorklogStatus } from './worklog.ts'

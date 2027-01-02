@@ -68,38 +68,70 @@ interface DraftFormProps {
   form: FormSpec
 }
 
+/** The text field of an open form: Enter with the command or control key sends it, and a conflict makes it read-only. */
+function DraftText({ draftKey, draft, form, conflict, error, onSubmit }: DraftTextProps) {
+  const { drafts } = useDecisionScreen()
+  return (
+    <Field label={form.label} hint={form.note} error={error ?? undefined}>
+      <TextArea value={draft.text} maxLength={form.maxLength} rows={3} readOnly={conflict !== null}
+        onChange={(event) => drafts.changeText(draftKey, event.target.value)}
+        onKeyDown={(event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+            event.preventDefault()
+            void onSubmit()
+          }
+        }} />
+    </Field>
+  )
+}
+
+interface DraftTextProps {
+  draftKey: string
+  draft: Draft
+  form: FormSpec
+  conflict: string | null
+  error: string | null
+  onSubmit: () => Promise<void>
+}
+
+/** The buttons of an open form: send and cancel, or, after a conflict, copy the text and close. */
+function DraftFormActions({ form, text, conflict, sending, onSubmit, onClose }: DraftFormActionsProps) {
+  return (
+    <div className="architecture-form-actions">
+      {conflict === null ? (
+        <>
+          <Button variant={form.danger ? 'danger' : 'primary'} disabled={sending} onClick={() => void onSubmit()}>
+            {form.submitLabel(text)}
+          </Button>
+          <Button onClick={onClose}>취소</Button>
+        </>
+      ) : (
+        <>
+          <Button onClick={() => void navigator.clipboard.writeText(text).catch(() => undefined)}>내용 복사</Button>
+          <Button onClick={onClose}>닫기</Button>
+        </>
+      )}
+    </div>
+  )
+}
+
+interface DraftFormActionsProps {
+  form: FormSpec
+  text: string
+  conflict: string | null
+  sending: boolean
+  onSubmit: () => Promise<void>
+  onClose: () => void
+}
+
 /** The text of an open form, with its validation, the reason a send failed, the conflict line, and its buttons. */
 function DraftForm({ draftKey, draft, issue, form }: DraftFormProps) {
-  const { drafts } = useDecisionScreen()
   const { error, conflict, sending, submit, close } = useDraftSubmit(draftKey, draft, issue, form)
   return (
     <div className="architecture-form">
-      <Field label={form.label} hint={form.note} error={error ?? undefined}>
-        <TextArea value={draft.text} maxLength={form.maxLength} rows={3} readOnly={conflict !== null}
-          onChange={(event) => drafts.changeText(draftKey, event.target.value)}
-          onKeyDown={(event) => {
-            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
-              event.preventDefault()
-              void submit()
-            }
-          }} />
-      </Field>
+      <DraftText draftKey={draftKey} draft={draft} form={form} conflict={conflict} error={error} onSubmit={submit} />
       {conflict !== null && <p className="architecture-conflict" role="alert">{conflict}</p>}
-      <div className="architecture-form-actions">
-        {conflict === null ? (
-          <>
-            <Button variant={form.danger ? 'danger' : 'primary'} disabled={sending} onClick={() => void submit()}>
-              {form.submitLabel(draft.text)}
-            </Button>
-            <Button onClick={close}>취소</Button>
-          </>
-        ) : (
-          <>
-            <Button onClick={() => void navigator.clipboard.writeText(draft.text).catch(() => undefined)}>내용 복사</Button>
-            <Button onClick={close}>닫기</Button>
-          </>
-        )}
-      </div>
+      <DraftFormActions form={form} text={draft.text} conflict={conflict} sending={sending} onSubmit={submit} onClose={close} />
     </div>
   )
 }

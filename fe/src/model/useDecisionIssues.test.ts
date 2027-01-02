@@ -4,7 +4,8 @@ import { ApiError } from './apiClient.ts'
 import { AuthorKind } from './Comment.ts'
 import type { DecisionIssue } from './Decision.ts'
 import { listOfDecisionIssues } from './decisionApi.ts'
-import { BoardStatus, useDecisionIssues } from './useDecisionIssues.ts'
+import { BoardStatus } from './boardStatus.ts'
+import { useDecisionIssues } from './useDecisionIssues.ts'
 
 vi.mock('./decisionApi.ts', () => ({ listOfDecisionIssues: vi.fn() }))
 
