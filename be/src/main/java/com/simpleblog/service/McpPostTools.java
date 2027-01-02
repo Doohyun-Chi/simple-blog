@@ -42,6 +42,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
@@ -130,25 +132,37 @@ public class McpPostTools {
 		return tool.apply(args);
 	}
 
-	/** What each tool of be/mcpapispec.yaml does with its arguments. */
+	/** What each tool of be/mcpapispec.yaml does with its arguments: the tools that read, and the tools that write. */
 	private Map<String, Function<McpArguments, Object>> toolsByName() {
+		return Stream.concat(readTools().entrySet().stream(), writeTools().entrySet().stream())
+			.collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+	}
+
+	/** The tools that read posts, their sections, changes and decisions, and the comments of a post. */
+	private Map<String, Function<McpArguments, Object>> readTools() {
 		return Map.ofEntries(
 				Map.entry("list_posts", (McpArguments args) -> summaries(null, args)),
 				Map.entry("search_posts", (McpArguments args) -> summaries(args.requiredText(ListArgument.QUERY), args)),
 				Map.entry("list_templates", (McpArguments args) -> this.templateService.listOfTemplates()),
 				Map.entry("read_post", (McpArguments args) -> contentOf(visible(args.requiredText(PostKeyArgument.SLUG)))),
 				Map.entry("read_media_source", (McpArguments args) -> this.mediaService.sourceText(args.requiredText(PostKeyArgument.SLUG))),
-				Map.entry("create_post", (McpArguments args) -> McpPostWrite.from(create(args))),
-				Map.entry("update_post", (McpArguments args) -> McpPostWrite.from(update(args))),
 				Map.entry("read_post_section_structure", (McpArguments args) -> structureOf(args.requiredText(PostKeyArgument.SLUG))),
 				Map.entry("read_post_section",
 						(McpArguments args) -> sectionOf(args.requiredText(PostKeyArgument.SLUG), args.requiredText(SectionArgument.HEADING))),
-				Map.entry("update_post_section", this::updateSection),
 				Map.entry("read_post_changes",
 						(McpArguments args) -> this.changeService.changesOf(args.requiredText(PostKeyArgument.SLUG), args.requiredLong(ChangeArgument.SINCE_VERSION))),
 				Map.entry("read_post_decisions", this::decisionsOf),
 				Map.entry("list_post_comments",
-						(McpArguments args) -> this.commentTools.listComments(args.requiredText(PostKeyArgument.SLUG), args.optionalBoolean(CommentArgument.RESOLVED))),
+						(McpArguments args) -> this.commentTools.listComments(args.requiredText(PostKeyArgument.SLUG),
+								args.optionalBoolean(CommentArgument.RESOLVED))));
+	}
+
+	/** The tools that write: a post created or updated, a section of a post updated, and a comment answered. */
+	private Map<String, Function<McpArguments, Object>> writeTools() {
+		return Map.ofEntries(
+				Map.entry("create_post", (McpArguments args) -> McpPostWrite.from(create(args))),
+				Map.entry("update_post", (McpArguments args) -> McpPostWrite.from(update(args))),
+				Map.entry("update_post_section", this::updateSection),
 				Map.entry("reply_post_comment",
 						(McpArguments args) -> this.commentTools.reply(args.requiredText(PostKeyArgument.SLUG), args.requiredLong(CommentArgument.COMMENT_ID),
 								args.requiredText(CommentArgument.COMMENT))));
