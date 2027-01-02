@@ -127,6 +127,22 @@ function canLoadMore(view: ListData, loading: boolean): boolean {
   return view.phase === 'loaded' && view.more !== 'loading' && view.hasNext && !loading
 }
 
+/** The next page came: its new messages join the list, unless the loader was stopped meanwhile. */
+function onMorePage(state: LoaderState, result: { added: Notification[]; hasNext: boolean } | null): void {
+  state.loading = false
+  if (result !== null && !state.stopped) {
+    state.items = [...state.items, ...result.added]
+    show(state, { ...state.view, items: state.items, hasNext: result.hasNext, more: 'idle' })
+  }
+}
+
+function onMoreFailed(state: LoaderState): void {
+  state.loading = false
+  if (!state.stopped) {
+    show(state, { ...state.view, more: 'failed' })
+  }
+}
+
 function loadMoreOf(state: LoaderState): void {
   if (!canLoadMore(state.view, state.loading)) {
     return
@@ -134,19 +150,8 @@ function loadMoreOf(state: LoaderState): void {
   state.loading = true
   show(state, { ...state.view, more: 'loading' })
   fetchNewFrom(state, matchingCountOf(state.items, state.unread))
-    .then((result) => {
-      state.loading = false
-      if (result !== null && !state.stopped) {
-        state.items = [...state.items, ...result.added]
-        show(state, { ...state.view, items: state.items, hasNext: result.hasNext, more: 'idle' })
-      }
-    })
-    .catch(() => {
-      state.loading = false
-      if (!state.stopped) {
-        show(state, { ...state.view, more: 'failed' })
-      }
-    })
+    .then((result) => onMorePage(state, result))
+    .catch(() => onMoreFailed(state))
 }
 
 function replaceIn(state: LoaderState, updated: Notification): void {
