@@ -21,8 +21,25 @@ export function NotificationBell({ signedIn }: NotificationBellProps) {
   const unread = useSyncExternalStore(subscribeUnread, unreadSnapshot)
   const [open, setOpen] = useState(false)
   const wrapper = useRef<HTMLSpanElement>(null)
+  const focusInLayer = useRef(false)
   useUnreadCountPolling(signedIn === true)
   const loggedIn = signedIn === true && unread.status !== 'signedOut'
+
+  // An expired login closes the layer, whichever request found it out, so that it does not open again by itself after a new sign-in.
+  if (open && !loggedIn) {
+    setOpen(false)
+  }
+  // Focus that was inside the layer goes back to the icon, as Esc does, when the login expires; an icon that kept the focus is left
+  // alone. The flag is cleared on the commit that closed the layer, whatever closed it, so a normal close cannot leave it set for a later
+  // expiry. It is not cleared in the listener's cleanup: React runs that before this effect, which would lose the focus of the expiry.
+  useEffect(() => {
+    if (!loggedIn && focusInLayer.current) {
+      wrapper.current?.querySelector<HTMLButtonElement>('button')?.focus()
+    }
+    if (!open) {
+      focusInLayer.current = false
+    }
+  })
 
   useEffect(() => {
     if (!open) {
@@ -39,11 +56,16 @@ export function NotificationBell({ signedIn }: NotificationBellProps) {
         wrapper.current?.querySelector<HTMLButtonElement>('button')?.focus()
       }
     }
+    const onFocusIn = (event: FocusEvent) => {
+      focusInLayer.current = event.target instanceof Element && event.target.closest('.notification-layer') !== null
+    }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('focusin', onFocusIn)
     return () => {
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('focusin', onFocusIn)
     }
   }, [open])
 
@@ -57,7 +79,7 @@ export function NotificationBell({ signedIn }: NotificationBellProps) {
   }
   if (!loggedIn) {
     return (
-      <span className="notification-bell">
+      <span className="notification-bell" ref={wrapper}>
         <IconButton className="notification-bell-button dimmed" icon={IconBell} label="알림, 로그인이 필요합니다" variant="ghost"
           size="sm" onClick={startSignIn} />
       </span>
