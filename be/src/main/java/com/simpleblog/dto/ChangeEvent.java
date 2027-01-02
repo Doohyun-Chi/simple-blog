@@ -7,6 +7,9 @@ package com.simpleblog.dto;
  */
 public sealed interface ChangeEvent {
 
+	/** Who made the change; every kind carries its actor, so the alert can name them. */
+	ChangeActor actor();
+
 	/** The content (title or body) of a post changed; the body changes are merged every few minutes. */
 	record PostBodyChanged(long postId, ChangeActor actor) implements ChangeEvent {
 	}
