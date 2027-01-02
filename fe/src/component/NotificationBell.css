@@ -1,10 +1,12 @@
-/* The bell sits at the end of the header row, 2rem after the menu; it is the anchor of the layer. The header's gap of 1em comes
-   first, so the bell's own margin takes the rest. */
+/* The bell sits at the end of the header row, the anchor of the layer. Its visible icon stands the same distance from the last menu
+   entry as two menu entries stand from each other. The header's gap (1rem) comes first, then the icon button's inset (0.25rem, the
+   icon in its 25px box), so the margin is the menu gap less those two: the menu gap is 1rem on a PC, 1.2rem on a tablet and 0.6rem on
+   a phone (fe/DESIGN.md, 알림 아이콘). A negative margin is intended. */
 .notification-bell {
   position: relative;
   flex: 0 0 auto;
   display: inline-flex;
-  margin-inline-start: calc(2rem - 1em);
+  margin-inline-start: -0.25rem;
 }
 
 /* Signed in, the bell is the menu's text colour; it takes the accent on hover and focus. */
@@ -105,10 +107,17 @@
   color: inherit;
 }
 
-/* On a phone the layer spans the screen below the header, with 1rem on each side. */
+/* A tablet: the menu gap is 1.2rem, so the margin is 1.2rem - 1rem - 0.25rem. */
+@media (max-width: 64em) {
+  .notification-bell {
+    margin-inline-start: -0.05rem;
+  }
+}
+
+/* On a phone the layer spans the screen below the header, with 1rem on each side. The menu gap is 0.6rem here. */
 @media (max-width: 45em) {
   .notification-bell {
-    margin-inline-start: calc(1rem - 1em);
+    margin-inline-start: -0.65rem;
   }
 
   .notification-layer {
